@@ -1,3 +1,4 @@
+import { useFlightLeg } from './flight/ActivitySky';
 // One session: the same seven steps in the same order, stoppable at any point without penalty.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
@@ -228,6 +229,8 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
   const helpOn = !!current && (step === 'warmup' || step === 'together' || step === 'yourturn');
   const hintMode: HintMode = step === 'together' ? 'auto' : step === 'gatecheck' || step === 'checkup' ? 'none' : 'request';
   const phaseItems = lists[step]?.length ?? 0;
+  const withinStep = step === 'watch' && plan?.model ? watchStep / plan.model.steps.length : idx / Math.max(1, phaseItems);
+  useFlightLeg(steps.indexOf(step) + (phaseItems || step === 'watch' ? withinStep : 0), steps.length - 1);
 
   return <>
     <header className="topbar">

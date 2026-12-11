@@ -1,5 +1,5 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { Btn, SpeakBtn, StopArt, stopSpeaking, useBookmarkState, useModuleSettings } from '@wayfinder/web/host';
+import { useFlightLeg, Btn, SpeakBtn, StopArt, stopSpeaking, useBookmarkState, useModuleSettings } from '@wayfinder/web/host';
 import { ADVENTURES, bookLabel, buildModel, editionKey, newDraft, portName, withItem, type AdventureId, type Draft, type Edition, type Pick } from '../adventures';
 import { HarbourShow, type Act } from './HarbourShow';
 import { invitation, openVoyage, voyageKey, type Invitation, type IslandId, type Logbook } from '../encores';
@@ -35,6 +35,13 @@ export function IslandAdventures({ onShelf, onBreak, fromLetter, pictures, arriv
   const a = 'id' in view ? ADVENTURES.find(a => a.id === view.id) : undefined;
   const trip = a ? trips[a.id] ?? blank : blank;
   const d = trip.draft ?? newDraft();
+  const cargo = search?.step === 'cargo' ? search.cargo : undefined;
+  const stageOnChart = cargo ? ['requests', 'pack', 'map', 'visit'].indexOf(cargo.page) + 3
+    : search ? ['letters', 'chart', 'shore'].indexOf(search.step)
+    : letter ? ['read', 'pack', 'landed'].indexOf(letter.step)
+    : voyage ? ['read', 'make', 'kept'].indexOf(voyage.step)
+    : view.page === 'book' ? 2 : d.step;
+  useFlightLeg(stageOnChart, search ? 6 : 2);
   // A kept page earns its letter immediately, including pages saved before letter voyages existed.
   useEffect(() => {
     setPostbook(prev => {

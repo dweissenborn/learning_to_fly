@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { ALL_SKILLS, minReadMs, pointsFor } from '@wayfinder/engine';
-import { Bookmark, useBookmarkState, useTimeOnQuestion, useBookmarkRef, Btn, Finish, finishedCount, Guide, GUIDES, log, saveModuleSettings, sfx, SpeakBtn, stopSpeaking, useReading, type ScreenProps } from '@wayfinder/web/host';
+import { useFlightLeg, Bookmark, useBookmarkState, useTimeOnQuestion, useBookmarkRef, Btn, Finish, finishedCount, Guide, GUIDES, log, saveModuleSettings, sfx, SpeakBtn, stopSpeaking, useReading, type ScreenProps } from '@wayfinder/web/host';
 import { BOOK, itemId, KINDS, MAIN_PROMPT, paragraphs, placeOf, say, stepsOf, type Chapter, type Picks, type StoryState } from '../book';
 import { Scene } from './Scene';
 import { IslandLetters } from './IslandLetters';
@@ -92,6 +92,10 @@ function ChapterBook({ settings, events, progress, onExit, onBreak, own, limited
   const [replayStep, setReplayStep] = useBookmarkState('rereadStep', 0);
   const [pageStep, setPageStep] = useState(0);
   const step = again === null ? pageStep : replayStep;
+  const chapter = BOOK.chapters[again ?? n];
+  const pages = chapter ? stepsOf(chapter).length : 0;
+  useFlightLeg({ cover: 0, read: step + 1, detail: pages + 1, main: pages + 2, clue: pages + 3, finish: pages + 4 }[stage],
+    again === null ? pages + 4 : pages);
   const [replay, setReplay] = useBookmarkState<Picks>('rereadChoices', {});
   const [look, setLook] = useState(false);
   const [mine, setMine] = useState<Picks>({});

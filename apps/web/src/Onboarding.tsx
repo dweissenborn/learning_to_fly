@@ -6,7 +6,8 @@ import { grammarSet, placementItems, placementStart, placementSupports } from '@
 import { log, saveSettings, useEvents, type GuideId, type Settings } from './db';
 import { createAndLink, isFamily, useCloudStatus, useLink } from './cloud';
 import { placement, pool, TOPICS, type GrammarItem } from './content';
-import { Guide, GUIDES, BrandMark } from './art';
+import { Boarding, FlightLogo } from './flight/Boarding';
+import { Guide, GUIDES } from './art';
 import { ItemView, type Result } from './ItemView';
 import { Btn, Seg, SpeakBtn, Toggle } from './ui';
 import { canSpeak, speak, stopSpeaking } from './media';
@@ -26,7 +27,7 @@ export function Onboarding({ settings, startAt = 'hello', onDone, onSettings }: 
   const linked = useLink();
   const family = isFamily(cloud.me);
   const prev = ({ guide: 'hello', interests: 'guide', comfort: 'interests', scout: startAt === 'hello' ? 'comfort' : undefined } as Partial<Record<Step, Step>>)[step];
-  const header = <header className="topbar"><span className="brand"><BrandMark />Learning to Fly</span><span className="spacer" />
+  const header = <header className="topbar"><FlightLogo /><span className="spacer" />
     {prev && <Btn className="quiet small" onPress={() => setStep(prev)}>← Back</Btn>}
     {onSettings && <Btn className="quiet small" onPress={onSettings}>Return to Settings</Btn>}
     {['words', 'reading', 'listening', 'grammar', 'functional', 'narrative'].includes(step) && !alone && <Btn className="quiet small" onPress={() => finishScout(scores, {})}>Stop scouting for now</Btn>}
@@ -52,30 +53,29 @@ export function Onboarding({ settings, startAt = 'hello', onDone, onSettings }: 
     setStep('done');
   };
 
-  return <>{header}<main className="stack" style={{ maxWidth: 900, margin: '0 auto', width: '100%' }}>
-    {step === 'hello' && <div className="card stack">
-      <h1>Welcome to Learning to Fly</h1>
-      <p>A reading program built for one learner. Set it up together, then hand over the device.</p>
-      <div className="field"><label htmlFor="nick">The learner's nickname</label><input id="nick" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></div>
-      <div className="field"><label htmlFor="pin">A 4-digit code for the grown-ups' area (optional)</label><input id="pin" className="input" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoComplete="off" /></div>
-      <p className="muted">{family
-        ? "Progress is saved on this device and in your family's private cloud copy, so it opens on any device where a family member signs in."
-        : 'Progress stays on this device. Nothing is sent anywhere.'} Only a nickname is stored: no real name, photo, birthday or diagnosis.</p>
-      <Btn className="primary big" isDisabled={!name.trim()} onPress={async () => {
+  if (step === 'hello') return <Boarding>
+      <h1>Pilot check-in</h1>
+      <div className="field"><label htmlFor="nick">The learner's nickname</label><input id="nick" placeholder="Pick a nickname" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></div>
+      <div className="field"><label htmlFor="pin">Grown-up code <span className="muted">(optional)</span></label><input id="pin" placeholder="4 digits" type="password" className="input" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoComplete="off" /></div>
+      <Btn className="sun-btn" isDisabled={!name.trim()} onPress={async () => {
         // LTF-63: a new learner starts without pictures; placement or the comfort step can switch them on.
         // The default stays on, so a learner who never saved the setting keeps it.
         await saveSettings({ name: name.trim(), pin, pictures: false });
         // Saved to the cloud straight away when signed in; offline, the grown-ups' Data tab can do it later.
         if (family && !linked) void createAndLink(name.trim()).catch(() => {});
         setStep('guide');
-      }}>Next →</Btn>
-    </div>}
+      }}>Next <span aria-hidden>➜</span></Btn>
+      <p className="privacy">Use a nickname only. {family
+        ? "Progress saves here and in your family’s private cloud copy."
+        : 'Progress stays on this device.'}</p>
+  </Boarding>;
 
+  return <>{header}<main className="stack onboarding" style={{ maxWidth: 900, margin: '0 auto', width: '100%' }}>
     {step === 'guide' && <div className="stack">
       <h1>Hi {name}. Pick your guide.</h1>
       <p>Your guide shows you how things work. You can change your guide later.</p>
-      <div className="choose">{(Object.keys(GUIDES) as GuideId[]).map((id) => <Button key={id} className={`ccard ${g === id ? 'strand-narrative' : ''}`} style={{ justifyItems: 'center', textAlign: 'center' }} aria-pressed={g === id} onPress={() => saveSettings({ guide: id })}>
-        <Guide id={id} size={110} mood={g === id ? 'happy' : 'idle'} /><span className="cname">{GUIDES[id].name}</span><span>{GUIDES[id].blurb}</span>
+      <div className="choose crew">{(Object.keys(GUIDES) as GuideId[]).map((id) => <Button key={id} className={`ccard ${g === id ? 'strand-narrative' : ''}`} style={{ justifyItems: 'center', textAlign: 'center' }} aria-pressed={g === id} onPress={() => saveSettings({ guide: id })}>
+        <Guide id={id} size={150} mood={g === id ? 'happy' : 'idle'} /><span className="cname">{GUIDES[id].name}</span><span>{GUIDES[id].blurb}</span>
       </Button>)}</div>
       <Btn className="primary big" onPress={() => setStep('interests')}>{GUIDES[g].name} it is →</Btn>
     </div>}

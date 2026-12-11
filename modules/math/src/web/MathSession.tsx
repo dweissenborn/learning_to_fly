@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { ALL_SKILLS, mulberry32, pointsFor, RULES, type Progress } from '@wayfinder/engine';
 import type { AnswerEvent, LogEvent } from '@wayfinder/schema';
-import { Bookmark, useTimeOnQuestion, useBookmarkRef, useBookmarkState, useForgetBookmark, Btn, Finish, finishedCount, Guide, log, sfx, SpeakBtn, stopSpeaking, type Settings } from '@wayfinder/web/host';
+import { useFlightLeg, Bookmark, useTimeOnQuestion, useBookmarkRef, useBookmarkState, useForgetBookmark, Btn, Finish, finishedCount, Guide, log, sfx, SpeakBtn, stopSpeaking, type Settings } from '@wayfinder/web/host';
 import { choicesFor, judge, makeProblem, mathMinMs, SETTINGS, STORY_SKILLS, storyFor, type Entry, type MathProblem, type Setting } from '../engine/math';
 import { checkinNext, deriveMath } from '../engine/mathPath';
 import type { MathSettings } from '../settings';
@@ -128,6 +128,7 @@ function Checkin({ settings, events, math, onExit, onBreak }: { settings: Settin
   const [seed] = useBookmarkState('scoutSeed', () => Date.now() % 2147483647);
   const p = useMemo(() => skill ? makeProblem(skill, mulberry32(seed + mine.length)) : null, [skill, seed, mine.length]);
   const stopped = misses >= 2;
+  useFlightLeg(started ? stopped || !skill ? 2 : onSkill + 1 : 0, 2);
   const forget = useForgetBookmark();
   useEffect(() => { if (stopped || !skill) forget?.(); }, [stopped, skill, forget]);
   if (!started) return <><Top /><main><div className="stack card center" style={{ maxWidth: 640, margin: '0 auto' }}>
@@ -188,6 +189,7 @@ function MathFlight({ settings, events, progress, math, onExit, onBreak }: MathP
     return out;
   });
   const [idx, setIdx] = useBookmarkState('idx', 0);
+  useFlightLeg(idx, plan.length);
   const [rapidBreak, setRapidBreak] = useState(false);
   const leaveDone = () => { forget?.(); onExit(); };
   useEffect(() => { if (rapidBreak && idx < plan.length) onBreak('rapid'); }, [rapidBreak, idx]);

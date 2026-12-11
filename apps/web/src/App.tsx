@@ -23,8 +23,12 @@ import { GearCelebration, KitPanel } from './gear';
 import { MODULES } from './modules';
 import { maybeSwitch, startUpdates } from './update';
 import { Lounge } from './Lounge';
+import { ActivitySky } from './flight/ActivitySky';
+import { FlightLogo } from './flight/Boarding';
+import { AirMail, IslandFlights } from './flight/AirMail';
+import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail';
 
 interface Route {
   screen: Screen; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
@@ -40,9 +44,13 @@ function useApplySettings(s: Settings | undefined) {
     r.dataset.size = String(s.size);
     r.dataset.font = s.font;
     r.dataset.spacing = s.spacing;
-    r.dataset.motion = s.motion === 'auto' ? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full') : s.motion;
+    const device = matchMedia('(prefers-reduced-motion: reduce)');
+    const applyMotion = () => { r.dataset.motion = s.motion === 'auto' ? device.matches ? 'reduced' : 'full' : s.motion; };
+    applyMotion();
+    device.addEventListener('change', applyMotion);
     setSound(s.sound);
     setVoice({ rate: s.rate, voice: s.voice });
+    return () => device.removeEventListener('change', applyMotion);
   }, [s]);
 }
 
@@ -139,13 +147,17 @@ export function App() {
   if (active) {
     const m = available.find(m => m.id === active);
     const Activity = m?.Screen;
-    return <div className={active === 'reading' ? 'shell reading-shell' : 'shell'}><div className="activity-tools no-print">{nav}<SaveMenu /></div><ActivityEntry key={active} id={active} enabled={!!m} settings={settings} events={events} progress={progress} limited={budgetUsed && !!m?.sessions && !m.freeReading} onExit={() => go('home')}>
-      {active === 'reading' ? <Session settings={settings} events={events} progress={progress} strand={route.strand} onExit={() => go('home')} onBreak={rest} />
-        : active === 'today' ? <Bookmark name="today"><Today settings={settings} progress={progress} events={events} onExit={() => go('home')} /></Bookmark>
-        : Activity ? <Activity settings={settings} events={events} progress={progress} onExit={() => go('home')} onBreak={rest} limited={budgetUsed} />
-        : <main><p>This activity is turned off in Settings.</p><Btn onPress={() => go('home')}>Back to my island</Btn></main>}
-    </ActivityEntry></div>;
+    return <div className={active === 'reading' ? 'shell reading-shell' : 'shell'}>
+      <ActivitySky key={active} scene={active} tools={<>{nav}<SaveMenu /></>}>
+        <ActivityEntry id={active} enabled={!!m} settings={settings} events={events} progress={progress} limited={budgetUsed && !!m?.sessions && !m.freeReading} onExit={() => go('home')}>
+          {active === 'reading' ? <Session settings={settings} events={events} progress={progress} strand={route.strand} onExit={() => go('home')} onBreak={rest} />
+            : active === 'today' ? <Bookmark name="today"><Today settings={settings} progress={progress} events={events} onExit={() => go('home')} /></Bookmark>
+            : Activity ? <Activity settings={settings} events={events} progress={progress} onExit={() => go('home')} onBreak={rest} limited={budgetUsed} />
+            : <main><p>This activity is turned off in Settings.</p><Btn onPress={() => go('home')}>Back to my island</Btn></main>}
+        </ActivityEntry>
+      </ActivitySky></div>;
   }
+  if (screen === 'mail') return <div className="shell">{nav}<Bookmark name="airmail"><AirMail onExit={() => go('home')} /></Bookmark></div>;
   if (screen === 'lounge') return <div className="shell">{nav}<Lounge settings={settings} events={events} why={route.why ?? 'break'} waits={route.waits}
     onBack={() => openActivity(route.breakFrom ?? 'reading')} onJourney={() => go('map', { ...route, mapFrom: 'lounge' })} onHome={() => go('home')} /></div>;
   if (screen === 'map') return <div className="shell">{nav}<JourneyMap settings={settings} progress={progress} backLabel={route.mapFrom ? 'Back to the lounge' : undefined}
@@ -184,15 +196,41 @@ export function App() {
     : jn.trip?.done && JOURNEY.home ? JOURNEY.home.stops.at(-1)!.postcard.at(-1)!
     : jn.arc?.done && JOURNEY.arc ? `${JOURNEY.arc.done}${JOURNEY.home && !settings.homeTrip ? ' ' + JOURNEY.home.offer.text + ' Open My journey to choose.' : ''}` : `You made it to Australia. ${JOURNEY.arc ? koalasAhead(jn.after) : 'The koalas are waiting for you.'}`;
   const newThing = asked ? FEATURES.find((f) => f.id === asked) : nextFeature(events);
-  const say = `${hello}, ${settings.name}. ${todayDone ? 'You already read today. ' : ''}${story}`;
+  const say = `${todayDone ? 'You already read today. ' : ''}${story}`;
 
-  return <div className="shell">
-    <header className="topbar">
-      <span className="brand"><BrandMark />Learning to Fly</span>
+  return <div className="shell island-shell">
+    <header className="topbar island-bar">
+      <FlightLogo />
       <span className="spacer" />
-      <Btn className="quiet iconbtn" aria-label="Comfort settings" onPress={() => setDialog('comfort')}>⚙️</Btn>
+      <Btn className="quiet small" onPress={() => go('adult')}>Grown-ups</Btn>
+      <Btn className="iconbtn" aria-label="Comfort settings" onPress={() => setDialog('comfort')}>⚙️</Btn>
     </header>
     <main className="home">
+      <div className="basecamp stack">
+        <h1>{hello}, {settings.name}!</h1>
+        <div className="dispatch">
+          <section className="picker stack" aria-labelledby="pick-h">
+            <h2 id="pick-h" className="sr-only">What would you like to do?</h2>
+            <Bookmark name="airmail"><IslandFlights>
+              {available.map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.includes('reward:' + m.id);
+                return <Btn key={m.id} data-port={m.id} className={last && !full ? 'pin selected' : 'pin'}
+                  aria-label={m.title + (last && settings.lastModule ? ' · Last time' : '')}
+                  autoFocus={last && !full} isDisabled={full} onPress={() => openActivity(m.id)}>
+                  <span className="ico" aria-hidden>{m.icon}</span>
+                  <span>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}
+                    {last && settings.lastModule && <span className="pick-last">Last time</span>}</span>
+                </Btn>; })}
+            </IslandFlights></Bookmark>
+            {budgetUsed && <p className="tagline" style={{ margin: 0 }}>That's today's session done. You can tell about today, look at your journey, or rest. More tomorrow.</p>}
+          </section>
+          <div className="stack logbook">
+            <div className="guide-row"><Guide id={settings.guide} size={68} mood="happy" /><div className="bubble">{say}</div></div>
+            <Btn className="sun-btn" onPress={() => go('mail')}><img className="mail-plane" src={pilot} alt="" />Fly the mail <span aria-hidden>➜</span></Btn>
+            <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
+            {jn.next && !jn.fork && <LegDots now={jn} />}
+          </div>
+        </div>
+      </div>
       <div className="stack">
         {isles.length > 1 && <div className="isle-switch" role="group" aria-label="Your islands">{isles.map((id) =>
           <ToggleButton key={id} className="btn small" isSelected={id === isle} onChange={() => setVisit(id === atIsle ? null : id)}>{ISLANDS[id].name}</ToggleButton>)}</div>}
@@ -204,19 +242,7 @@ export function App() {
         {keepsakes.length > 0 && <Keepsakes items={keepsakes} />}
       </div>
       <aside className="side">
-        <div className="guide-row"><Guide id={settings.guide} size={76} mood="happy" /><div className="bubble">{say}</div></div>
         <div className="hero-actions">
-          {/* LTF-39: one picker, always here: his last choice is marked so one tap starts it; the day has one budget. */}
-          <section className="picker stack" aria-labelledby="pick-h">
-            <h2 id="pick-h" className="pick-h">What would you like to do?</h2>
-            {MODULES.filter(on).map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.includes('reward:' + m.id);
-              return <Btn key={m.id} className={`big ${last && !full ? 'primary' : m.id === 'today' ? 'nar' : ''}`} autoFocus={last && !full} isDisabled={full}
-                onPress={() => openActivity(m.id)}>
-                <span className="ico" aria-hidden>{m.icon}</span>{m.title}{last && settings.lastModule && <span className="pick-last"> · Last time</span>}</Btn>; })}
-            {budgetUsed && <p className="tagline" style={{ margin: 0 }}>That's today's session done. You can tell about today, look at your journey, or rest. More tomorrow.</p>}
-          </section>
-          <Btn className="big journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
-          {jn.next && !jn.fork && <LegDots now={jn} />}
           <Btn className="big" onPress={() => setDialog('shelf')}><span className="ico" aria-hidden>⭐</span>Things I can do · {shelf.length}</Btn>
           <Btn className="big kit" onPress={() => setDialog('kit')}><span className="ico" aria-hidden>🎒</span>Flight kit · {gearState(flightPoints(events), flightPeak(events)).owned.length} of {GEAR.length}</Btn>
           <Btn className="big" onPress={() => setDialog('pictures')}><span className="ico" aria-hidden>🎨</span>Draw a picture · {Math.max(0, pictureBalance(events))} points</Btn>
@@ -244,7 +270,6 @@ export function App() {
         </section>
       </aside>
     </main>
-    <footer className="bottombar static"><span className="spacer" /><Btn className="quiet small" onPress={() => go('adult')}>Grown-ups</Btn></footer>
 
     <GearCelebration peak={flightPeak(events)} guide={settings.guide} seen={settings.kitSeen ?? 0} />
     <ModalOverlay className="overlay" isOpen={!!dialog} onOpenChange={(o) => !o && setDialog(null)} isDismissable>

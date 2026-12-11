@@ -1,7 +1,9 @@
 // Learning to Fly: the journey from Home Island to the koalas of Australia.
 // It moves with finished sessions only. Setbacks are scripted story beats, never consequences of
 // answers: each one is explained, gives a calm coping line, and lets him choose a plan (no wrong choice).
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import ocean from './flight/sea.webp';
+import pilot from './flight/plane.webp';
 import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { Passage as P, Visual } from '@wayfinder/schema';
 import { forkOptions, journeyPosition, journeyRoute, pastFork, routePosition, type Progress } from '@wayfinder/engine';
@@ -446,8 +448,21 @@ export function JourneyMap({ settings, progress, onExit, backLabel }: { backLabe
   const onReef = !!now.next?.paths && !!settings.routes?.[now.here.id] && !now.next.paths.find((p) => p.id === settings.routes?.[now.here.id]?.to)?.legacy; // LTF-25
   // LTF-27: on the way home the marker follows the return path, by the places it visits.
   const trip = now.trip, tripTo = trip?.next && AT[(trip.next as HomeStop).place], tripFrom = trip && AT[trip.place.id];
-  const marker = trip ? (trip.done ? AT.home : tripTo ? onCurve(tripFrom!, back(tripFrom!, tripTo), tripTo, now.step / now.legLength) : tripFrom!)
-    : now.arrived ? AT.australia : to ? onCurve(from, onReef ? low(from, to) : ctrl(from, to), to, now.step / now.legLength) : from;
+  const markerAt = (t: number) => trip ? (trip.done ? AT.home : tripTo ? onCurve(tripFrom!, back(tripFrom!, tripTo), tripTo, t) : tripFrom!)
+    : now.arrived ? AT.australia : to ? onCurve(from, onReef ? low(from, to) : ctrl(from, to), to, t) : from;
+  const fraction = now.step / Math.max(1, now.legLength);
+  const marker = markerAt(fraction);
+  const vehicle = useRef<SVGGElement>(null);
+  // Replay only the part of this curved leg already travelled. A change of route cancels the old animation.
+  useLayoutEffect(() => {
+    if (!vehicle.current?.animate || !fraction || document.documentElement.dataset.motion !== 'full') return;
+    const frames = Array.from({ length: 25 }, (_, i) => {
+      const [x, y] = markerAt(i * fraction / 24);
+      return { transform: 'translate(' + (x - marker[0]) + 'px,' + (y - marker[1]) + 'px)' };
+    });
+    const flight = vehicle.current.animate(frames, { duration: 1400, easing: 'ease-in-out' });
+    return () => flight.cancel();
+  }, [marker[0], marker[1], fraction]);
   const flying = trip ? trip.stop === 0 && !trip.done : now.stop >= 3;
   const homeWay = trip ? ['australia', 'airfield', settings.homeTrip?.island, 'gull', 'home'].filter((x): x is string => !!x && (x !== 'gull' && x !== 'home' || !!settings.homeTrip?.island)) : [];
   const met = now.arrived ? JOURNEY.koalas.slice(0, Math.min(JOURNEY.koalas.length, now.after + 1)) : [];
@@ -461,9 +476,8 @@ export function JourneyMap({ settings, progress, onExit, backLabel }: { backLabe
         <div className="bubble">{now.trip ? (now.trip.done ? 'You are home again, after the whole journey. Your island is waiting.' : now.fork ? "Captain Ada's boat can take you to one more island. Choose one below." : `On the way home. Next stop: ${now.next?.name}.`) : now.arrived ? (now.arc?.done ? 'You are a junior koala keeper at Bluegum. The koalas and the visitors are glad you came.' : now.arc?.next ? `You are at Bluegum Koala Sanctuary, on the way to ${now.arc.next.name}.` : `You made it to Australia. ${ARC.length ? koalasAhead(now.after) : 'The koalas are glad you came.'}`) : now.next ? `You are at ${now.here.name}. Next stop: ${now.next.name}. Far away is Australia, where the koalas live.` : `You are at ${now.here.name}. Sea routes go to different islands, and every route reaches Australia. Choose one below.`}</div></div>
       <div className="journey-map">
         <svg viewBox="0 0 1000 560" role="group" aria-label={`Map of the journey. You are at ${now.here.name}.`}>
-          <defs><linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bfe3f5" /><stop offset="1" stopColor="#5fb0dc" /></linearGradient></defs>
-          <rect width="1000" height="560" fill="url(#seaG)" />
-          {Array.from({ length: 18 }, (_, i) => <path key={i} d={`M${(i * 137) % 960 + 20} ${(i * 89) % 480 + 50} q10 -4 20 0 t20 0`} stroke="#fff" strokeOpacity="0.5" strokeWidth="2" fill="none" />)}
+          <rect width="1000" height="560" fill="#3087ad" />
+          <image width="1000" height="560" href={ocean} preserveAspectRatio="xMidYMid slice" aria-hidden="true" />
           <path d="M790 292 C805 270 830 256 852 258 C866 252 878 262 884 274 L888 296 C893 276 898 252 903 243 Q907 236 911 245 C918 268 928 294 948 322 C966 348 972 380 964 414 C956 444 938 462 914 462 C898 462 888 450 870 442 C852 436 836 446 812 446 C792 448 776 436 768 418 C760 396 758 360 766 330 C772 310 780 298 790 292 Z" fill="#e0a868" stroke="#c48a4e" strokeWidth="3" />
           <path d="M903 243 Q907 236 911 245 C918 268 928 294 948 322 C966 348 972 380 964 414 C956 444 938 462 914 462 C930 440 944 410 946 372 C946 330 920 290 903 243 Z" fill="#8cbf78" />
           <ellipse cx="926" cy="488" rx="15" ry="11" fill="#8cbf78" stroke="#c48a4e" strokeWidth="2" />
@@ -514,8 +528,10 @@ export function JourneyMap({ settings, progress, onExit, backLabel }: { backLabe
               {been && <text x={x + 24} y={y - 18} fontSize="22">✅</text>}
             </g>; })}
           <g transform={`translate(${marker[0]} ${marker[1] - 44})`} aria-hidden="true">
-            {flying ? <Plane s={0.7} rot={-8} /> : <text textAnchor="middle" fontSize="40" y="12">{now.here?.id === 'cape' ? '🚌' : '⛴️'}</text>}
+            <g ref={vehicle} pointerEvents="none">
+            {flying ? <image href={pilot} width="102" height="58" x="-51" y="-29" transform={trip ? undefined : 'scale(-1 1)'} /> : <text textAnchor="middle" fontSize="40" y="12">{now.here?.id === 'cape' ? '🚌' : '⛴️'}</text>}
             {now.beat?.obstacle && <text x="34" y="-14" fontSize="30">{OBSTACLE_ICON[now.beat.obstacle]}</text>}
+            </g>
           </g>
         </svg>
       </div>

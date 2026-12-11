@@ -28,7 +28,7 @@ function ProjectPicture({ port, filled }: { port: string; filled: number }) {
   const p = PROJECTS[port];
   return <svg className="cargo-picture" viewBox="0 0 180 84" role="img" aria-label={p.item + ' plan. ' + filled + ' of ' + boards(p.size) + ' in place.'}>
     <rect width="180" height="84" rx="7" fill="#f4ecdb" />
-    {pieces[port].map(([x, y, w, h, angle], i) => <g key={i} transform={angle ? 'rotate(' + angle + ' ' + (x + w / 2) + ' ' + (y + h / 2) + ')' : undefined}>
+    {pieces[port].map(([x, y, w, h, angle], i) => <g key={i} className={i < filled ? 'board-in' : undefined} style={{ animationDelay: i * 65 + 'ms' }} transform={angle ? 'rotate(' + angle + ' ' + (x + w / 2) + ' ' + (y + h / 2) + ')' : undefined}>
       <rect x={x} y={y} width={w} height={h} rx="2" stroke={i < filled ? '#624126' : '#786d59'}
         strokeWidth="1.6" strokeDasharray={i < filled ? undefined : '4 3'} fill={i < filled ? '#d8a766' : 'none'} />
       {i < filled && <path d={'M' + (x + 4) + ' ' + (y + h / 2) + ' l' + (w - 8) + ' 0'} stroke="#a7743b" />}

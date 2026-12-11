@@ -1,3 +1,4 @@
+import { useFlightLeg } from './flight/ActivitySky';
 import { useBookmarkState, useForgetBookmark } from './Bookmark';
 // "Today": telling about his own day, or about a show or video he watched (R16, and his school's routine
 // for key details and the main idea). Built from templates, so nothing leaves the app.
@@ -58,6 +59,9 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
   const [show, setShow] = useBookmarkState<Show>('show', { name: '', events: [] });
   const [showStep, setShowStep] = useBookmarkState<'kind' | 'about' | 'problem' | 'events' | 'ending'>('showStep', 'kind');
   const [phase, setPhase] = useBookmarkState<'pick' | 'ask' | 'order' | 'main' | 'built' | 'card'>('phase', 'pick');
+  const asking = topic === 'show' ? ['kind', 'about', 'problem', 'events', 'ending'].indexOf(showStep) / 5
+    : at ? (at.part + ORDER.indexOf(at.key) / ORDER.length) / Math.max(1, parts.length) : 0;
+  useFlightLeg({ pick: topic ? 1 : 0, ask: 2 + 4 * asking, order: 6, main: 7, built: 8, card: 9 }[phase], 9);
 
   // Who and what first. "Was anything hard?" is always asked: noticing when plans change is a school goal.
   // "What happened after that?" follows what he did and anything hard, and "How did you feel?" is always asked (LTF-05, LTF-58).

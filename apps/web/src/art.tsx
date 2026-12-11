@@ -1,3 +1,4 @@
+import crew from './flight/crew.webp';
 // All art is drawn in code: the guides, the island, and every piece the learner adds to it.
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import type { GuideId } from './db';
@@ -72,6 +73,10 @@ function gearArt(id: GuideId, has: (g: string) => boolean) {
   </g>;
 }
 
+// One transparent crew sheet. Keep the line drawings for calm and high contrast,
+// and draw the same earned equipment over either version of each guide.
+const portrait = { bolt: '0 0 675 724', rook: '674 0 776 724', moss: '1451 0 721 724' };
+
 export function Guide({ id, mood = 'idle', size = 84, label, gear }: { id: GuideId; mood?: Mood; size?: number; label?: boolean; gear?: readonly string[] }) {
   const earned = useContext(GearContext);
   const worn = gear ?? earned;
@@ -111,10 +116,19 @@ export function Guide({ id, mood = 'idle', size = 84, label, gear }: { id: Guide
       {mood === 'happy' && <path d="M42 64 Q50 70 58 64" stroke="#4d544b" strokeWidth="3" fill="none" strokeLinecap="round" />}
     </>,
   };
-  return <span className="guide" title={label ? GUIDES[id].name : undefined}>
+  return <span className="guide" data-mood={mood} title={label ? GUIDES[id].name : undefined}>
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`${GUIDES[id].name}, your guide${worn.length ? ', in flight gear' : ''}`} className={mood === 'happy' ? 'bob moves' : undefined} overflow="visible">
       {has('ready') && <g className="ready-glow" aria-hidden><circle cx="50" cy="52" r="48" fill={`url(#${glow})`} /><defs><radialGradient id={glow}><stop offset="55%" stopColor="#ffd166" stopOpacity="0.45" /><stop offset="100%" stopColor="#ffd166" stopOpacity="0" /></radialGradient></defs></g>}
-      {art[id]}
+      <g className="guide-line">{art[id]}</g>
+      <g className="guide-colour">
+        <svg width="100" height="100" viewBox={portrait[id]} overflow="hidden">
+          <image href={crew} width="2172" height="724" />
+        </svg>
+        {mood === 'think' && <g className="thinking">
+          <circle cx="89" cy="12" r="14" fill="#fff7da" stroke="#173755" strokeWidth="3" />
+          <path d="M84 9a5 5 0 1 1 8 3l-3 2v1m0 4v.2" fill="none" stroke="#173755" strokeWidth="3" strokeLinecap="round" />
+        </g>}
+      </g>
       {worn.length > 0 && gearArt(id, has)}
     </svg>
   </span>;

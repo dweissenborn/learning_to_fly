@@ -6,6 +6,7 @@ import '@fontsource/atkinson-hyperlegible-next/800.css';
 import '@fontsource/lexend/400.css';
 import '@fontsource/lexend/700.css';
 import './styles.css';
+import './flight/flight.css';
 import { App, Safe } from './App';
 import { GearProvider } from './gear';
 

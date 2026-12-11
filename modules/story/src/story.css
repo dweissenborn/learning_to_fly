@@ -135,3 +135,13 @@
   .shell:has(> .letter-voyage) > .activity-tools { position: static; }
   .letter-voyage { min-height: 0; overflow-y: auto; align-content: start; }
 }
+
+/* A new piece settles inside its counting frame. */
+:root[data-motion="full"] :is(.cargo-sticks i, .mail-packets > span, .workshop-cell.filled) { animation: fit-piece .32s ease-out; }
+:root[data-motion="full"] .board-in { animation: slot-board .4s backwards; }
+@keyframes slot-board { from { translate: 0 -18px; opacity: .2; } 73% { translate: 0 2px; } }
+:root[data-motion="full"] .letter-heading svg { animation: arrive .75s ease-out; transform-origin: center; }
+@keyframes arrive { from { translate: 12% 0; rotate: 5deg; } 73% { translate: -1% 0; rotate: -2deg; } }
+:root[data-motion="full"] .letter-paper { animation: unfold .4s ease-out; }
+@keyframes unfold { from { opacity: .7; box-shadow: none; } }
+@keyframes fit-piece { from { scale: .66; opacity: .35; } 72% { scale: .98; } }

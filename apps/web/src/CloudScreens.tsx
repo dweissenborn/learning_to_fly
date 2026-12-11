@@ -1,7 +1,7 @@
 // Screens for the family cloud copy: who is learning on a new device, and the grown-ups' cloud card.
 import { useEffect, useState } from 'react';
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components';
-import { BrandMark } from './art';
+import { Boarding } from './flight/Boarding';
 import { Btn } from './ui';
 import { currentDb, db, forgetDb, learnerDbs, switchDb, type Settings } from './db';
 import { cloudStatus, createAndLink, isFamily, link, listLearners, openLearner, startSomeoneNew, syncNow, useCloudStatus, useLink, type Learner } from './cloud';
@@ -26,8 +26,7 @@ export function WhoIsLearning({ onNew }: { onNew: () => void }) {
     }
   };
 
-  return <main className="center" style={{ minHeight: '90vh' }}><div className="card stack" style={{ maxWidth: 560, width: '100%' }}>
-    <span className="brand"><BrandMark />Learning to Fly</span>
+  return <Boarding>
     <h1>Who is learning on this device?</h1>
     <p>Pick a learner to carry on where they left off. Their progress comes from your family's cloud copy.</p>
     {list === null && <p role="status">Looking for learners…</p>}
@@ -37,7 +36,7 @@ export function WhoIsLearning({ onNew }: { onNew: () => void }) {
     {busy && <p role="status">Getting {busy}'s progress…</p>}
     {err && <p role="alert">{err}</p>}
     <Btn className="quiet" isDisabled={!!busy} onPress={onNew}>Someone new</Btn>
-  </div></main>;
+  </Boarding>;
 }
 
 const time = (t?: number) => (t ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
