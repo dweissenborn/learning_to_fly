@@ -71,7 +71,7 @@ export function IslandLetters({ settings, onShelf, onAdventure, postbook }: { se
   return <>{top}<main className="stack letter-desk">
     <div className="letter-heading"><div><p>{port.name} · {port.sender}</p><h2>{letter.title}</h2></div>
       <StopArt id={port.id} name={port.name} /></div>
-    <PortMemory port={port.id} book={postbook} />
+    <PortMemory port={port.id} book={postbook} pictures={settings.pictures} />
     {inboxes[port.id] && <details className="card letter-inbox"><summary>The postcard on the board</summary>
       <p>{messageOn(inboxes[port.id])}</p><p>{port.reply}</p>
       <SpeakBtn lines={[messageOn(inboxes[port.id]) ?? '', port.reply]} k={'board-' + port.id} /></details>}

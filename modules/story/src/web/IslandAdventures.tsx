@@ -49,7 +49,8 @@ export function IslandAdventures({ onShelf, onBreak, fromLetter, pictures, arriv
     title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
     return () => stopSpeaking();
-  }, [view, d.step, act, voyage?.step, letter?.step, search?.step, search?.port]);
+  }, [view, d.step, act, voyage?.step, letter?.step, search?.step, search?.port,
+    search?.step === 'cargo' && search.cargo?.page, search?.step === 'cargo' && search.cargo?.port]);
   function start(id: AdventureId) {
     setTrips(prev => {
       const t = prev[id] ?? blank;
@@ -149,7 +150,7 @@ export function IslandAdventures({ onShelf, onBreak, fromLetter, pictures, arriv
   return <>{top}<main className="stack letter-desk">
     <div className="letter-heading"><div><p>Stop {d.step + 1} of 3 · {portName(stop.port)}</p><h2>{stop.title}</h2></div>
       {pictures && <StopArt id={stop.port} name={portName(stop.port)} />}</div>
-    <PortMemory port={stop.port} book={postbook} />
+    <PortMemory port={stop.port} book={postbook} pictures={pictures} />
     <div className="card stack letter-paper"><p>{opening}</p><SpeakBtn lines={hear} k={'adventure-' + a.id + d.step} /></div>
     {news && <details className="card letter-inbox"><summary>The postcard at {portName(stop.port)}</summary><p>{news}</p>
       <SpeakBtn lines={[news]} k={'adventure-mail-' + stop.port} /></details>}

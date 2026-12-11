@@ -89,6 +89,11 @@ def main():
                                 "Then he drew two more dots for his two oars. All the dots give the dock number."))
         passages.append(passage(port + "-rubbed", place["counting"], "The skipper drew one dot for each stamp.",
                                 "Then he rubbed out two dots. The dots left give the dock number."))
+    projects = json.loads((HERE / "src" / "bellCargo.json").read_text(encoding="utf-8"))
+    for port, project in projects.items():
+        passages.append(passage(port + "-cargo-note", project["request"], "Can you send the rest?"))
+        for stage in ("start", "part", "made"):
+            passages.append(passage(port + "-workshop-" + stage, project[stage], project["result"] if stage == "made" else ""))
     problems, notes, rows = check_passages(passages)
     if "-v" in sys.argv:  # every page's numbers, and the notes on pages easier than the band
         print("\n".join(rows))

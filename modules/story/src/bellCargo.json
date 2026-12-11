@@ -1,0 +1,50 @@
+{
+  "reef": {
+    "item": "shell raft", "plural": "shell rafts", "size": 2,
+    "request": "The shell club wants to float a shell across the pool. We lash two boards side by side for each raft.",
+    "start": "Mari sets two loops of rope by the water. A pink shell waits in her palm.",
+    "part": "A board bobs inside the rope. Mari holds the loose ends for the next board.",
+    "made": "The shell club has tied a little raft. It rocks in the pool beside the shell steps.",
+    "try": "Launch a shell", "result": "You set the pink shell on the raft. It sails under a rock arch and comes back with a shrimp on board."
+  },
+  "rail": {
+    "item": "mail ramp", "plural": "mail ramps", "size": 4,
+    "request": "Our mail cart bumps at the step. Each ramp needs two boards at the top and two at the foot.",
+    "start": "Mr. Haddad draws the ramp in chalk. A green mailbag waits in the cart.",
+    "part": "The crew lays the boards along the chalk lines. The cart waits at the step.",
+    "made": "A new ramp runs down the step. The porter tips a green mailbag into the cart.",
+    "try": "Roll the mail cart", "result": "The cart glides down the ramp. A loose letter slips out. The station cat stops it with one paw."
+  },
+  "star": {
+    "item": "star bench", "plural": "star benches", "size": 3,
+    "request": "Our little star watchers need a place to sit. Each bench takes one board for its seat and one for each of its two legs.",
+    "start": "Dr. Amal marks a spot where the dome casts no shadow. A star chart rests on the grass.",
+    "part": "The cut boards lie beside the star chart. A small star is drawn where each piece will fit.",
+    "made": "A low bench stands on the grass. From its seat you can see past the edge of the dome.",
+    "try": "Sit and find a star", "result": "You lean back on the seat. Three stars make a bent spoon. A fourth peeks out from behind the dome."
+  },
+  "cape": {
+    "item": "kite reel", "plural": "kite reels", "size": 2,
+    "request": "Our kite strings get in a knot. We cross two boards to make a reel for each long string.",
+    "start": "Ada coils a red string on her knee. Its kite tugs at the rail.",
+    "part": "Ada cuts a notch in the first board. She winds the loose string round her hand for now.",
+    "made": "A crossed reel holds a neat coil of red string. The gull kite lifts one wing.",
+    "try": "Let the kite climb", "result": "You turn the reel in your hands. The red string slips out and the kite rises over the mast."
+  },
+  "nursery": {
+    "item": "seed shelf", "plural": "seed shelves", "size": 3,
+    "request": "Our seed pots need a dry spot. For each shelf we stand two boards on end and lay one board across them.",
+    "start": "Tess sets the seed pots on a cloth. A snail leaves a wet line across the empty spot.",
+    "part": "Tess marks the shelf boards with chalk. The pots stay snug on their cloth.",
+    "made": "The seed shelf stands above the damp ground. A small brown pot sits in the middle.",
+    "try": "Peek under the pot", "result": "You lift the pot. A fine white root has found the hole at the bottom. Tess fetches a bigger pot."
+  },
+  "fossil": {
+    "item": "fossil frame", "plural": "fossil frames", "size": 4,
+    "request": "We want to show the curl of a sea snail. Each frame takes one board for each of its four sides.",
+    "start": "Dr. Bell puts the curled stone on a cloth. She draws round it with a bit of chalk.",
+    "part": "The boards run round part of the chalk line. The curled stone rests on its cloth.",
+    "made": "A frame fits round the curled stone. It catches the light from the cave mouth.",
+    "try": "Trace the stone curl", "result": "You follow the curl with your finger. Near the middle it is as small as the tip of a pin."
+  }
+}

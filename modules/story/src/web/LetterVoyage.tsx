@@ -4,14 +4,16 @@ import { countWords, portName, type Pick } from '../adventures';
 import { invitation } from '../encores';
 import { PORTS } from '../letters';
 import { StampPlace } from './BellMystery';
+import { CargoWorkshop } from './BellCargo';
 import { atPort, DOCKS, firstVisitLine, letterKey, memoryLine, parcel, planDelivery, type LetterTrip, type Postbook } from '../letterVoyages';
 
-export function PortMemory({ port, book, atDock = true }: { port: string; book: Postbook; atDock?: boolean }) {
+export function PortMemory({ port, book, atDock = true, pictures = false }: { port: string; book: Postbook; atDock?: boolean; pictures?: boolean }) {
   const [open, setOpen] = useState(false);
   const visits = book.landings.filter(d => atPort(d, port)).reverse();
   const originals = Object.values(book.trips).filter(t => invitation(t.id).port === port);
-  if (!visits.length && !originals.length) return null;
-  return <>{atDock && <StampPlace port={port} landings={book.landings} />}<details className="card port-memory" onToggle={event => setOpen(event.currentTarget.open)}><summary>{portName(port)} remembers · {visits.length + originals.length}</summary>
+  const workshop = atDock && <CargoWorkshop port={port} book={book} pictures={pictures} />;
+  if (!visits.length && !originals.length) return workshop;
+  return <>{workshop}{atDock && <StampPlace port={port} landings={book.landings} />}<details className="card port-memory" onToggle={event => setOpen(event.currentTarget.open)}><summary>{portName(port)} remembers · {visits.length + originals.length}</summary>
     {open && <><ol>{visits.map((d, i) => {
       const trip = book.trips[d.letter], v = invitation(trip.id);
       return <li key={visits.length - i}><p>{memoryLine(book, d, port)}</p>
@@ -113,7 +115,7 @@ export function LetterVoyage({ trip, book, slot, pictures, change, onLand, onNex
     <details className="card port-memory"><summary>Inside my travelling bag</summary>
       <p>{box.source}</p><p>{v.trails[trip.page.trail].scene}</p><p>{box.record}</p><p>{v.replies[trip.page.trail]}</p>
       <SpeakBtn lines={[box.source, v.trails[trip.page.trail].scene, box.record, v.replies[trip.page.trail]]} k={slot + '-bag'} /></details>
-    <PortMemory port={port} book={book} />
+    <PortMemory port={port} book={book} pictures={pictures} />
     <div className="row"><Btn onPress={onSource}>Back to my island visit</Btn><Btn onPress={onShow}>Back to my harbour show</Btn>
       <Btn className="quiet" onPress={onBreak}>I need a break</Btn></div>
   </main>;

@@ -118,6 +118,14 @@
 .tide-card span { font-weight: 400; }
 .bell-dots .extra { border-style: double; border-width: 4px; }
 .bell-dots .rubbed { border-style: dashed; }
+.cargo-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: .75rem; }
+.cargo-bins > section { align-content: start; min-width: 0; }
+.cargo-aboard { padding: .65rem .9rem; border-inline-start: .3rem solid var(--story-deep); background: var(--story-soft); }
+.cargo-mat { display: grid; gap: .4rem; }
+.cargo-mat > div, .cargo-sticks { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.cargo-sticks i { width: 1.5rem; height: .65rem; border: 2px solid currentColor; border-radius: .15rem; background: var(--story-soft); }
+.cargo-picture { width: min(100%, 19rem); height: auto; border-radius: .5rem; }
+.cargo-find summary { cursor: pointer; font-weight: 650; padding-block: .55rem; }
 .bell-desk p, .stamp-place p { margin-block: .25rem; }
 .port-memory ol { padding-inline-start: 1.5rem; }
 .port-memory li + li { border-top: 1px solid var(--line); }

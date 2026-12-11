@@ -87,7 +87,7 @@ export function IslandVoyage({ voyage, update, pictures, onShow, onBreak, onLett
         <Btn onPress={() => change({ step: 'make' })}>Change my numbers</Btn></div>
     </>}
     {voyage.step !== 'make' && propPanel}
-    <PortMemory port={v.port} book={postbook} />
+    <PortMemory port={v.port} book={postbook} pictures={pictures} />
     <div className="row"><Btn onPress={onShow}>Back to my harbour show</Btn><Btn className="quiet" onPress={onBreak}>I need a break</Btn></div>
   </main>;
 }

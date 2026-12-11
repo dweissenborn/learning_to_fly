@@ -4,6 +4,7 @@ import { countWords, portName } from '../adventures';
 import { BELL, BELL_PORTS, bellTrail, newSearch, stampFinds, stampStock, type SearchMove } from '../bellBoat';
 import { parcel, type Landing, type Postbook } from '../letterVoyages';
 import { PORTS } from '../letters';
+import { CargoVoyage, CargoWorkshop } from './BellCargo';
 
 const sender = (port: string) => PORTS.find(p => p.id === port)!.sender;
 
@@ -35,6 +36,8 @@ export function BellMystery({ book, index, pictures, move, onVoyage, onBreak }: 
   book: Postbook; index: number; pictures: boolean; move: (m: SearchMove) => void; onVoyage: () => void; onBreak: () => void;
 }) {
   const d = book.landings[index], s = book.bellSearches?.[index] ?? newSearch, trail = bellTrail(d);
+  if (s.step === 'cargo' && s.cargo) return <CargoVoyage key={s.cargo.page + '/' + s.cargo.port} book={book} landing={d} index={index} c={s.cargo}
+    pictures={pictures} act={cargo => move({ cargo })} boat={() => move('boat')} pause={onBreak} />;
   const box = parcel(book.trips[d.letter]), sign = BELL.signs[trail.sign], slot = 'bell-' + index;
   const sighting = 'You brought your ' + box.item + ' to our dock. I remember ' + box.find + '. ' + BELL_PORTS[d.to].lookout;
   const card = trail.cards.find(c => c.port === s.port);
@@ -42,6 +45,11 @@ export function BellMystery({ book, index, pictures, move, onVoyage, onBreak }: 
   const place = (p: string) => pictures && <StopArt id={p} name={portName(p)} />;
   const title = s.step === 'letters' ? 'Two letters about one boat' : s.step === 'chart' ? 'Where will you look?' : 'At ' + portName(card!.port);
   const numberLine = (n: number) => 'Dock number ' + n;
+  const requests = s.rang && <section className="card stack bell-invite"><h3>The bell brought two requests</h3>
+    <p>{portName(d.to)} and {portName(d.other)} sent skiffs for boards.</p>
+    <div><Btn className="primary" onPress={() => move({ cargo: 'open' })}>
+      {s.cargo?.page === 'visit' && s.cargo.port ? 'Return to the workshop at ' + portName(s.cargo.port) :
+        s.cargo?.page === 'map' ? 'Visit my cargo workshops' : s.cargo?.page === 'pack' ? 'Carry on loading the cargo' : 'Open the two cargo requests'}</Btn></div></section>;
   return <main className="stack letter-desk letter-voyage bell-desk">
     <div className="letter-heading"><div><p>Tide {index + 1}</p><h2>{title}</h2></div>{s.step === 'shore' && card && place(card.port)}</div>
     {s.step === 'letters' && <>
@@ -77,16 +85,19 @@ export function BellMystery({ book, index, pictures, move, onVoyage, onBreak }: 
     {s.step === 'shore' && card && dock && <>
       <article className="card stack letter-paper"><h3>{found ? 'You found the bell boat' : 'A look around the dock'}</h3>
         <p>{dock.shore}</p><p>{BELL.signs[card.sign].name} · {numberLine(card.number)}</p>
-        {found ? <><p>{dock.found}</p>{s.rang && <p role="status">{dock.ring}</p>}
+        {found ? <><p>{dock.found}</p>{s.rang && <p role="status">{dock.ring} Two skiffs bring notes for you.</p>}
           <div><Btn className="primary" onPress={() => { sfx.bell(); move('ring'); }}>{s.rang ? 'Ring it again' : 'Pull the bell rope'}</Btn></div></> :
           <p>{card.sign === trail.sign ? 'The sail sign fits. Check the number in the other letter.' :
             card.number === trail.number ? 'The dock number fits. Look again at the shape on the sail.' :
             'This dock has a different sign and number. The crew lends you its chart.'}</p>}
         <SpeakBtn lines={[dock.shore, BELL.signs[card.sign].name, numberLine(card.number),
           ...(found ? [dock.found, ...(s.rang ? [dock.ring] : [])] : [sign.clue, trail.tally])]} k={slot + '-shore-' + card.port + s.rang} /></article>
+      {found && requests}
       <StampPlace port={card.port} landings={book.landings} />
+      <CargoWorkshop port={card.port} book={book} pictures={pictures} />
       <div className="row"><Btn onPress={() => move('chart')}>Back to the sailing chart</Btn><Btn onPress={() => move('letters')}>Reread the two clues</Btn></div>
     </>}
+    {!(s.step === 'shore' && found) && requests}
     <div className="row"><Btn onPress={onVoyage}>Back to my letter voyage</Btn><Btn className="quiet" onPress={onBreak}>I need a break</Btn></div>
   </main>;
 }

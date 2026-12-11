@@ -4,6 +4,7 @@ import { ADVENTURES, portName, withItem } from '../adventures';
 import { INVITATIONS } from '../encores';
 import { DOCKS } from '../letterVoyages';
 import { BELL, BELL_PORTS } from '../bellBoat';
+import { PROJECTS } from '../bellCargo';
 // LTF-65: the story's places outside its own screen: the path on his island, its switch in Settings, the whole book for a
 // grown-up to read first (every branch, every answer), and what he did with each chapter.
 import type { LogEvent } from '@wayfinder/schema';
@@ -98,6 +99,9 @@ export function StoryPreview() {
     {Object.entries(BELL_PORTS).map(([port, p]) => <details key={port} className="story-preview"><summary>Stamp finds at {portName(port)}</summary>
       {[p.hand, p.post].map(f => <div key={f.open}><h4>{f.open}</h4><p>{f.one} {f.more}</p></div>)}
       <h4>{p.both.open}</h4><p>{p.both.scene}</p><p>{p.lookout} {p.counting}</p><p>{p.shore} {p.found} {p.ring}</p></details>)}
+    <h3>The bell boat cargo</h3><p>After the bell rings, both islands write back. He can divide the boards in any way and visit both workshops. Each island keeps its spare boards for the next build.</p>
+    {Object.entries(PROJECTS).map(([port, p]) => <details key={port} className="story-preview"><summary>{portName(port)} · {p.item}</summary>
+      <p>{p.request}</p><p>{p.part}</p><p>{p.made}</p><p>{p.result}</p></details>)}
   </section></>;
 }
 

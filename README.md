@@ -14,6 +14,8 @@ Turn on **Story** in **Grown-ups → Settings**, then choose **Story → Open is
 
 After a delivery, **Read the two mystery letters** opens the bell boat search. One island describes its sail. The other explains how to count its dock number. The learner can keep both clues beside the chart, investigate any dock and pick up the same search from **The bell boat** on the adventure shelf. These voyages and island memories stay with the learner in this browser and work offline.
 
+Ring the bell on the boat to receive two requests for boards. Read each crew’s plan, divide the cargo and sail back to either workshop. He can roll a cart down the ramp at Rail Coast or peek under a pot on the nursery’s new shelf. Spare boards stay on the island and change how many the crew requests next time.
+
 Every finished session also moves the learner along a journey: the ferry to Gull Island, Windy Cape, Cloud Hill Airfield, take-off in a small red plane called the Kookaburra, and finally Australia to visit the koalas. Small clues appear on the island and after each session. Each island on the way is its own place, with its own shape, names for its parts, a quest shown as numbered stones on its map, and a keepsake to take home. Along the way there are setbacks: a storm, a blocked path, a broken propeller, strong winds. Each is explained, comes with a calm coping line and a choice of plan, and never costs anything. The journey moves with finished sessions, never with scores; a grown-up can set its pace or turn setbacks off.
 
 Pacing follows the learner, who is quick once he sees what a task asks:

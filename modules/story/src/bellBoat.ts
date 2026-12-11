@@ -1,6 +1,7 @@
 import story from './bellBoat.json';
 import { countWords, type Pick } from './adventures';
 import type { Landing, Postbook } from './letterVoyages';
+import { moveCargo, openCargo, type BellCargo, type CargoMove } from './bellCargo';
 
 interface StampFind { open: string; one: string; more: string }
 interface BellPort {
@@ -50,22 +51,30 @@ export function bellTrail(d: Landing) {
 }
 
 export interface BellSearch {
-  step: 'letters' | 'chart' | 'shore'; port: string | null; visits: string[]; hint: boolean; count: boolean; pocket: boolean; rang: boolean;
+  step: 'letters' | 'chart' | 'shore' | 'cargo'; port: string | null; visits: string[]; hint: boolean; count: boolean; pocket: boolean; rang: boolean;
+  cargo?: BellCargo;
 }
 export const newSearch: BellSearch = { step: 'letters', port: null, visits: [], hint: false, count: false, pocket: false, rang: false };
-export type SearchMove = 'open' | 'letters' | 'chart' | 'hint' | 'count' | 'pocket' | 'ring' | { sail: string };
+export type SearchMove = 'open' | 'letters' | 'chart' | 'hint' | 'count' | 'pocket' | 'ring' | 'boat' | { sail: string } | { cargo: CargoMove };
 
 export function moveSearch(book: Postbook, index: number, move: SearchMove): Postbook {
   const d = book.landings[index];
   if (!d) return book;
   const saved = book.bellSearches?.[index], s = saved ?? newSearch;
   let next = s;
-  if (typeof move === 'object') {
+  if (typeof move === 'object' && 'cargo' in move) {
+    if (!s.rang || (s.step !== 'cargo' && move.cargo !== 'open')) return book;
+    const cargo = moveCargo(s.cargo ?? openCargo(book, d), d, move.cargo);
+    if (s.step === 'cargo' && cargo === s.cargo) return book;
+    next = { ...s, step: 'cargo', cargo };
+  } else if (typeof move === 'object') {
     if (s.step !== 'chart' || !bellTrail(d).cards.some(c => c.port === move.sail)) return book;
     next = { ...s, step: 'shore', port: move.sail, visits: s.visits.includes(move.sail) ? s.visits : [...s.visits, move.sail] };
   } else if (move === 'ring') {
     if (s.step !== 'shore' || s.rang || s.port !== bellTrail(d).mooring) return book;
-    next = { ...s, rang: true };
+    next = { ...s, rang: true, cargo: openCargo(book, d) };
+  } else if (move === 'boat' && s.step === 'cargo') {
+    next = { ...s, step: 'shore', port: bellTrail(d).mooring };
   } else if (move === 'count' || move === 'hint' || move === 'pocket') {
     next = { ...s, [move]: !s[move] };
   } else if (move === 'letters' || move === 'chart') {

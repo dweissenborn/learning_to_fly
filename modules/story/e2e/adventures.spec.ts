@@ -3,7 +3,25 @@ import { readFileSync } from 'node:fs';
 import { axe, onboard, quiet, setSettings } from '../../../e2e/helpers';
 import type { Adventure, Pick } from '../src/adventures';
 import type { Invitation } from '../src/encores';
-import type { DOCKS } from '../src/letterVoyages';
+import type { DOCKS, LetterTrip, Postbook } from '../src/letterVoyages';
+import type { PROJECTS } from '../src/bellCargo';
+const projects: typeof PROJECTS = JSON.parse(readFileSync('modules/story/src/bellCargo.json', 'utf8'));
+const savedEchoKey = 'echo/1-0-2-0/1-2';
+const savedEcho: LetterTrip = { id: 'echo', edition: { find: 1, plan: 0, amount: 2, ending: 0 }, page: { trail: 1, amount: 2 },
+  from: 'reef', step: 'landed', route: 0, hand: 1, clue: false, count: false };
+async function restorePostbook(p: Page, book: Postbook) {
+  await p.evaluate(async postbook => {
+    const db = await new Promise<IDBDatabase>(ok => { const r = indexedDB.open('wayfinder'); r.onsuccess = () => ok(r.result); });
+    const tx = db.transaction('kv', 'readwrite'), kv = tx.objectStore('kv'), row = kv.get('bookmark:story-shelf');
+    row.onsuccess = () => {
+      const record = row.result;
+      record.value.fields.islandLetterVoyages = postbook;
+      kv.put(record);
+    };
+    await new Promise<void>((ok, fail) => { tx.oncomplete = () => ok(); tx.onerror = () => fail(tx.error); });
+    db.close();
+  }, book);
+}
 const invitations: Invitation[] = JSON.parse(readFileSync('modules/story/src/encores.json', 'utf8'));
 const ADVENTURES: Adventure[] = JSON.parse(readFileSync('modules/story/src/adventures.json', 'utf8'));
 const ports: { id: string; name: string }[] = JSON.parse(readFileSync('modules/story/src/letters.json', 'utf8'));
@@ -466,21 +484,9 @@ test('older tides with an empty envelope or two rubbed-out dots stay playable at
   await rack(p);
   await setSettings(p, { pictures: false, theme: 'contrast', size: 4 });
   // This is the shipped, pre-mystery postbook shape with two confirmed sailings of the same three-stamp edition.
-  await p.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>(resolve => { const r = indexedDB.open('wayfinder'); r.onsuccess = () => resolve(r.result); });
-    const tx = db.transaction('kv', 'readwrite'), kv = tx.objectStore('kv'), row = kv.get('bookmark:story-shelf');
-    row.onsuccess = () => {
-      const key = 'echo/1-0-2-0/1-2', record = row.result;
-      record.value.fields.islandLetterVoyages = {
-        trips: { [key]: { id: 'echo', edition: { find: 1, plan: 0, amount: 2, ending: 0 }, page: { trail: 1, amount: 2 },
-          from: 'rail', step: 'landed', route: 0, hand: 0, clue: false, count: false } },
-        landings: [{ letter: key, from: 'reef', to: 'rail', other: 'nursery', hand: 3, post: 0 },
-          { letter: key, from: 'rail', to: 'cape', other: 'fossil', hand: 0, post: 3 }],
-      };
-      kv.put(record);
-    };
-    await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); }); db.close();
-  });
+  await restorePostbook(p, { trips: { [savedEchoKey]: { ...savedEcho, from: 'rail', hand: 0 } },
+    landings: [{ letter: savedEchoKey, from: 'reef', to: 'rail', other: 'nursery', hand: 3, post: 0 },
+      { letter: savedEchoKey, from: 'rail', to: 'cape', other: 'fossil', hand: 0, post: 3 }] });
   await p.setViewportSize({ width: 320, height: 640 }); await p.reload(); await islandStory(p).click();
   const shelf = p.getByRole('region', { name: 'Bell boat letters' });
   await shelf.getByText('Letters from earlier tides').click(); await shelf.getByRole('button', { name: /^Open tide 1/ }).click();
@@ -498,4 +504,117 @@ test('older tides with an empty envelope or two rubbed-out dots stay playable at
   await btn(p, 'Sail to Bluegum tree nursery').focus(); await p.keyboard.press('Enter');
   await expect(p.getByRole('heading', { name: 'You found the bell boat' })).toBeVisible();
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+});
+
+test('ringing the bell brings two cargo requests and the split changes both islands on return', async ({ page: p, context }, info) => {
+  test.setTimeout(120_000);
+  const a = ADVENTURES[0], echo = invitations.find(v => v.id === 'echo')!;
+  const photo = async (name: string) => p.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
+  const rail = 'Rail Coast', trees = 'Bluegum tree nursery';
+  await rack(p, true); await setSettings(p, { pictures: true }); await p.reload(); await islandStory(p).click();
+  await firstStop(p, a, 1); await keep(p, a, 0); await btn(p, 'Put this in my harbour show').click();
+  await btn(p, 'Open the curtain').click(); await btn(p, 'Take a bow').click();
+  await btn(p, 'Sail to Reef Island').click(); await btn(p, echo.trails[1].go).click(); await btn(p, 'Go with my choice').click();
+  await btn(p, 'See what happens').click(); await btn(p, 'Follow this letter').click();
+  await btn(p, docks.reef.routes.find(r => r.to === 'rail')!.job + ' · ' + rail).click();
+  await btn(p, 'Pack for this trip').click(); await btn(p, 'Post them all').click(); await btn(p, 'Take one more stamp').click();
+  await btn(p, 'Sail to ' + rail).click(); await btn(p, 'Read the two mystery letters').click();
+  await btn(p, 'Open the sailing chart').click(); await btn(p, 'Sail to Star Point').click();
+  await expect(btn(p, 'Open the two cargo requests')).toHaveCount(0);
+  await btn(p, 'Pull the bell rope').click(); await btn(p, 'Ring it again').click(); await btn(p, 'Open the two cargo requests').click();
+  await expect(p.getByRole('article').first()).toContainText('two boards at the top and two at the foot');
+  await expect(p.getByRole('article').last()).toContainText('stand two boards on end and lay one board across them');
+  await photo('cargo-letters'); await axe(p, 'two island cargo requests');
+  await btn(p, 'Load the two boats').click(); await expect(btn(p, 'Send the cargo')).toBeDisabled();
+  for (let n = 0; n < 4; n++) await btn(p, 'Load one board for ' + rail).click();
+  await btn(p, 'Put one board back from ' + rail).click();
+  await btn(p, 'Count the boards with me').click();
+  await expect(p.getByRole('complementary', { name: 'Cargo counting mat' })).toContainText('3 + 0 + 4 = 7');
+  await btn(p, 'Reread the two requests').click(); await btn(p, 'Load the two boats').click();
+  for (const label of ['Reading', 'Math', 'Today', 'Story']) await nav(p, label).click();
+  await btn(p, 'I need a break').click(); await btn(p, 'Carry on your island adventure').click();
+  await disconnectForVoyage(p); await p.reload(); await islandStory(p).click();
+  await expect(p.getByRole('status')).toContainText('4 boards still aboard');
+  await p.getByRole('region', { name: 'Load for ' + trees }).getByRole('button', { name: 'Load the rest here' }).click();
+  await expect(p.getByRole('complementary', { name: 'Cargo counting mat' })).toContainText('3 + 4 = 7');
+  await p.getByRole('complementary', { name: 'Cargo counting mat' }).scrollIntoViewIfNeeded();
+  await photo('cargo-split'); await axe(p, 'two boat loads and the cargo counting mat');
+  await btn(p, 'Send the cargo').click(); await expect(p.getByRole('article').first()).toContainText('3 boards sent');
+  await expect.poll(() => p.locator('main.cargo-desk').evaluate(el => el.scrollTop)).toBe(0);
+  await expect(p.getByRole('article').last()).toContainText('4 boards sent'); await photo('cargo-route');
+  await btn(p, 'Sail back to ' + trees).click(); const shelf = p.getByRole('region', { name: 'Cargo workshop at ' + trees });
+  await expect(shelf).toContainText('1 seed shelf built'); await expect(shelf).toContainText('1 board set aside');
+  await shelf.getByRole('img', { name: /3 of 3 boards in place/ }).scrollIntoViewIfNeeded(); await photo('seed-workshop');
+  await shelf.getByText('Peek under the pot').click(); await expect(shelf).toContainText('fine white root');
+  await expect(shelf.getByText('You lift the pot.', { exact: false })).toBeVisible(); await photo('under-the-pot'); await axe(p, 'a working island workshop');
+  await btn(p, 'Sail back to ' + rail).click(); const ramp = p.getByRole('region', { name: 'Cargo workshop at ' + rail });
+  await expect(ramp).toContainText('3 boards set aside. 1 board to finish'); await expect(ramp.getByText('Roll the mail cart')).toHaveCount(0);
+  await ramp.getByRole('img', { name: /3 of 4 boards in place/ }).scrollIntoViewIfNeeded(); await photo('rail-workshop');
+  await btn(p, 'See both deliveries').click();
+  await expect(p.getByText(/You visited this workshop/)).toHaveCount(2);
+  await btn(p, 'Back to the bell boat').click(); await btn(p, 'Ring it again').click(); await btn(p, 'Visit my cargo workshops').click();
+  await expect(p.getByRole('heading', { name: 'Sail back to the workshops' })).toBeVisible();
+  await btn(p, 'Back to the bell boat').click(); await btn(p, 'Back to my letter voyage').click();
+  await expect(ramp).toContainText('Your boats brought 3 boards in all'); await context.setOffline(false);
+});
+
+test('an old rung bell opens cargo mail and the next tide uses the boards already at each workshop', async ({ page: p }) => {
+  test.setTimeout(90_000);
+  await rack(p); await setSettings(p, { pictures: false, theme: 'contrast', size: 4 });
+  const landing = { letter: savedEchoKey, from: 'reef', to: 'rail', other: 'nursery', hand: 1, post: 2 };
+  await restorePostbook(p, { trips: { [savedEchoKey]: savedEcho }, landings: [landing, landing],
+    bellSearches: { 0: { step: 'shore', port: 'star', visits: ['star'], hint: false, count: true, pocket: true, rang: true } } });
+  await p.setViewportSize({ width: 320, height: 640 }); await p.reload(); await islandStory(p).click();
+  const tides = p.getByRole('region', { name: 'Bell boat letters' });
+  await tides.getByText('Letters from earlier tides').click(); await tides.getByRole('button', { name: /^Revisit tide 1/ }).click();
+  await btn(p, 'Open the two cargo requests').click(); await btn(p, 'Load the two boats').click();
+  const rail = p.getByRole('region', { name: 'Load for Rail Coast' });
+  await rail.getByRole('button', { name: 'Load the rest here' }).focus(); await p.keyboard.press('Enter');
+  await expect(rail).toContainText('7 boards'); await btn(p, 'Send the cargo').click();
+  await btn(p, 'Sail back to Bluegum tree nursery').click();
+  const trees = p.getByRole('region', { name: 'Cargo workshop at Bluegum tree nursery' });
+  await expect(trees).toContainText('0 seed shelves built'); await expect(trees.getByRole('img')).toHaveCount(0);
+  await expect(trees.getByText('Peek under the pot')).toHaveCount(0);
+  await btn(p, 'Sail back to Rail Coast').click(); const workshop = p.getByRole('region', { name: 'Cargo workshop at Rail Coast' });
+  await expect(workshop).toContainText('1 mail ramp built'); await expect(workshop).toContainText('3 boards set aside');
+  await btn(p, 'All adventures').click(); await tides.getByRole('button', { name: /^Open tide 2/ }).click();
+  await btn(p, 'Open the sailing chart').click(); await btn(p, 'Sail to Star Point').click(); await btn(p, 'Pull the bell rope').click();
+  await btn(p, 'Open the two cargo requests').click(); await expect(p.getByRole('article').first()).toContainText('we had 3 boards set aside');
+  await btn(p, 'Load the two boats').click(); await expect(p.getByRole('status')).toContainText('4 boards still aboard');
+  await btn(p, 'Load one board for Rail Coast').click();
+  await p.getByRole('region', { name: 'Load for Bluegum tree nursery' }).getByRole('button', { name: 'Load the rest here' }).click();
+  await btn(p, 'Send the cargo').click(); await btn(p, 'Sail back to Rail Coast').click();
+  await expect(workshop).toContainText('2 mail ramps built'); await workshop.getByText('Roll the mail cart').click();
+  await expect(workshop).toContainText('station cat'); await btn(p, 'Sail back to Bluegum tree nursery').click();
+  await expect(trees).toContainText('1 seed shelf built'); await expect(trees.getByRole('img')).toHaveCount(0);
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
+});
+
+test('all six island workshops show the boards that made their object and let him try it', async ({ page: p }, info) => {
+  await rack(p); await setSettings(p, { pictures: true });
+  const book: Postbook = { trips: { [savedEchoKey]: savedEcho }, landings: [], bellSearches: {} };
+  for (const from of ['rail', 'cape', 'fossil']) {
+    const [to, other] = docks[from].routes.map(r => r.to);
+    const i = book.landings.length;
+    book.landings.push({ letter: savedEchoKey, from, to, other, hand: 1, post: 2 });
+    book.bellSearches![i] = { step: 'cargo', port: null, visits: [], hint: false, count: false, pocket: false, rang: true,
+      cargo: { page: 'map', held: [0, 0], loads: [projects[to].size, projects[other].size],
+        sent: true, count: false, port: null, visits: [] } };
+  }
+  await restorePostbook(p, book); await p.reload(); await islandStory(p).click();
+  const tides = p.getByRole('region', { name: 'Bell boat letters' });
+  for (const [i, d] of book.landings.entries()) {
+    if (i < 2) await tides.getByText('Letters from earlier tides').click();
+    await tides.getByRole('button', { name: new RegExp('^Revisit tide ' + (i + 1)) }).click();
+    for (const port of [d.to, d.other]) {
+      const place = projects[port], name = portName(port);
+      await btn(p, 'Sail back to ' + name).click();
+      const workshop = p.getByRole('region', { name: 'Cargo workshop at ' + name });
+      const sketch = workshop.getByRole('img', { name: place.item + ' plan. ' + place.size + ' of ' + place.size + ' boards in place.' });
+      await expect(sketch.locator('g')).toHaveCount(place.size);
+      await sketch.screenshot({ path: info.outputPath(port + '-build.png') });
+      await workshop.getByText(place.try, { exact: true }).click(); await expect(workshop.getByText(place.result)).toBeVisible();
+    }
+    await btn(p, 'All adventures').click();
+  }
 });
