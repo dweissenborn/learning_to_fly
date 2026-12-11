@@ -341,7 +341,7 @@ function PlanStep({ guide, steps, off, onKeep, onGo }: { guide: Settings['guide'
         <span><b>{STEP_META[s].label}.</b> {STEP_META[s].say}</span>
       </li>)}
     </ol>
-    <Btn className="primary big" autoFocus onPress={onGo}>Let's go →</Btn>
+    <Btn className="primary big" onPress={onGo}>Let's go →</Btn>
   </div>;
 }
 

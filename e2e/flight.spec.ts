@@ -25,6 +25,8 @@ test('the mail pilot can try a different port, detour into Today and return with
   await page.reload();
   await button(page, 'Fly the mail').click();
   await expect(page.getByText('1 lamp', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Right stop! Pack a few more');
+  await expect(button(page, 'Lighthouse')).toHaveClass(/selected/);
   for (let n = 0; n < 3; n++) await button(page, 'Add one').click();
   await button(page, 'Lighthouse').click();
   await expect(page.getByRole('status')).toContainText('Take some out');

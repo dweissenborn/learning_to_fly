@@ -633,8 +633,9 @@ html:has(.activity-nav) { scroll-padding-top: 4.5rem; scroll-padding-bottom: 4re
 }
 @media print { .activity-nav { display: none; } }
 
-/* Leave a separate reading area between the two toolbars, including when a hint opens. */
-@media (max-width: 640px) and (min-height: 500px) {
+/* Only pin both edges when the reading area has room for a question and its hint.
+   On a short screen let the plan and schedule scroll with the page. */
+@media (max-width: 640px) and (min-height: 761px) {
   .reading-shell:has(> .bottombar) { height: 100dvh; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
   .reading-shell:has(> .bottombar) > main { min-height: 0; overflow-y: auto; }
   .reading-shell:has(> .bottombar) > :is(.activity-tools, .bottombar) { position: static; }

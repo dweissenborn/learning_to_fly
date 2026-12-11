@@ -40,7 +40,7 @@ export function AirMail({ onExit }: { onExit: () => void }) {
   const [book, save] = useBookmarkState('mail', blank);
   const { packed, here, delivered, stamps, next } = book;
   const [trip, setTrip] = useState<Trip>(() => ({ from: { x: 846, y: 112 }, to: here ? places[here] : start }));
-  const [hint, setHint] = useState('');
+  const [hint, setHint] = useBookmarkState('hint', '');
   const heading = useRef<HTMLHeadingElement>(null);
   const letter = letters[next];
   const move = (change: number) => {

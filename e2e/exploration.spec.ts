@@ -255,3 +255,47 @@ test('Save stays reachable beside the activity buttons while a page scrolls', as
     await p.keyboard.press('Escape');
   }
 });
+
+test('keyboard focus stays on screen when entering a lesson or a long island menu', async ({ page: p }) => {
+  await openIslands(p);
+  const visibleFocus = async () => {
+    await expect.poll(() => p.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return false;
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    })).toBe(true);
+  };
+  for (const name of ['Comfort settings', /Flight kit/]) {
+    await button(p, name).press('Enter');
+    await expect(p.getByRole('dialog')).toBeVisible();
+    await expect(button(p, 'Done')).toBeFocused();
+    await visibleFocus();
+    await p.keyboard.press('Escape');
+    await expect(p.getByRole('dialog')).not.toBeVisible();
+  }
+  await button(p, /Start reading/).press('Enter');
+  await expect(button(p, /Let's go/)).toBeVisible();
+  await visibleFocus();
+  await activities(p).getByRole('button', { name: 'Story' }).press('Enter');
+  await expect(button(p, 'Start chapter 1')).toBeVisible();
+  await visibleFocus();
+});
+
+test('large text leaves the Reading plan usable on a narrow phone and in landscape', async ({ page: p }, info) => {
+  await openIslands(p);
+  await setSettings(p, { size: 4, font: 'lexend', spacing: 'wide' });
+  await p.reload();
+  await button(p, /Start reading/).click();
+  const start = button(p, /Let's go/);
+  const phone = info.project.use.hasTouch;
+  for (const [width, height] of [[320, 568], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    if (phone) await start.tap({ trial: true, timeout: 5000 });
+    else await start.click({ trial: true, timeout: 5000 });
+    await expect(start).toBeInViewport();
+    await expect(button(p, 'Save')).toBeInViewport();
+  }
+  if (phone) await start.tap(); else await start.click();
+  await expect(button(p, /Story Woods/)).toBeVisible();
+});

@@ -132,7 +132,7 @@ function ChapterBook({ settings, events, progress, onExit, onBreak, own, limited
         <Scene spec={ch.pages[0].scene} picks={picks} />
         <p style={{ margin: 0 }}>{n ? <><b>Last time:</b> {text(BOOK.chapters[n - 1].recap)}</> : BOOK.blurb}</p>
         {limited && <p>More chapters tomorrow. Your adventures, island letters and earlier chapters are open.</p>}
-        <div className="row"><Btn className="primary big" autoFocus isDisabled={limited} onPress={() => { if (!started.current) { started.current = true; void saveModuleSettings('story', { flightId: sid }); if (!events.some(e => e.type === 'session' && e.session === sid && e.action === 'start')) void log({ type: 'session', session: sid, action: 'start', module: 'story' }); } guessed.current = !!place?.guessed; go(place?.stage ?? 'read', place?.step); }}>{place ? 'Carry on' : 'Start'} chapter {n + 1}</Btn>
+        <div className="row"><Btn className="primary big" isDisabled={limited} onPress={() => { if (!started.current) { started.current = true; void saveModuleSettings('story', { flightId: sid }); if (!events.some(e => e.type === 'session' && e.session === sid && e.action === 'start')) void log({ type: 'session', session: sid, action: 'start', module: 'story' }); } guessed.current = !!place?.guessed; go(place?.stage ?? 'read', place?.step); }}>{place ? 'Carry on' : 'Start'} chapter {n + 1}</Btn>
           <Btn className="quiet" onPress={onExit}>Back to my island</Btn></div>
       </section> : <section className="card stack center" aria-labelledby="chapter-h">
         <Guide id={settings.guide} mood="happy" size={96} />

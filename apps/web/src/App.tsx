@@ -135,7 +135,7 @@ export function App() {
   const active = screen === 'session' ? 'reading' : screen === 'today' ? 'today' : screen === 'module' ? ext : undefined;
   const nav = <nav className="activity-nav no-print" aria-label="Activities">
     <Btn className="small" aria-label="My island" onPress={() => go('home')}><span className="wide-label">My island</span><span className="short-label">Island</span></Btn>
-    {available.map(m => <Btn key={m.id} className="small" aria-current={active === m.id ? 'page' : undefined}
+    {available.map(m => <Btn key={m.id} className="small" autoFocus={active === m.id} aria-current={active === m.id ? 'page' : undefined}
       onPress={() => { if (active !== m.id) openActivity(m.id); }}>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}</Btn>)}
   </nav>;
   const rest = (why: 'break' | 'rapid', waits?: string) => go('lounge', { why, waits: waits ?? (active === 'reading' ? 'reading' : 'math'), breakFrom: active });
@@ -273,14 +273,17 @@ export function App() {
 
     <GearCelebration peak={flightPeak(events)} guide={settings.guide} seen={settings.kitSeen ?? 0} />
     <ModalOverlay className="overlay" isOpen={!!dialog} onOpenChange={(o) => !o && setDialog(null)} isDismissable>
-      <Modal><Dialog className="dialog">
-        {dialog === 'comfort' && <><Heading slot="title">How do you like it?</Heading><ComfortPanel settings={settings} /></>}
-        {dialog === 'pictures' && <><Heading slot="title">Draw a picture</Heading><PicturePanel events={events} settings={settings} /></>}
-        {dialog === 'kit' && <><Heading slot="title">Flight kit</Heading><KitPanel points={flightPoints(events)} peak={flightPeak(events)} guide={settings.guide} /></>}
-        {dialog === 'shelf' && <><Heading slot="title">Things I can do</Heading>
+      <Modal><Dialog className="dialog island-dialog">
+        <div className="dialog-head">
+          <Heading slot="title">{dialog && { comfort: 'How do you like it?', pictures: 'Draw a picture', kit: 'Flight kit', shelf: 'Things I can do' }[dialog]}</Heading>
+          <Btn className="primary small" autoFocus onPress={() => setDialog(null)}>Done</Btn>
+        </div>
+        {dialog === 'comfort' && <ComfortPanel settings={settings} />}
+        {dialog === 'pictures' && <PicturePanel events={events} settings={settings} />}
+        {dialog === 'kit' && <KitPanel points={flightPoints(events)} peak={flightPeak(events)} guide={settings.guide} />}
+        {dialog === 'shelf' && <>
           {!shelf.length && <p>Your shelf fills up as you learn. Each skill you master adds a line here.</p>}
           <ul className="shelf" style={{ padding: 0 }}>{shelf.map((id: SkillId) => <li key={id} className={`strand-${strandOf(id)}`}><span aria-hidden>{STRAND[strandOf(id)].icon}</span>{SKILL[id].ican}</li>)}</ul></>}
-        <div className="row" style={{ marginTop: '1rem' }}><span className="spacer" /><Btn className="primary" autoFocus onPress={() => setDialog(null)}>Done</Btn></div>
       </Dialog></Modal>
     </ModalOverlay>
   </div>;
