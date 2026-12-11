@@ -15,6 +15,11 @@ const btn = (p: Page, name: string | RegExp) => p.getByRole('button', { name, ex
 const card = (p: Page, a: Adventure) => p.getByRole('region', { name: a.title });
 const islandStory = (p: Page) => p.getByRole('region', { name: 'What would you like to do?' }).getByRole('button', { name: /^Story/ });
 const nav = (p: Page, name: string) => p.getByRole('navigation', { name: 'Activities' }).getByRole('button', { name, exact: true });
+async function disconnectForVoyage(p: Page) {
+  if (!test.info().config.metadata.offlineBuild) return;
+  await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await p.context().setOffline(true);
+}
 async function rack(p: Page, withMath = false) {
   await onboard(p);
   await btn(p, 'Grown-ups').click(); await btn(p, 'Settings').click();
@@ -373,10 +378,7 @@ test('a return letter keeps his cargo through detours, an offline crossing and a
     await expect(p.locator('.count-note')).toHaveText('1 + 2 = 3');
   }
   await btn(p, 'I need a break').click(); await btn(p, 'Carry on your island adventure').click();
-  if (process.env.E2E_URL) {
-    await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-    await context.setOffline(true);
-  }
+  await disconnectForVoyage(p);
   await p.reload(); await islandStory(p).click();
   await expect(p.locator('.count-note')).toHaveText('1 + 2 = 3'); await btn(p, 'Sail to Rail Coast').click();
   await expect(p.getByRole('heading', { name: 'A letter from Rail Coast' })).toBeVisible(); await axe(p, 'the landing and its next letter');
@@ -435,10 +437,7 @@ test('the two island witnesses lead to one bell boat and the stamps build differ
   await nav(p, 'Reading').click(); await nav(p, 'Math').click(); await nav(p, 'Today').click(); await nav(p, 'Story').click();
   await expect(p.getByRole('heading', { name: 'At Fossil Bay' })).toBeVisible();
   await btn(p, 'I need a break').click(); await btn(p, 'Carry on your island adventure').click();
-  if (process.env.E2E_URL) {
-    await expect.poll(() => p.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-    await context.setOffline(true);
-  }
+  await disconnectForVoyage(p);
   await p.reload(); await islandStory(p).click(); await expect(p.getByRole('heading', { name: 'At Fossil Bay' })).toBeVisible();
   await btn(p, 'Back to the sailing chart').click(); await expect(btn(p, 'Sail to Fossil Bay')).toHaveAccessibleDescription(/Visited/);
   await expect(p.getByRole('complementary', { name: 'Clues beside the chart' })).toBeVisible();

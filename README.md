@@ -56,7 +56,7 @@ That runs content validation, the type check, the engine tests and a production 
 npm run e2e
 ```
 
-That runs Playwright with axe (WCAG 2.2 AA) on the installed Microsoft Edge.
+That runs the desktop and touch-phone Playwright tests with axe (WCAG 2.2 AA) in the installed Microsoft Edge. On GitHub, Chromium plays both layouts against the production build before deployment. The voyage tests disconnect the browser, reload the game and finish the journey offline.
 
 ```bash
 pipeline/.venv/Scripts/python pipeline/check.py
