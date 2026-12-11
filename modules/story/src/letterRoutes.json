@@ -1,0 +1,62 @@
+{
+  "reef": {
+    "atLanding": ["Mari draws your find in the wet sand. A small wave takes the sketch back to sea.", "Mari slips the stamp under the glass on the tide board.", "The children set the stamps in a trail from the steps to the tide pool."],
+    "byPost": "Mari tucks the post in the tide book for the next child on watch.",
+    "letter": "A bottle knocks on the shell steps. Mari fishes out two scraps of paper. One has a train ticket stuck to it. The other smells of wet leaves.",
+    "clue": "Listen for the last train on one scrap. Look for a leaf on the other.",
+    "routes": [
+      { "to": "rail", "request": "When the last train goes, our hall is quiet. Bring us something for the night shift.", "job": "Keep the night crew company", "scene": "A porter rolls a tea chest into the lamp light. The night crew gathers round your find. Even the driver stays for a look." },
+      { "to": "nursery", "request": "A small fern has come up by our gate. Will you help us welcome its first guests?", "job": "Welcome the fern's first guests", "scene": "Tess sets your find on a stump by the gate. The first guest is a boy in muddy boots. He crouches there till his mum calls." }
+    ]
+  },
+  "rail": {
+    "atLanding": ["A porter draws your find on his slate before the train goes.", "The porter pins the stamp by the ticket hatch.", "The porters clip the stamps to a line. The line swings when a train goes by."],
+    "byPost": "A guard slips the post into the night crew's tin.",
+    "letter": "Two notes slip out of the mail car. Mr. Haddad spreads them on his cap. One has a fold like a sail. One has a speck of red stone.",
+    "clue": "The fold goes with the wind. The red speck comes from a rock.",
+    "routes": [
+      { "to": "cape", "request": "Our wind sock fell into the sea. Bring your find to the mast while we stitch a new one.", "job": "Join the sail loft crew", "scene": "Ada pins a red sock to the mast. A child holds your find up to see how it looks in the wind. The sock fills and points out to sea." },
+      { "to": "fossil", "request": "A rock split in two today. There is a small track inside. Bring your find to our table.", "job": "Meet the track keepers", "scene": "Dr. Bell moves half a rock to make room for your find. A tiny track runs to its edge. A girl fits the other half against it." }
+    ]
+  },
+  "star": {
+    "atLanding": ["Dr. Amal makes a chalk sketch of your find in the margin of the chart.", "One stamp goes on the map beside a chalk star.", "The map crew makes a new star shape with the stamps. A child names it the Boat."],
+    "byPost": "Dr. Amal puts the post in the chart tube with the moon map.",
+    "letter": "Dr. Amal finds two notes tucked in the moon chart. One came in with the seed sacks. The other is tied with a bit of blue sail thread.",
+    "clue": "Seeds need a bed of earth. Sail thread holds cloth up in the wind.",
+    "routes": [
+      { "to": "nursery", "request": "Our moon seeds open at dusk. Can you bring your find to the first night walk?", "job": "Walk the moon beds", "scene": "Tess waits by a row of shut buds. You set your find on the bench. As the last guest sits down, a white bud opens." },
+      { "to": "cape", "request": "We hang a sail by the lamp at night. Bring us a find for our shadow show.", "job": "Put on a shadow show", "scene": "Ada ties the sail between two posts. Your find gets a place by the lamp. A hand goes up behind the sail and a big bird bows." }
+    ]
+  },
+  "cape": {
+    "atLanding": ["Ada asks a child to trace your find in chalk on the sail.", "Ada pins the stamp to the mast at just the right height for a child.", "The crew clips the stamps to a string. Ada runs it up the mast like a row of flags."],
+    "byPost": "Ada slips the post into a dry pouch in the sail loft.",
+    "letter": "Ada takes two notes off the line where wet mail dries. One has a ring of salt. A neat square is punched out of the other.",
+    "clue": "The salt came from a pool by the sea. The square is a hole from a ticket punch.",
+    "routes": [
+      { "to": "reef", "request": "The tide has left a pool on our steps. Bring a find for the children who watch it.", "job": "Sit with the tide watchers", "scene": "Mari lays a dry mat by the pool for your find. A small crab climbs out to sit with the children. No one moves for a whole minute." },
+      { "to": "rail", "request": "The first train is due at dawn. Could you bring a find for the long wait?", "job": "Meet the dawn train", "scene": "Mr. Haddad opens the little ticket hatch for your find. A girl pulls up a box to see. Far down the tracks, the first bell rings." }
+    ]
+  },
+  "nursery": {
+    "atLanding": ["Tess draws your find on a plant tag. A child sticks it in the soil.", "The child who tends the gate puts the stamp on a plant tag.", "Tess sets the stamps on sticks. Each one marks a place to stop on the garden walk."],
+    "byPost": "Tess keeps the post in the seed box for the next wet day.",
+    "letter": "Tess shakes the soil off two notes. One shows a leaf pressed into stone. A blue wave runs across the other.",
+    "clue": "A leaf can leave a mark on a rock. A wave can leave a shell on a step.",
+    "routes": [
+      { "to": "fossil", "request": "We found a leaf made of stone. Bring your find to our table of old things.", "job": "Open the leaf drawer", "scene": "Dr. Bell lifts the leaf out of its drawer. You lay your find beside it. A child bends close to trace a line in the stone." },
+      { "to": "reef", "request": "We are making a shelf above the high tide. Will you bring a find for its first day?", "job": "Open the high tide shelf", "scene": "Mari lifts your find onto the new shelf. The water slides under the boards. One small wave taps the post as if it wants to come up too." }
+    ]
+  },
+  "fossil": {
+    "atLanding": ["Dr. Bell hands a child some chalk to draw your find on the stone slate.", "The stamp has a drawer of its own. A child writes its name on the tab.", "The children lay the stamps along the edge of the rock table for small hands to find."],
+    "byPost": "Dr. Bell slips the post in the flat drawer under the stone leaf.",
+    "letter": "Dr. Bell shuts the stone drawer. Two notes are waiting on top. One has a hole shaped like a star. There is a dry seed in the other.",
+    "clue": "The hole lets in a dot of light. The seed needs a place to grow.",
+    "routes": [
+      { "to": "star", "request": "A patch of our night map is blank. Bring your find when the first star comes out.", "job": "Meet at the night map", "scene": "Dr. Amal sets your find by the round window. A child looks up from the blank patch. She sees the first star and puts a dot on the map." },
+      { "to": "nursery", "request": "Our last seed has a bed of its own. Bring a find to show the child who tends it.", "job": "Visit the last seed", "scene": "A child in a straw hat pats the soil flat. Tess shows him your find by the seed bed. He asks if you can stay for the first leaf." }
+    ]
+  }
+}

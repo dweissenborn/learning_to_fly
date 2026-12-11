@@ -110,10 +110,9 @@ export function derive(events: readonly LogEvent[], opts: { fastTrack?: boolean 
   const skills = Object.fromEntries(ALL_SKILLS.map((s) => [s, fresh(s)])) as Record<SkillId, SkillState>;
   const p: Progress = { skills, inferencePassed: false, gateOpened: false, sessions: [], seen: new Map(), repeats: new Set() };
   type Open = { rec: SessionRecord; due: Set<SkillId>; review: Map<SkillId, { c: number; n: number }>; practised: Set<SkillId>; gate: { c: number; n: number } };
-  let open: Open | null = null;
+  const flights = new Map<string, Open>();
 
-  const close = (ts: number) => {
-    if (!open) return;
+  const close = (open: Open, ts: number) => {
     for (const [id, r] of open.review) {
       const s = skills[id];
       if (r.c / r.n >= RULES.reviewPass) {
@@ -127,28 +126,34 @@ export function derive(events: readonly LogEvent[], opts: { fastTrack?: boolean 
     if (open.gate.n >= RULES.gateCheckItems && open.gate.c / open.gate.n >= RULES.gateInference) p.inferencePassed = true;
     const g = gate(p);
     if (Object.values(g.conditions).every(Boolean)) p.gateOpened = true;
-    open = null;
+    flights.delete(open.rec.id);
   };
 
   // A session's last answer and its finish are logged in the same millisecond, and storage returns them in id order:
   // within one millisecond a session starts first and ends last, so that answer always counts.
   const rank = (e: LogEvent) => (e.type !== 'session' ? 0 : e.action === 'start' ? -1 : 1);
-  for (const e of [...events].sort((a, b) => a.ts - b.ts || rank(a) - rank(b))) {
+  const sorted = [...events].sort((a, b) => a.ts - b.ts || rank(a) - rank(b));
+  // A break can be followed by more answers to this same flight, even after a different subject.
+  const last = new Map<string, LogEvent>();
+  for (const e of sorted) if (e.type === 'session' || e.type === 'answer') last.set(e.session, e);
+  for (const e of sorted) {
     if (e.type === 'placement') {
       for (const strand of ['functional', 'narrative'] as const)
         // Only skills he has never mastered: a later placement (the "Who did it?" stop run again) leaves a relearning skill alone.
         for (const id of skillsOf(strand)) if (stepOf(id) < e[strand] && !skills[id].everMastered) master(skills[id], e.ts, true);
     } else if (e.type === 'session') {
       if (e.action === 'start') {
-        close(e.ts);
+        if (flights.has(e.session)) continue;
         const rec: SessionRecord = { id: e.session, strand: e.strand, skill: e.skill, start: e.ts, finished: false, gatecheck: !!e.gatecheck, checkup: !!e.checkup };
         p.sessions.push(rec);
         const due = new Set(ALL_SKILLS.filter((id) => skills[id].status === 'mastered' && (skills[id].nextReview ?? Infinity) <= e.ts));
-        open = { rec, due, review: new Map(), practised: new Set(), gate: { c: 0, n: 0 } };
-      } else if (open?.rec.id === e.session) {
+        flights.set(e.session, { rec, due, review: new Map(), practised: new Set(), gate: { c: 0, n: 0 } });
+      } else {
+        const open = flights.get(e.session);
+        if (!open || (e.action === 'stop' && last.get(e.session) !== e)) continue;
         open.rec.end = e.ts;
         open.rec.finished = e.action === 'finish';
-        close(e.ts);
+        close(open, e.ts);
       }
     } else if (e.type === 'answer') {
       if (p.seen.has(e.item)) p.repeats.add(e.id);
@@ -159,7 +164,8 @@ export function derive(events: readonly LogEvent[], opts: { fastTrack?: boolean 
       if (!s || e.phase === 'placement' || e.phase === 'checkup') continue; // check-ups measure; they never change his skill records (LTF-14)
       s.answers.push(e);
       if (s.status === 'new') s.status = 'learning';
-      if (open?.rec.id !== e.session) continue;
+      const open = flights.get(e.session);
+      if (!open) continue;
       if (e.phase === 'yourturn' && e.rubric === undefined) {
         let t = s.tallies.find((x) => x.session === e.session);
         if (!t) s.tallies.push((t = { session: e.session, day: dayKey(e.ts), ts: e.ts, correct: 0, total: 0, transferCorrect: false, topLevel: 0 }));
@@ -177,7 +183,7 @@ export function derive(events: readonly LogEvent[], opts: { fastTrack?: boolean 
       }
     }
   }
-  close(events.length ? Math.max(...events.map((e) => e.ts)) : 0);
+  for (const open of flights.values()) close(open, last.get(open.rec.id)?.ts ?? open.rec.start);
   return p;
 }
 
@@ -684,9 +690,9 @@ export const moduleOf = (skill: string) => (skill.includes(':') ? skill.slice(0,
 /** Finished sessions today, from every module: the day has one budget, so a second module never adds a second session. */
 export function sessionsToday(events: readonly LogEvent[], now = Date.now()) {
   const today = dayKey(now);
-  return events.filter((e) => e.type === 'session' && e.action === 'finish' && dayKey(e.ts) === today).length;
+  return new Set(events.flatMap(e => e.type === 'session' && e.action === 'finish' && dayKey(e.ts) === today ? [e.session] : [])).size;
 }
-/** The session still open, if any (events in time order): the latest session event is its start. As in derive, a stop, a finish or a newer start from any module closes it. */
+/** The session still open, if any (events in time order): the latest session event is its start. Used for the latest sitting only. Activity bookmarks follow their own session ids. */
 export function openSession(events: readonly LogEvent[]) {
   const last = events.findLast((e) => e.type === 'session');
   return last?.type === 'session' && last.action === 'start' ? last.session : undefined;

@@ -1,0 +1,534 @@
+[
+  {
+    "id": "nursery",
+    "name": "Bluegum tree nursery",
+    "sender": "Ranger Tess",
+    "invite": "A leaf print marks the envelope. A little soil falls out when you open it.",
+    "letters": [
+      {
+        "id": "thirsty-trays",
+        "title": "The thirsty trays",
+        "opening": "A drop hangs from the end of the hose. Plip. Then nothing. Tess brings two trays under the shade cloth. “I watered one half of each tray,” she says. “Could you finish one while I fetch the next can?”",
+        "choice": "Which tray will you water?",
+        "operation": "half",
+        "branches": [
+          {
+            "label": "The four-row tray",
+            "note": "Four rows of little gums. Water the dry half by the gate.",
+            "meaning": "Water the dry rows by the gate.",
+            "problem": "Half of 4 rows are dry. How many rows need water?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "Two dark stripes spread across the soil. A magpie walks the line between them. Tess hangs a little gate tag on your can.",
+            "memory": "The gate tray has two dark rows where you watered it."
+          },
+          {
+            "label": "The eight-row tray",
+            "note": "Eight rows of little gums. Water the dry half by the bench.",
+            "meaning": "Water the dry rows by the bench.",
+            "problem": "Half of 8 rows are dry. How many rows need water?",
+            "numbers": [
+              8,
+              2
+            ],
+            "ending": "Four rows turn dark. Water taps the tin under the bench like a tiny drum. Tess hangs a little bench tag on your can.",
+            "memory": "A tin still catches drops under the four rows you watered by the bench."
+          }
+        ]
+      },
+      {
+        "id": "leaf-post",
+        "title": "Leaf post",
+        "opening": "Tess finds a leaf print on the lid of the watering can. “We could send prints,” she says. She lays scraps of paper on the table. One leaf has a bent tip. Its print looks like a waving hand.",
+        "choice": "Who gets the first bundle?",
+        "operation": "times",
+        "branches": [
+          {
+            "label": "Send prints to the school",
+            "note": "Classroom mail. Put two prints in each of three envelopes.",
+            "meaning": "Pack leaf prints for the class.",
+            "problem": "There are 3 envelopes with 2 prints in each. How many prints go to school?",
+            "numbers": [
+              3,
+              2
+            ],
+            "ending": "At school, three envelopes land on three desks. Each pair of children rubs a finger over the leaf veins. One child waves back at the bent tip.",
+            "memory": "A drawing from the class is pinned above the watering cans."
+          },
+          {
+            "label": "Send prints to the rangers",
+            "note": "Keeper mail. Put two prints in each of four folders.",
+            "meaning": "Pack leaf prints for the keepers.",
+            "problem": "There are 4 folders with 2 prints in each. How many prints go to the keepers?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "A print goes on each side of the keepers’ chart. Tess spots the one with the bent tip. “I know exactly which tree that came from.”",
+            "memory": "The keepers put your leaf prints beside their tree chart."
+          }
+        ]
+      }
+    ],
+    "stamp": "leaf",
+    "reply": "Tess clips one copy above the potting bench. She rubs a fallen leaf with green chalk and presses it on the reply. You can even see its crooked tip."
+  },
+  {
+    "id": "rail",
+    "name": "Rail Coast",
+    "sender": "Mr. Haddad",
+    "invite": "Your envelope has a round station stamp. There is a second, faint circle where the stamp bounced.",
+    "letters": [
+      {
+        "id": "lost-property",
+        "title": "The case with no name",
+        "opening": "Something rolls across the map room floor. It is a pencil from a case with a broken catch. Two small tags lie inside. Mr. Haddad opens his lost-property book. “Pick one tag. I’ll take the other.”",
+        "choice": "Which tag will you follow?",
+        "operation": "add",
+        "branches": [
+          {
+            "label": "Follow the blue tag",
+            "note": "Blue tag. Take my pencils to the map room. I draw the coast there.",
+            "meaning": "Bring the pencils to the map maker.",
+            "problem": "You pick up 3 blue pencils and find 2 under the bench. How many blue pencils go back?",
+            "numbers": [
+              3,
+              2
+            ],
+            "ending": "The map maker draws a new blue inlet on the coast. She taps the little bay. “That is where my first train ride ended.”",
+            "memory": "A new blue inlet curls across the map you helped finish."
+          },
+          {
+            "label": "Follow the red tag",
+            "note": "Red tag. Return my pencils to the ticket desk. I mark the last train.",
+            "meaning": "Bring the pencils to the ticket clerk.",
+            "problem": "There are 4 red pencils in the case and 2 on the floor. How many go to the desk?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "The clerk draws a red ring round the last train time. A family sees the ring and settles on the bench with time for a snack.",
+            "memory": "There is a red ring round the last train on the board."
+          }
+        ]
+      },
+      {
+        "id": "quiet-carriage",
+        "title": "A quiet carriage",
+        "opening": "Tomorrow a small train will carry visitors along the shore. Mr. Haddad tries the door. It slides shut with a soft click. He wants a sign so people can find a comfortable place to sit.",
+        "choice": "Which seats get your sign?",
+        "operation": "subtract",
+        "branches": [
+          {
+            "label": "The quiet seats",
+            "note": "Quiet seats. Leave the last row empty for people who want more space.",
+            "meaning": "Keep the last row empty.",
+            "problem": "The carriage has 8 seats. Leave 2 empty. How many seats can you mark today?",
+            "numbers": [
+              8,
+              2
+            ],
+            "ending": "A visitor reads your sign and takes the seat by the wall. The only sound for a while is the click of the wheels.",
+            "memory": "Your quiet-seat sign hangs beside the sliding door."
+          },
+          {
+            "label": "The window seats",
+            "note": "Window seats. Keep three seats for the sketch club.",
+            "meaning": "Save seats for the sketch club.",
+            "problem": "There are 9 window seats. Save 3. How many are free for other visitors?",
+            "numbers": [
+              9,
+              3
+            ],
+            "ending": "Three sketchbooks open at once. One person draws the sea. One draws a gull. The third draws both of them drawing.",
+            "memory": "Three tiny sketches sit beside your window-seat sign."
+          }
+        ]
+      }
+    ],
+    "stamp": "wheel",
+    "reply": "Mr. Haddad stands a copy in the map room. He rolls the round station stamp across the reply. The little wheel looks as if it could roll right off the page."
+  },
+  {
+    "id": "reef",
+    "name": "Reef Island",
+    "sender": "Mari",
+    "invite": "The paper smells of the wooden pier. Mari has drawn a fish where a stamp should be.",
+    "letters": [
+      {
+        "id": "glass-boat",
+        "title": "Under the glass",
+        "opening": "Mari lays a sheet of tracing paper on the glass floor of her boat. A fish swims under it and out the other side. “Much too fast for a portrait,” she says. “Shall we make a spotter card instead?”",
+        "choice": "What goes on the card?",
+        "operation": "times",
+        "branches": [
+          {
+            "label": "Draw the striped fish",
+            "note": "Striped fish card. Draw two stripes on each of four fish.",
+            "meaning": "Draw stripes so visitors can spot the fish.",
+            "problem": "Four fish have 2 stripes each on your card. How many stripes will you draw?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "A child holds the card flat. A striped fish swims across its own paper twin. For one second there are two fish nose to nose.",
+            "memory": "A striped spotter card is tucked into the boat seat."
+          },
+          {
+            "label": "Draw the sea stars",
+            "note": "Sea star card. Give each of three stars five arms.",
+            "meaning": "Draw arms so visitors can spot the stars.",
+            "problem": "You draw 3 sea stars with 5 arms each. How many arms are on your card?",
+            "numbers": [
+              3,
+              5
+            ],
+            "ending": "Mari ties the card to the rail. A visitor counts the arms on a star below the glass, then points to its match on the card.",
+            "memory": "A sea star card swings from the glass boat’s rail."
+          }
+        ]
+      },
+      {
+        "id": "tide-pockets",
+        "title": "Pockets in the tide",
+        "opening": "The sea slides away from the pier and leaves little pools behind. Mari opens her paper log. “We can draw what the tide left here. Which pool shall we watch?” You can see both from the boardwalk.",
+        "choice": "Choose a pool to record.",
+        "operation": "subtract",
+        "branches": [
+          {
+            "label": "Watch the darting fish",
+            "note": "Pier pool. Count the fish that stay when the shadow passes.",
+            "meaning": "Record the fish that stay in the pool.",
+            "problem": "There are 7 fish in view. When a shadow passes, 3 dart behind a rock. How many can you still see?",
+            "numbers": [
+              7,
+              3
+            ],
+            "ending": "Your pencil makes four small dashes. The shadow was a flag on the pier. When it lifts, the fish peer out again.",
+            "memory": "Four pencil dashes mark the pier pool in Mari’s log."
+          },
+          {
+            "label": "Watch the bubble trail",
+            "note": "Rock pool. Count the bubbles left on top after some pop.",
+            "meaning": "Record the bubbles left on the water.",
+            "problem": "Six bubbles float on top. Two pop. How many bubbles are left?",
+            "numbers": [
+              6,
+              2
+            ],
+            "ending": "The last bubble catches the red of Mari’s sleeve. She draws a tiny red dot on the page. “Now I’ll remember that one.”",
+            "memory": "Mari put a red dot beside your bubble count."
+          }
+        ]
+      }
+    ],
+    "stamp": "wave",
+    "reply": "Mari slips a copy under the glass on her desk. She draws a wave on the reply. A real drop from her sleeve dries at the top of the wave."
+  },
+  {
+    "id": "star",
+    "name": "Star Point",
+    "sender": "Dr. Amal",
+    "invite": "A silver pencil line goes across the flap. Inside, Dr. Amal has folded the sky into quarters.",
+    "letters": [
+      {
+        "id": "moon-window",
+        "title": "The moon window",
+        "opening": "A cloud slides across the Moon. Dr. Amal does not close the dome. “Sometimes the clouds frame the view,” she says. She offers you two cardboard frames to hold up to the window.",
+        "choice": "Which frame will you fill?",
+        "operation": "half",
+        "branches": [
+          {
+            "label": "Try the wide frame",
+            "note": "Wide frame. Shade half of the eight squares to show cloud.",
+            "meaning": "Shade the cloud in the wide view.",
+            "problem": "Half of 8 squares show cloud. How many squares do you shade?",
+            "numbers": [
+              8,
+              2
+            ],
+            "ending": "Four grey squares leave a bright gap in the middle. For a moment the Moon sits in it like a button in a buttonhole.",
+            "memory": "A wide cloud frame hangs beside the dome window."
+          },
+          {
+            "label": "Try the little frame",
+            "note": "Little frame. Shade half of the six squares to show cloud.",
+            "meaning": "Shade the cloud in the little view.",
+            "problem": "Half of 6 squares show cloud. How many squares do you shade?",
+            "numbers": [
+              6,
+              2
+            ],
+            "ending": "Three grey squares make a roof. Under it, the Moon looks close enough to fit on the table. Dr. Amal dates the drawing.",
+            "memory": "Your little cloud frame has a date in silver pencil."
+          }
+        ]
+      },
+      {
+        "id": "night-cards",
+        "title": "The visitors after dark",
+        "opening": "The porch lamp goes out so the visitors can see the sky. Someone whispers, “Where does my card go?” Dr. Amal opens two trays. They need different marks that fingers can feel in the dark.",
+        "choice": "Which mark will you make?",
+        "operation": "add",
+        "branches": [
+          {
+            "label": "Make ridges",
+            "note": "Moon cards go in the ridged tray. Put a strip on each card.",
+            "meaning": "Mark the Moon cards with ridges.",
+            "problem": "You mark 3 Moon cards, then 4 more. How many have ridges?",
+            "numbers": [
+              3,
+              4
+            ],
+            "ending": "A visitor runs a thumb along the ridge and finds the Moon tray. “I can keep looking up,” she whispers.",
+            "memory": "The Moon tray has a row of ridges you can feel."
+          },
+          {
+            "label": "Make dots",
+            "note": "Star cards go in the dotted tray. Put a bump on each card.",
+            "meaning": "Mark the star cards with dots.",
+            "problem": "You mark 2 star cards, then 6 more. How many have dots?",
+            "numbers": [
+              2,
+              6
+            ],
+            "ending": "A visitor feels a dot and passes the card to a friend. Above the porch the first bright star comes into view.",
+            "memory": "A raised dot marks the tray for star cards."
+          }
+        ]
+      }
+    ],
+    "stamp": "moon",
+    "reply": "Dr. Amal pins a copy inside the dome. She draws the Moon on the reply and leaves one side dark. “That is how it looked when your post arrived.”"
+  },
+  {
+    "id": "fossil",
+    "name": "Fossil Bay",
+    "sender": "Dr. Bell",
+    "invite": "There is no fossil in the envelope. There is a rubbing of one. Can you find where the spiral begins?",
+    "letters": [
+      {
+        "id": "empty-label",
+        "title": "The empty label",
+        "opening": "At the museum a drawer makes a soft scraping sound. A label has slipped under it. Dr. Bell lifts the drawer. “Two trays need new labels. Let’s use their shapes so nobody mixes them up again.”",
+        "choice": "Which tray gets your label?",
+        "operation": "times",
+        "branches": [
+          {
+            "label": "Label the spirals",
+            "note": "Spiral tray. Put the coiled shell copies in pairs.",
+            "meaning": "Pair the coiled shell copies.",
+            "problem": "There are 3 pairs of shell copies. How many copies are on the tray?",
+            "numbers": [
+              3,
+              2
+            ],
+            "ending": "You draw a curl on the handle. A visitor traces it in the air, then finds the same curl on the first shell.",
+            "memory": "A spiral on the drawer leads visitors to the shell copies."
+          },
+          {
+            "label": "Label the tracks",
+            "note": "Track tray. Put the three-toed footprint copies in pairs.",
+            "meaning": "Pair the footprint copies.",
+            "problem": "There are 4 pairs of footprint copies. How many copies are on the tray?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "Two paper feet walk across your label. A girl follows them with two fingers and finds the tray without a word.",
+            "memory": "Two paper feet walk across the track drawer."
+          }
+        ]
+      },
+      {
+        "id": "travelling-case",
+        "title": "A museum in a case",
+        "opening": "Dr. Bell is lending a box of fossil copies to a school. The lid rattles when he shuts it. There is space for a folded note. “What should the class do when they open this?”",
+        "choice": "Which note goes in the case?",
+        "operation": "subtract",
+        "branches": [
+          {
+            "label": "Make a matching game",
+            "note": "Keep two copies in the lid. Lay the rest on the cloth for matching.",
+            "meaning": "Lay copies on the cloth to make a matching game.",
+            "problem": "There are 8 copies. Keep 2 in the lid. How many go on the cloth?",
+            "numbers": [
+              8,
+              2
+            ],
+            "ending": "The class opens the lid and finds the first match. Their teacher sends back a drawing of six hands reaching in at once.",
+            "memory": "A drawing of the matching game rides inside the case."
+          },
+          {
+            "label": "Make a touch table",
+            "note": "Keep three copies in the box. Set the rest on the soft mat to feel.",
+            "meaning": "Set copies on a mat so the class can feel them.",
+            "problem": "There are 7 copies. Keep 3 in the box. How many go on the mat?",
+            "numbers": [
+              7,
+              3
+            ],
+            "ending": "One child shuts his eyes and traces a spiral. He knows what he has found before he opens them. His thank-you note has a spiral too.",
+            "memory": "A thank-you spiral is taped to the case."
+          }
+        ]
+      }
+    ],
+    "stamp": "shell",
+    "reply": "Dr. Bell sets a card by the shell drawer. He draws a curl on the reply. His pen starts at the rim. It stops right in the middle."
+  },
+  {
+    "id": "cape",
+    "name": "Windy Cape",
+    "sender": "Captain Ada",
+    "invite": "A short piece of kite ribbon slips out of the envelope. It flutters even by an open window.",
+    "letters": [
+      {
+        "id": "tail-tangle",
+        "title": "A tail for a small kite",
+        "opening": "Ada spreads a kite over the grass. It has two tails. One is white, and one is faded to almost white. “I keep picking up the same tail twice,” she says. “Which one shall we mark?”",
+        "choice": "Choose a tail for the kite.",
+        "operation": "half",
+        "branches": [
+          {
+            "label": "Mark the short tail",
+            "note": "Short tail. Tie blue bows on half of the four loops.",
+            "meaning": "Put blue bows on the short tail.",
+            "problem": "Half of 4 loops get bows. How many blue bows do you need?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "Two bows wink above the grass. Now Ada can tell which tail she is holding even when the kite twists.",
+            "memory": "Two blue bows mark the kite’s short tail."
+          },
+          {
+            "label": "Mark the long tail",
+            "note": "Long tail. Tie red bows on half of the ten loops.",
+            "meaning": "Put red bows on the long tail.",
+            "problem": "Half of 10 loops get bows. How many red bows do you need?",
+            "numbers": [
+              10,
+              2
+            ],
+            "ending": "Five red bows ripple one after another. A gull banks beside the kite, then sails off on its own.",
+            "memory": "Five red bows ripple on the kite’s long tail."
+          }
+        ]
+      },
+      {
+        "id": "wind-music",
+        "title": "A tune you can see",
+        "opening": "At the cape shelter Ada hangs strips of cloth on a rail. When the wind comes round the corner, the strips rise one by one. “It’s a tune,” she says. “A tune for your eyes.”",
+        "choice": "Which part will you add?",
+        "operation": "add",
+        "branches": [
+          {
+            "label": "Add the low ribbons",
+            "note": "Low rail. Tie your ribbons where a seated visitor can see them.",
+            "meaning": "Add ribbons along the low rail.",
+            "problem": "Three ribbons are on the low rail. You tie on 2 more. How many can the visitor watch?",
+            "numbers": [
+              3,
+              2
+            ],
+            "ending": "The first five ribbons rise in a wave. A visitor drums the same rhythm on the arm of her chair.",
+            "memory": "A row of ribbons plays the start of the tune on the low rail."
+          },
+          {
+            "label": "Add the corner ribbons",
+            "note": "Corner rail. Tie your ribbons where the wind turns.",
+            "meaning": "Add ribbons around the corner.",
+            "problem": "Four ribbons are at the corner. You tie on 3 more. How many turn in the breeze?",
+            "numbers": [
+              4,
+              3
+            ],
+            "ending": "The ribbons hang still, then all seven lift together. Ada raises both arms like the person who ends a song.",
+            "memory": "The ribbons at the corner lift for the end of the tune."
+          }
+        ]
+      }
+    ],
+    "stamp": "kite",
+    "reply": "Ada reads a copy in the shelter. She draws a kite on the reply. The wind lifts one corner of the paper before the ink is dry."
+  },
+  {
+    "id": "home",
+    "name": "Home Island",
+    "sender": "Captain Ada",
+    "invite": "This one has travelled the shortest distance. Ada left it under a smooth stone by your own door.",
+    "letters": [
+      {
+        "id": "lamplight",
+        "title": "Lights in the harbour",
+        "opening": "The little harbour model is ready for an evening at the town hall. Its paper boats have names, but the paper houses have no lights. Ada hands you a sheet of yellow window stickers.",
+        "choice": "Which street lights up?",
+        "operation": "times",
+        "branches": [
+          {
+            "label": "Light the quay houses",
+            "note": "Quay street. Give each of three houses two lit windows.",
+            "meaning": "Light the houses beside the boats.",
+            "problem": "Three houses need 2 windows each. How many yellow windows go on the quay?",
+            "numbers": [
+              3,
+              2
+            ],
+            "ending": "Six windows shine in a row. In the model harbour they make a golden line all the way to the little ferry.",
+            "memory": "Six yellow windows shine along the model quay."
+          },
+          {
+            "label": "Light the hill houses",
+            "note": "Hill street. Give each of four houses two lit windows.",
+            "meaning": "Light the houses above the harbour.",
+            "problem": "Four houses need 2 windows each. How many yellow windows go on the hill?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "Eight windows climb the paper hill. A child bends to look from the top house. “I can see my boat from here!”",
+            "memory": "Eight yellow windows climb the hill above the model boats."
+          }
+        ]
+      },
+      {
+        "id": "outward-mail",
+        "title": "The first mail boat",
+        "opening": "The ferry is almost ready. A canvas postbag rests on the seat by the door. Ada finds two bundles that still need stamps. “Shall our next letter smell of the sea or of gum leaves?”",
+        "choice": "Which bundle will you stamp?",
+        "operation": "add",
+        "branches": [
+          {
+            "label": "Stamp the sea mail",
+            "note": "Sea mail. Stamp the envelopes with a wave and send them to Mari.",
+            "meaning": "Send the wave envelopes to Reef Island.",
+            "problem": "You stamp 2 envelopes, then 3 more. How many wave envelopes go to Mari?",
+            "numbers": [
+              2,
+              3
+            ],
+            "ending": "The ferry bell rings. Mari will find a little wave in the corner of every envelope. Ada slips a spare wave stamp into your pocket.",
+            "memory": "A spare wave stamp waits by the door for the next letter."
+          },
+          {
+            "label": "Stamp the gum mail",
+            "note": "Gum mail. Stamp the envelopes with a leaf and send them to Tess.",
+            "meaning": "Send the leaf envelopes to Bluegum.",
+            "problem": "You stamp 4 envelopes, then 2 more. How many leaf envelopes go to Tess?",
+            "numbers": [
+              4,
+              2
+            ],
+            "ending": "The bag goes aboard. At Bluegum, Tess will know your mail by the tiny leaf on every corner. Ada leaves the ink pad open for one more print.",
+            "memory": "A leaf print dries beside the postbag at home."
+          }
+        ]
+      }
+    ],
+    "stamp": "boat",
+    "reply": "Ada puts a card by the toy port. She draws a boat on the reply. One small square of gold is its lit window. Where shall the boat go next?"
+  }
+]

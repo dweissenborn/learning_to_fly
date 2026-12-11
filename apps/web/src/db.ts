@@ -143,13 +143,24 @@ export const db = new DB();
 const mark = (keys: string[]) => db.outbox.bulkPut(keys.map((key) => ({ key, v: crypto.randomUUID() })));
 type NewEvent = LogEvent extends infer E ? (E extends LogEvent ? Omit<E, 'id' | 'ts'> : never) : never;
 export const log = (e: NewEvent) => db.transaction('rw', db.events, db.outbox, async () => {
-  const id = await db.events.add({ ...e, id: crypto.randomUUID(), ts: Date.now() } as LogEvent);
+  const id = e.type === 'session' && e.action !== 'stop' ? e.session + '-' + e.action : crypto.randomUUID();
+  if (await db.events.get(id)) return;
+  await db.events.add({ ...e, id, ts: Date.now() } as LogEvent);
   await mark([`event:${id}`]);
 });
 export const addNote = (n: Omit<Note, 'id' | 'ts'>) => db.transaction('rw', db.notes, db.outbox, async () => {
   const id = await db.notes.add({ ...n, id: crypto.randomUUID(), ts: Date.now() });
   await mark([`note:${id}`]);
 });
+export const saveRecount = (id: string, note: Omit<Note, 'id' | 'ts'>, event: Extract<NewEvent, { type: 'recount' }>) =>
+  db.transaction('rw', [db.notes, db.events, db.kv, db.outbox], async () => {
+    if (await db.events.get(id)) return;
+    const ts = Date.now();
+    await db.notes.add({ ...note, id, ts });
+    await db.events.add({ ...event, id, ts });
+    await db.kv.delete('bookmark:today');
+    await mark(['note:' + id, 'event:' + id]);
+  });
 export const updateNote = (id: string, patch: Partial<Note>) => db.transaction('rw', db.notes, db.outbox, async () => { await db.notes.update(id, patch); await mark([`note:${id}`]); });
 export const deleteNote = (id: string) => db.transaction('rw', db.notes, db.outbox, async () => { await db.notes.delete(id); await mark([`note:${id}`]); });
 export const saveModuleSettings = (module: string, patch: Record<string, unknown>) => db.transaction('rw', db.kv, db.outbox, async () => {
@@ -167,6 +178,10 @@ export const saveSettings = (patch: Partial<Settings>) => db.transaction('rw', d
   await mark(['settings']);
 });
 
+export function expiredBookmark(key: string, ts: number, now = Date.now()) {
+  return (key === 'bookmark:today' || key === 'bookmark:reading-answer') && now - ts > 30 * 86_400_000;
+}
+
 /** Retention from the plan: open-answer text 90 days, personal text 30 days, unless an adult saved it. */
 export async function applyRetention(now = Date.now()) {
   const day = 86_400_000;
@@ -175,6 +190,7 @@ export async function applyRetention(now = Date.now()) {
     await db.notes.bulkDelete(old);
     await mark(old.map((id) => `note:${id}`));
   });
+  await db.kv.where('key').startsWith('bookmark:').filter(row => expiredBookmark(row.key, (row.value as { ts: number }).ts, now)).delete();
   await db.photos.where('ts').below(now - 7 * day).delete(); // LTF-57: photo cues last 7 days
 }
 

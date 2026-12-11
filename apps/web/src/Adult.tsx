@@ -22,18 +22,20 @@ type Tab = 'overview' | 'skills' | 'activity' | 'today' | 'content' | 'settings'
 const STATUS_CLASS = { 'not started': '', learning: 'learning', mastered: 'mastered', 'review due': 'due' } as const;
 const fmtDate = (ts?: number) => (ts ? new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '–');
 
-export function Adult({ settings, events, progress, onExit, onRescout, onGrammar }: { settings: Settings; events: LogEvent[]; progress: Progress; onExit: () => void; onRescout: () => void; onGrammar: () => void }) {
+export function Adult({ settings, events, progress, onExit, onRescout, onGrammar, settingsTab }: { settingsTab?: boolean; settings: Settings; events: LogEvent[]; progress: Progress; onExit: () => void; onRescout: () => void; onGrammar: () => void }) {
   const [unlocked, setUnlocked] = useState(!settings.pin);
   const [code, setCode] = useState('');
-  const [tab, setTab] = useState<Tab>('overview');
+  const [wrong, setWrong] = useState(false);
+  const [tab, setTab] = useState<Tab>(settingsTab ? 'settings' : 'overview');
   const [report, setReport] = useState(false);
   const own = useAllModuleSettings() ?? {};
   const reports = MODULES.filter((m) => m.Report && (!m.enabled || m.enabled(own[m.id] ?? {}))); // LTF-44: a tab for each module that is on
   if (!unlocked) return <main className="center" style={{ minHeight: '80vh' }}>
-    <form className="card stack" style={{ maxWidth: 380 }} onSubmit={(e) => { e.preventDefault(); if (code === settings.pin) setUnlocked(true); }}>
+    <form className="card stack" style={{ maxWidth: 380 }} onSubmit={(e) => { e.preventDefault(); if (code === settings.pin) setUnlocked(true); else { setWrong(true); setCode(''); } }}>
       <h2>Grown-ups only</h2>
       <label htmlFor="code">Enter the 4-digit code</label>
       <input id="code" className="input" inputMode="numeric" maxLength={4} autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+      {wrong && <p role="alert">That code did not match. Try the four digits again.</p>}
       <div className="row"><Btn type="submit" className="primary">Open</Btn><Btn className="quiet" onPress={onExit}>Back</Btn></div>
     </form>
   </main>;
@@ -242,7 +244,7 @@ function FreshContent({ settings, progress }: { settings: Settings; progress: Pr
   return <section className="card stack">
     <h2>Fresh content</h2>
     <p className="tagline">Questions he can be given now (at his level or easier) that he has never answered, and texts he has not read yet. A repeat is an answer to a question he had answered before. Running low means fewer than {FRESH_LOW} new questions at his level or the next one up.</p>
-    <div className="table-wrap"><table className="skills-table">
+    <div className="table-wrap" tabIndex={0}><table className="skills-table">
       <thead><tr><th>Skill</th><th>Level</th><th>New questions</th><th>New texts</th><th>Repeats this week</th><th>Repeats overall</th><th>Status</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.skill}>
         <td>{r.skill} {SKILL[r.skill].name}</td><td>{r.level}</td>
@@ -377,7 +379,7 @@ function Weekly({ events }: { events: LogEvent[] }) {
   const share = (r: { correct: number; total: number }) => (r.total ? `${Math.round((100 * r.correct) / r.total)}% of ${r.total}` : '–');
   return <section className="card stack">
     <h2>Reading and engagement, week by week</h2>
-    {!rows.length ? <p className="muted" style={{ margin: 0 }}>Shows after his first session.</p> : <div className="table-wrap"><table className="skills-table">
+    {!rows.length ? <p className="muted" style={{ margin: 0 }}>Shows after his first session.</p> : <div className="table-wrap" tabIndex={0}><table className="skills-table">
       <thead><tr><th>Week of</th><th>Reading: right first time</th><th>Sessions finished</th><th>Days he came</th><th>Kept going after a miss</th><th>Wants to come back</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.week}>
         <td>{fmtDate(new Date(`${r.week}T12:00:00`).getTime())}</td><td>{share(r.reading)}</td><td>{r.finished} of {r.started}</td><td>{r.days}</td><td>{r.keptGoing.of ? `${r.keptGoing.count} of ${r.keptGoing.of}` : '–'}</td><td>{r.again.of ? `${r.again.yes} of ${r.again.of} yes` : '–'}</td>
@@ -432,7 +434,7 @@ function Activity({ events, settings, progress }: { events: LogEvent[]; settings
     <Metaphors progress={progress} />
     <section className="card stack">
       <h2>Recent sessions</h2>
-      {!recent.length ? <p className="muted">No sessions yet.</p> : <div className="table-wrap"><table className="skills-table">
+      {!recent.length ? <p className="muted">No sessions yet.</p> : <div className="table-wrap" tabIndex={0}><table className="skills-table">
         <thead><tr><th>When</th><th>Learning</th><th>Length</th><th>How it ended</th><th>Pauses</th><th>Put away</th><th>Answers</th></tr></thead>
         <tbody>{recent.map((s) => <tr key={s.id}>
           <td>{new Date(s.start).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</td>
@@ -459,7 +461,7 @@ function Activity({ events, settings, progress }: { events: LogEvent[]; settings
     </div>
     <section className="card stack">
       <h2>Time per question</h2>
-      {!bySkill.length ? <p className="muted">Shows after his first questions in a session.</p> : <div className="table-wrap"><table className="skills-table">
+      {!bySkill.length ? <p className="muted">Shows after his first questions in a session.</p> : <div className="table-wrap" tabIndex={0}><table className="skills-table">
         <thead><tr><th>Skill</th><th>Answers</th><th>Typical time</th><th>Right first time</th></tr></thead>
         <tbody>{bySkill.map(({ s, list }) => <tr key={s}>
           <td>{s} {SKILL[s].name}</td><td>{list.length}</td><td>{span(medianOf(list.map((a) => (a.type === 'answer' ? a.ms : 0))))}</td>
@@ -486,7 +488,7 @@ function Skills({ progress, events }: { progress: Progress; events: LogEvent[] }
   const real = (s: SkillId) => events.filter((e) => e.type === 'realworld' && e.skill === s).length;
   return <section className="card stack">
     <p className="tagline">Only “your turn” answers count toward mastery: 80% or better across two sessions on different days, with one item in a new format. The dashed line on each trend is 80%.</p>
-    <div className="table-wrap"><table className="skills-table">
+    <div className="table-wrap" tabIndex={0}><table className="skills-table">
       <thead><tr><th>Skill</th><th>Status</th><th>Level</th><th>Hints needed</th><th>Trend</th><th>Pattern in misses</th><th>Real world</th><th>Next review</th></tr></thead>
       <tbody>{ALL_SKILLS.map((s) => {
         const st = progress.skills[s];
@@ -531,7 +533,7 @@ function Telling({ events }: { events: LogEvent[] }) {
         <span>His first {t.early.n} recounts</span><b>{num(t.early.sentences)} sentences, about {num(t.early.parts)} {t.early.parts === 1 ? 'part' : 'parts'} of the day</b>
         <span>His last {t.recent.n} recounts</span><b>{num(t.recent.sentences)} sentences, about {num(t.recent.parts)} {t.recent.parts === 1 ? 'part' : 'parts'} of the day</b>
       </div>}
-      <div className="table-wrap"><table className="skills-table">
+      <div className="table-wrap" tabIndex={0}><table className="skills-table">
         <thead><tr><th>Date</th><th>Sentences</th><th>Parts told</th><th>Said what happened after</th><th>Said how he felt</th><th>Feeling words</th><th>Own words</th></tr></thead>
         <tbody>{t.recounts.slice(-8).reverse().map((r) => <tr key={r.ts}>
           <td>{fmtDate(r.ts)}</td><td>{r.sentences}</td><td>{r.parts}</td><td>{r.after ? 'Yes' : '–'}</td><td>{r.feeling ? 'Yes' : '–'}</td><td>{r.feelingWords ?? '–'}</td><td>{r.typed ? 'Yes' : '–'}</td>

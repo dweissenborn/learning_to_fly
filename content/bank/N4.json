@@ -2831,6 +2831,47 @@
         "retrieved": "2026-11-07",
         "adapted": false
       }
+    },
+    {
+      "id": "n4-p61",
+      "title": "The Bell and the Case",
+      "kind": "story",
+      "sentences": [
+        "Nell set a brass bell by the case.",
+        "She gave the handle a rub.",
+        "The bell made a bright sound.",
+        "It rang once more when the train pulled in.",
+        "Nell slipped the bell into a soft bag for the ride home."
+      ],
+      "picture": "🔔",
+      "topics": [
+        "music",
+        "transport"
+      ],
+      "level": 2,
+      "socialLoad": 0,
+      "credit": {
+        "title": "The Bell and the Case",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "refs": [
+        {
+          "s": 1,
+          "w": "She",
+          "n": 1,
+          "to": "Nell"
+        },
+        {
+          "s": 3,
+          "w": "It",
+          "n": 1,
+          "to": "the bell"
+        }
+      ]
     }
   ],
   "items": [
@@ -7841,6 +7882,46 @@
         "it",
         "animal"
       ]
+    },
+    {
+      "id": "n4-i186",
+      "skill": "N4",
+      "passage": "n4-p61",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Who does “She” mean in the second sentence?",
+      "options": [
+        "A driver",
+        "The bell",
+        "Nell"
+      ],
+      "answer": 2,
+      "evidence": [
+        0,
+        1
+      ],
+      "hint": "Look back for the person who could hold the handle.",
+      "explain": "She means Nell. Nell set the bell down and rubbed the handle.",
+      "focus": "She"
+    },
+    {
+      "id": "n4-i187",
+      "skill": "N4",
+      "passage": "n4-p61",
+      "level": 2,
+      "format": "highlight",
+      "unit": "word",
+      "prompt": "In “It rang once more,” which word names the thing that rang?",
+      "focus": "It",
+      "accept": [
+        "bell"
+      ],
+      "evidence": [
+        2,
+        3
+      ],
+      "hint": "Look one sentence back. Find the thing that made a sound.",
+      "explain": "It means the bell. The bell made a sound and then rang again."
     }
   ],
   "model": {

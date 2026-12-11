@@ -1,3 +1,9 @@
+import { useState } from 'react';
+import { LetterPreview } from './IslandLetters';
+import { ADVENTURES, portName, withItem } from '../adventures';
+import { INVITATIONS } from '../encores';
+import { DOCKS } from '../letterVoyages';
+import { BELL, BELL_PORTS } from '../bellBoat';
 // LTF-65: the story's places outside its own screen: the path on his island, its switch in Settings, the whole book for a
 // grown-up to read first (every branch, every answer), and what he did with each chapter.
 import type { LogEvent } from '@wayfinder/schema';
@@ -19,18 +25,22 @@ export function StoryPath() {
       <div className="stones" role="img" aria-label={`${n} of ${TOTAL} chapters read`}>
         {BOOK.chapters.map((_, i) => <span key={i} className={`stone ${i < n ? 'lit' : ''} ${i === n ? 'here' : ''}`} aria-hidden>{i + 1}</span>)}
       </div>
-      <div className="tagline">{n < TOTAL ? `Next: Chapter ${n + 1}: ${BOOK.chapters[n].title}` : 'The book is finished. You can read any chapter again.'}</div>
+      <div className="tagline">{n < TOTAL ? `Next: Chapter ${n + 1}: ${BOOK.chapters[n].title}` : 'The book is finished. You can read any chapter again.'}{own.place && n < TOTAL && ' · Carry on where you stopped.'}</div>
     </div>
   </div>;
 }
 
 export function StorySettingsPanel() {
+  const [confirm, setConfirm] = useState(false);
   const own = useModuleSettings<StoryState>('story') ?? {};
   return <div className="stack" style={{ gap: '0.5rem' }}>
     <Toggle on={!!own.enabled} onChange={(enabled) => saveModuleSettings('story', { enabled })}>Story: a chapter book with choices</Toggle>
     {own.enabled && <>
-      <p className="tagline">“{BOOK.title}”: {TOTAL} chapters, one a sitting. A chapter counts as a session. He is at chapter {Math.min(at(own) + 1, TOTAL)}{at(own) === TOTAL ? ' (finished)' : ''}. You can read all of it first in the Content library.</p>
-      {(at(own) > 0 || Object.keys(own.picks ?? {}).length > 0) && <div><Btn className="small" onPress={() => saveModuleSettings('story', { chapter: 0, picks: {}, place: null })}>Start the book again</Btn></div>}
+      <p className="tagline">“{BOOK.title}”: {TOTAL} chapters, one a sitting. A chapter counts as a session. He is at chapter {Math.min(at(own) + 1, TOTAL)}{at(own) === TOTAL ? ' (finished)' : ''}. The Content library lets you read ahead.</p>
+      <p className="tagline">Island letters, adventures and the harbour show are open any time. Visitors invite him on trips that use the props he made. His storybooks and island logbook stay on this device.</p>
+      {(at(own) > 0 || Object.keys(own.picks ?? {}).length > 0) && <div>{confirm ? <div className="stack"><p>Clear this book's chapters, choices and clue notebook?</p><div className="row">
+        <Btn onPress={() => setConfirm(false)}>Keep my book</Btn><Btn onPress={() => { void saveModuleSettings('story', { chapter: 0, picks: {}, place: null, flightId: null }); setConfirm(false); }}>Clear and start again</Btn></div></div>
+        : <Btn className="small" onPress={() => setConfirm(true)}>Start the book again</Btn>}</div>}
     </>}
   </div>;
 }
@@ -39,7 +49,7 @@ export function StorySettingsPanel() {
 const versions = (t: Text) => (typeof t === 'string' ? [say(t, {}, 'his guide')] : BOOK.picks[t.by].map((v) => `(${v}) ${say(t, { [t.by]: v }, 'his guide')}`));
 
 export function StoryPreview() {
-  return <section className="card stack" aria-labelledby="story-h">
+  return <><section className="card stack" aria-labelledby="story-h">
     <h2 id="story-h" style={{ margin: 0 }}>Story: {BOOK.title}</h2>
     <p className="tagline">The whole book, with every choice and every answer. Where a line has more than one version, each is shown with the choice it follows. The koala's name is his to pick ({BOOK.picks.koala.join(', ')}); “{pickOf({}, 'koala')}” stands in here.</p>
     {BOOK.chapters.map((c, i) => <details key={i} className="story-preview">
@@ -62,7 +72,33 @@ export function StoryPreview() {
         <p className="tagline">For his notebook: {versions(c.clue).join(' / ')} To talk about after: {c.talk.replace(/^Ask: /, '')}</p>
       </div>
     </details>)}
-  </section>;
+  </section><LetterPreview /><section className="card stack"><h3>Island adventures and the harbour show</h3>
+    <p>Each adventure visits three places. His choices make a storybook he can keep on this device and put on stage. These visits are free to replay.</p>
+    {ADVENTURES.map(a => <details key={a.id} className="story-preview"><summary>{a.title}</summary>
+      <p>{a.blurb}</p><h4>{a.find.title} · {portName(a.find.port)}</h4><p>{a.find.opening}</p>
+      <p>{a.find.question}</p><ul>{a.find.notice.map((line, i) => <li key={line}>{line} {a.find.feedback[i]}</li>)}</ul>
+      <h4>{a.make.title} · {portName(a.make.port)}</h4>
+      {a.find.choices.map(c => <p key={c.label}><b>{c.label}.</b> {c.result} {withItem(a.make.opening, c.item)}</p>)}
+      <p>{a.make.instruction} {a.make.example}</p>{a.make.plans.map(p => <p key={p.label}><b>{p.label}.</b> {p.made}</p>)}
+      <h4>{a.share.title} · {portName(a.share.port)}</h4>
+      {a.find.choices.map(c => <p key={c.item}>{withItem(a.share.opening, c.item)}</p>)}
+      {a.share.choices.map(c => <p key={c.label}><b>{c.label}.</b> {c.result}</p>)}
+      {a.share.visitors.map(line => <p key={line}>{line}</p>)}
+      {INVITATIONS.filter(v => v.act === a.id).map(v => <details className="story-preview" key={v.id}><summary>{v.title} · {portName(v.port)}</summary>
+        <p>{v.host} asks, “{v.invite}”</p><p>{v.opening}</p><h4>{v.document}</h4>
+        {v.trails.map((t, i) => <p key={t.go}><b>{t.line}</b> {t.scene} <i>In the return note</i> · {v.replies[i]}</p>)}<p>{v.clue}</p><h4>{v.control}</h4><p>{v.work}</p>
+        {v.endings.map(line => <p key={line}>{line}</p>)}</details>)}
+    </details>)}
+    <h3>Where the return letters lead</h3><p>Each visitor sends two requests. The child splits the picture stamps between the islands and can change boats after comparing the stacks. The original travels with the child. Each island keeps a record on this device. The next letter starts at the landing.</p>
+    {Object.entries(DOCKS).map(([port, dock]) => <details className="story-preview" key={port}><summary>Letters from {portName(port)}</summary>
+      <p>{dock.letter}</p><p>{dock.clue}</p>{dock.routes.map(r => <div key={r.to}><h4>{r.job} · {portName(r.to)}</h4>
+        <p>{r.request}</p><p>{r.scene}</p>{DOCKS[r.to].atLanding.map(line => <p key={line}>{line}</p>)}</div>)}<p>{dock.byPost}</p></details>)}
+    <h3>The bell boat and the stamp finds</h3><p>Each saved delivery produces two clues for the same tide. The sail sign matches two docks. The tally matches two docks. One dock matches both. He can visit any of the four, return to the chart and keep exploring.</p>
+    <p>{BELL.opening} {BELL.chart}</p>{BELL.signs.map(s => <p key={s.name}><b>{s.name}.</b> {s.clue} {s.hint}</p>)}
+    {Object.entries(BELL_PORTS).map(([port, p]) => <details key={port} className="story-preview"><summary>Stamp finds at {portName(port)}</summary>
+      {[p.hand, p.post].map(f => <div key={f.open}><h4>{f.open}</h4><p>{f.one} {f.more}</p></div>)}
+      <h4>{p.both.open}</h4><p>{p.both.scene}</p><p>{p.lookout} {p.counting}</p><p>{p.shore} {p.found} {p.ring}</p></details>)}
+  </section></>;
 }
 
 const HOW = { right: 'Right first time', clue: 'Found with the clue', shown: 'Shown the answer', guess: 'A fast guess, set aside' } as const;
@@ -73,7 +109,7 @@ export function StoryReport({ events }: { events: LogEvent[] }) {
   const made = BOOK.chapters.flatMap((c) => c.choice?.options.filter((o) => o.value === own.picks?.[c.choice!.key]).map((o) => o.label) ?? []); // in his words, not the book's keys
   return <section className="card stack">
     <h2>{BOOK.title}, chapter by chapter</h2>
-    <div className="table-wrap"><table className="skills-table">
+    <div className="table-wrap" tabIndex={0}><table className="skills-table">
       <thead><tr><th>Chapter</th><th>Read</th>{KINDS.map(([kind, , label]) => <th key={kind}>{label}</th>)}</tr></thead>
       <tbody>{BOOK.chapters.map((c, i) => <tr key={i}>
         <td>{i + 1}. {c.title}</td><td>{i < n ? 'Yes' : '–'}</td>

@@ -2438,6 +2438,33 @@
         "retrieved": "2026-11-07",
         "adapted": false
       }
+    },
+    {
+      "id": "n2-p61",
+      "title": "A Border for the Map",
+      "kind": "story",
+      "sentences": [
+        "First, Jo folded a long strip of paper.",
+        "Next, Jo snipped a notch in the folded edge.",
+        "Last, Jo spread the strip flat.",
+        "A row of small stars ran along the edge.",
+        "Jo stuck the strip along the top of the star map."
+      ],
+      "picture": "⭐",
+      "topics": [
+        "maps",
+        "space"
+      ],
+      "level": 2,
+      "socialLoad": 0,
+      "credit": {
+        "title": "A Border for the Map",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      }
     }
   ],
   "items": [
@@ -8005,6 +8032,43 @@
       "inference": 0,
       "transfer": true,
       "tags": ["retell", "first-then-last"]
+    },
+    {
+      "id": "n2-i175",
+      "skill": "N2",
+      "passage": "n2-p61",
+      "level": 2,
+      "format": "order",
+      "prompt": "Put the three jobs with the paper strip in order.",
+      "steps": [
+        "Fold the strip.",
+        "Snip the folded edge.",
+        "Spread the strip flat."
+      ],
+      "evidence": [
+        0,
+        1,
+        2
+      ],
+      "hint": "Look for the order words. Think about when Jo could cut a folded edge.",
+      "explain": "Jo folded, snipped, then opened the strip to see the row of stars."
+    },
+    {
+      "id": "n2-i176",
+      "skill": "N2",
+      "passage": "n2-p61",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Which sentence tells what Jo saw when the strip lay flat?",
+      "unit": "sentence",
+      "answer": [
+        3
+      ],
+      "evidence": [
+        3
+      ],
+      "hint": "Find the line after the strip was spread out.",
+      "explain": "A row of small stars ran along the edge."
     }
   ],
   "model": {

@@ -1171,6 +1171,41 @@
         "retrieved": "2026-10-12",
         "adapted": false
       }
+    },
+    {
+      "id": "p3-p31",
+      "title": "One Lamp for Two",
+      "kind": "story",
+      "sentences": [
+        "Kit and Finn both wanted to hold the lamp.",
+        "There was one lamp and the play had two scenes.",
+        "Kit held the lamp for the climb.",
+        "Then Kit passed it to Finn for the dive.",
+        "With the lamp, both children got to make the shape move."
+      ],
+      "picture": "🏮",
+      "topics": [
+        "friends",
+        "games"
+      ],
+      "level": 2,
+      "socialLoad": 1,
+      "credit": {
+        "title": "One Lamp for Two",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "refs": [
+        {
+          "s": 3,
+          "w": "it",
+          "n": 1,
+          "to": "the lamp"
+        }
+      ]
     }
   ],
   "items": [
@@ -5219,6 +5254,47 @@
         "two-views",
         "fair-play"
       ]
+    },
+    {
+      "id": "p3-i100",
+      "skill": "P3",
+      "passage": "p3-p31",
+      "level": 2,
+      "format": "tap",
+      "prompt": "What made the plan fair to both children?",
+      "options": [
+        "Kit held it for the whole play.",
+        "Each child held it for one scene.",
+        "The play ended before anyone had a turn."
+      ],
+      "answer": 1,
+      "evidence": [
+        2,
+        3,
+        4
+      ],
+      "hint": "Check who had a turn in each scene.",
+      "explain": "One child held the lamp for the climb and the other for the dive.",
+      "inference": 1,
+      "tier": "understand"
+    },
+    {
+      "id": "p3-i101",
+      "skill": "P3",
+      "passage": "p3-p31",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Find the line where the second child gets a turn.",
+      "unit": "sentence",
+      "answer": [
+        3
+      ],
+      "evidence": [
+        3
+      ],
+      "hint": "Who is named when the lamp changes hands?",
+      "explain": "Kit passed it to Finn for the dive.",
+      "tier": "understand"
     }
   ],
   "model": {

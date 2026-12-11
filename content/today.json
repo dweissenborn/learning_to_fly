@@ -194,6 +194,31 @@
       ]
     }
   ],
+  "game": {
+    "id": "game",
+    "name": "the game",
+    "emoji": "🎲",
+    "what": [
+      "read a clue",
+      "shared the pieces",
+      "picked a path",
+      "made up a rule",
+      "counted the moves",
+      "played a tune"
+    ],
+    "ask": [
+      "Which choice did you make in the game?",
+      "What happened when you tried it?"
+    ],
+    "after": [
+      "my choice opened a new path",
+      "someone else took a turn",
+      "I changed my plan",
+      "I checked the numbers",
+      "we tried a new round",
+      "I put the game away"
+    ]
+  },
   "weekend": [
     {
       "id": "home",

@@ -3328,6 +3328,53 @@
         "retrieved": "2026-11-07",
         "adapted": false
       }
+    },
+    {
+      "id": "n6-p81",
+      "title": "A Map Made of Sounds",
+      "kind": "story",
+      "sentences": [
+        "Nell brought a blank map to the cove.",
+        "By the shed she drew a spoon for the tapping sound.",
+        "By the steps she drew a shell for the soft hush.",
+        "Back on the train, her friend followed each mark.",
+        "Soon the friend could tell where both sounds came from."
+      ],
+      "picture": "🗺️",
+      "topics": [
+        "maps",
+        "music"
+      ],
+      "level": 2,
+      "socialLoad": 0,
+      "credit": {
+        "title": "A Map Made of Sounds",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "refs": [
+        {
+          "s": 1,
+          "w": "she",
+          "n": 1,
+          "to": "Nell"
+        },
+        {
+          "s": 2,
+          "w": "she",
+          "n": 1,
+          "to": "Nell"
+        },
+        {
+          "s": 3,
+          "w": "her",
+          "n": 1,
+          "to": "Nell"
+        }
+      ]
     }
   ],
   "items": [
@@ -9649,6 +9696,49 @@
       "explain": "\"Sailors see the light and keep their ships away from the rocks\" is the most important detail. It tells how the lighthouse helps ships, which is what Mr. Lund taught the class. The steps and the postcard are extra details.",
       "inference": 1,
       "tags": ["key-detail"]
+    },
+    {
+      "id": "n6-i216",
+      "skill": "N6",
+      "passage": "n6-p81",
+      "level": 2,
+      "format": "tap",
+      "prompt": "What is the whole story mostly about?",
+      "options": [
+        "Taking a spoon on a train",
+        "Using marks to map the sounds at the cove",
+        "Finding a lost shell on the steps"
+      ],
+      "answer": 1,
+      "evidence": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "hint": "Look for an idea that fits both marks and what the friend did.",
+      "explain": "Both marks show where sounds came from. Together they make a sound map.",
+      "inference": 1,
+      "tags": [
+        "main-idea"
+      ]
+    },
+    {
+      "id": "n6-i217",
+      "skill": "N6",
+      "passage": "n6-p81",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Which sentence shows that the map worked?",
+      "unit": "sentence",
+      "answer": [
+        4
+      ],
+      "evidence": [
+        4
+      ],
+      "hint": "Look for what the friend could do at the end.",
+      "explain": "The friend could tell where both sounds came from."
     }
   ],
   "model": {

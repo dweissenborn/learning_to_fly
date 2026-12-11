@@ -160,6 +160,9 @@ export interface Setting { id: string; name: string; emoji: string; topic: strin
 export const SETTINGS: Setting[] = [
   { id: 'bakery', name: 'At the bakery', emoji: '🧁', topic: 'food', who: 'Grandma Rose', other: 'Sam', whole: 'cake', ate: 'ate', eat: 'eat', bag: 'bag of flour', each: 'batch of muffins', howMany: 'Counting part of a batch, how many batches of muffins can Grandma Rose make?' },
   { id: 'robots', name: 'At robot club', emoji: '🤖', topic: 'robots', who: 'Priya', other: 'Leo', whole: 'board', ate: 'used', eat: 'use', bag: 'roll of wire', each: 'robot arm', howMany: "Counting part of an arm, how many robot arms' worth of wire does Priya have?" },
+  { id: 'loft', name: 'In the sail loft', emoji: '⛵', topic: 'ocean', who: 'Ada', other: 'Finn', whole: 'ribbon', ate: 'used', eat: 'use', bag: 'roll of cloth', each: 'sail', howMany: 'Counting part of a sail, how many sails can Ada make?' },
+  { id: 'press', name: 'At the leaf press', emoji: '🌿', topic: 'nature', who: 'Tess', other: 'Jo', whole: 'sheet', ate: 'used', eat: 'use', bag: 'tin of ink', each: 'print', howMany: 'Counting part of a print, how many prints can Tess make?' },
+  { id: 'band', name: 'With the station band', emoji: '🥁', topic: 'music', who: 'Nell', other: 'Kit', whole: 'strip', ate: 'used', eat: 'use', bag: 'roll of tape', each: 'drum', howMany: 'Counting part of a drum, how many drums can Nell tape?' },
   { id: 'beach', name: 'At the beach', emoji: '🏖️', topic: 'ocean', who: 'Maya', other: 'Ana', whole: 'watermelon', ate: 'ate', eat: 'eat', bag: 'bottle of water', each: 'cup', howMany: 'Counting part of a cup, how many cups can Maya fill?' },
 ];
 /**

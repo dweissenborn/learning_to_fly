@@ -58,6 +58,17 @@ describe('mastery rule', () => {
   });
 });
 
+it('keeps both flights and all independent answers when he takes a break and changes subject', () => {
+  const reading = session(T0, 'F1', [true, true, true, true]);
+  const other = session(T0 + 1600, 'N1', [true]);
+  const { session: sid } = reading[0] as Extract<LogEvent, { type: 'session' }>;
+  const pause: LogEvent = { type: 'session', id: id(), session: sid, ts: T0 + 1500, action: 'stop', reason: 'break' };
+  const progress = derive([...reading, pause, ...other]);
+  expect(progress.sessions.filter(row => row.finished)).toHaveLength(2);
+  expect(progress.skills.F1.tallies).toMatchObject([{ session: sid, correct: 4, total: 4 }]);
+  expect(progress.skills.N1.tallies[0].total).toBe(1);
+});
+
 describe('review dates', () => {
   it('reviews at 3, 7 and 21 days, then counts as lasted', () => {
     let ev = masterOn('F1', T0);

@@ -14,7 +14,7 @@ function Screen(p: ScreenProps) {
 }
 
 const story: ModuleManifest = {
-  id: 'story', kind: 'function', title: 'Story', icon: '📚', memory: 'cloud', sessions: true,
+  id: 'story', kind: 'function', title: 'Story', icon: '📚', memory: 'cloud', sessions: true, freeReading: true,
   enabled: (own) => !!(own as StoryState).enabled,
   Screen, HomePath: StoryPath, SettingsPanel: StorySettingsPanel, Preview: StoryPreview, Report: StoryReport,
 };

@@ -25,7 +25,7 @@ for (const part of [placement.reading, placement.listening]) pool.passages.set(p
 
 export interface Lesson { id: string; name: string; emoji: string; what: string[]; ask: string[] }
 export const today = todayData as {
-  lessons: Lesson[]; weekend: Lesson[]; defaultTimetable: string[]; who: string[];
+  lessons: Lesson[]; weekend: Lesson[]; game: Lesson & { after: string[] }; defaultTimetable: string[]; who: string[];
   feelings: { word: string; emoji: string }[]; why: string[]; hard: string[];
   show: { kinds: { text: string; emoji: string }[]; mostlyAbout: string[]; problem: string[]; events: string[]; ending: string[]; ask: string[] };
   /** "What happened after that?" (LTF-05): after something hard, and after what he did. */

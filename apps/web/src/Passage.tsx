@@ -138,9 +138,9 @@ function Visual({ p, marks, onRow }: { p: P; marks: Record<number, Mark>; onRow?
   const rowProps = (i: number) => onRow ? { onClick: () => onRow(i), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRow(i); } }, tabIndex: 0, role: 'button' } : {};
   switch (v.type) {
     case 'signs':
-      return <div className="v-signs">{v.signs.map((s, i) => <div key={i} className={`v-sign ${rc(i)}`} {...rowProps(i)}><SignSvg s={s} /></div>)}</div>;
+      return <div className="v-signs">{v.signs.map((s, i) => <div key={i} className={`v-sign ${rc(i)}`} {...rowProps(i)} aria-label={onRow ? s.text : undefined}><SignSvg s={s} /></div>)}</div>;
     case 'table':
-      return <div className="table-wrap"><table className="v-table">
+      return <div className="table-wrap" tabIndex={0}><table className="v-table">
         {v.title && <caption>{v.title}</caption>}
         <thead><tr>{v.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{v.rows.map((r, i) => <tr key={i} className={rc(i)} {...rowProps(i)}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>)}</tbody>

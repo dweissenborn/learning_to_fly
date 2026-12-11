@@ -27,3 +27,6 @@
 /* LTF-42: a problem as a short story */
 .math-story { display: grid; gap: 0.3rem; font-size: 1.15rem; }
 .math-story-pic { font-size: 2rem; line-height: 1; }
+.math-story-head { justify-content: space-between; }
+.tiles.math-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); }
+.math-choices .btn.big { min-width: 0; padding-inline: .45em; }

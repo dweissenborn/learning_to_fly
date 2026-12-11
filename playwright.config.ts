@@ -9,5 +9,9 @@ export default defineConfig({
   timeout: 60_000,
   // Locally this uses the installed Microsoft Edge; in CI it uses Playwright's own Chromium.
   use: { baseURL: url ?? 'http://localhost:5174', channel: process.env.CI ? undefined : 'msedge', viewport: { width: 1280, height: 800 } },
+  projects: [
+    { name: 'desktop' },
+    { name: 'phone', use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+  ],
   webServer: url ? undefined : { command: 'npm run dev -w apps/web -- --port 5174 --strictPort', url: 'http://localhost:5174', reuseExistingServer: false },
 });

@@ -10,6 +10,10 @@ The learner starts on Home Island and builds it up: each finished session adds o
 - **Story Woods** is reading to follow a story: who, where and when, order, causes, pronouns, feelings, main idea.
 - **Lantern Peaks** is reading to think about life. It stays "coming up" until the gate in the plan opens.
 
+Turn on **Story** in **Grown-ups → Settings**, then choose **Story → Open island adventures**. A finished storybook can go into the harbour show. Answer a visitor’s invitation, follow the return letter and decide where the original and its picture stamps will go. On later visits, look under **What your stamps changed** to explore what the island made. Stamps left in person and stamps sent by post open different finds.
+
+After a delivery, **Read the two mystery letters** opens the bell boat search. One island describes its sail. The other explains how to count its dock number. The learner can keep both clues beside the chart, investigate any dock and pick up the same search from **The bell boat** on the adventure shelf. These voyages and island memories stay with the learner in this browser and work offline.
+
 Every finished session also moves the learner along a journey: the ferry to Gull Island, Windy Cape, Cloud Hill Airfield, take-off in a small red plane called the Kookaburra, and finally Australia to visit the koalas. Small clues appear on the island and after each session. Each island on the way is its own place, with its own shape, names for its parts, a quest shown as numbered stones on its map, and a keepsake to take home. Along the way there are setbacks: a storm, a blocked path, a broken propeller, strong winds. Each is explained, comes with a calm coping line and a choice of plan, and never costs anything. The journey moves with finished sessions, never with scores; a grown-up can set its pace or turn setbacks off.
 
 Pacing follows the learner, who is quick once he sees what a task asks:

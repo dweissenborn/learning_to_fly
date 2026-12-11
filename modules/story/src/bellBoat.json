@@ -1,0 +1,70 @@
+{
+  "opening": "The little bell boat has a new place to tie up. Friends on two islands have sent clues. The crew has saved the bell rope for you.",
+  "chart": "Four docks put out cards for this tide. Each card has a sail sign and a number. The bell boat tied up at the dock that fits both letters.",
+  "signs": [
+    { "name": "Shell curl", "clue": "One line curled round and round. I could put my finger in the middle.", "hint": "Trace a shell with your finger. Its line curls in." },
+    { "name": "Gull wing", "clue": "The mark spread wide and came to a tip. A bird above the boat made the same shape.", "hint": "Think of a gull in flight. Look at the shape of one wing." }
+  ],
+  "ports": {
+    "reef": {
+      "hand": { "open": "Lift the glass on the tide board", "one": "Your stamp holds down a flap of blue paper. A tiny crab is drawn under it.", "more": "The stamps make steps across the paper. Follow them to a crab with one white claw." },
+      "post": { "open": "Turn the salt-stiff pages", "one": "Mari used your posted stamp as a tab. It marks the page where a seal first came ashore.", "more": "Two tabs mark the seal's trip. At the first it is a pup. At the next it has whiskers." },
+      "both": { "open": "Match the two tide marks", "scene": "Line up the board and the book. The marks meet at a pool shaped like a boot. A shrimp flicks its tail inside." },
+      "lookout": "I saw the boat from the shell steps. A sign was sewn to its sail.",
+      "counting": "I watched the skipper chalk a dock number on the sea wall.",
+      "shore": "Mari leads you down the shell steps. A blue rope runs from the lowest step to the water.",
+      "found": "The rope goes tight. Up bobs the bell boat, with a limpet stuck to its side.",
+      "ring": "The bell rings across the pool. A seal lifts its wet nose."
+    },
+    "rail": {
+      "hand": { "open": "Lift the ticket flap", "one": "Your stamp holds a flap to the hatch. Behind it sits a brass button from the first night train.", "more": "The crew has made a row of flaps. Lift the last one to find the driver's tiny red flag." },
+      "post": { "open": "Open the night crew's tin", "one": "The guard kept your stamp inside the lid. Under it is a tea slip with a train drawn in steam.", "more": "The crew folded your posted stamps into tabs. Turn the tabs and the little steam train seems to move." },
+      "both": { "open": "Set the tin by the hatch", "scene": "Slide the tin past the ticket flap. The drawn train seems to pick up its red flag and go." },
+      "lookout": "I saw the boat through the ticket hatch. Its sail went past at the height of my nose.",
+      "counting": "The skipper borrowed my chalk. I saw the number tag take shape.",
+      "shore": "A porter opens the gate by the tracks. You hear a soft knock against the old mail pier.",
+      "found": "The bell boat is tied to a tea chest. Its skipper has saved a warm bun for the finder.",
+      "ring": "The night crew lifts its cups. The driver rings her train bell back."
+    },
+    "star": {
+      "hand": { "open": "Unfold the star map", "one": "Your stamp marks a flap in the dark paper. A pinhole lets one bright dot shine through.", "more": "The map crew has made a trail of flaps. Hold them to the light and a small boat of stars comes out." },
+      "post": { "open": "Draw the roll from the chart tube", "one": "The posted stamp keeps a moon chart rolled up. Inside is a sketch of a thin white moon.", "more": "Two of your stamps mark two nights. Roll the chart from one tab to the next and the moon grows fat." },
+      "both": { "open": "Hold the two charts to the lamp", "scene": "The star boat floats under the paper moon. A child adds a little chalk rope to hold it there." },
+      "lookout": "I saw the boat through my round window. The sun lit a dark mark on its sail.",
+      "counting": "The skipper left a slate beside my moon chart. I watched the chalk dots go on.",
+      "shore": "Dr. Amal opens the low gate below the dome. Something rocks in the dark gap under the pier.",
+      "found": "The bell boat slips into a patch of moonlight. Stars shine in its round brass bell.",
+      "ring": "The sound climbs to the dome. A child at the round window waves."
+    },
+    "cape": {
+      "hand": { "open": "Lower the line on the mast", "one": "Your stamp hangs on a short line. A child has tied a red feather just below it.", "more": "The crew has made flags from your stamps. Run them up the mast and each flag catches the wind." },
+      "post": { "open": "Unfasten the dry pouch", "one": "The posted stamp is safe in waxed cloth. Tucked beside it is a scrap of the first blue sail.", "more": "Your posted stamps hold the folds of a tiny paper sail. Open the pouch and the sail stands up." },
+      "both": { "open": "Hoist the little sail", "scene": "Thread the line through the sail from the pouch. It climbs the mast and casts a gull-shaped shadow." },
+      "lookout": "I was up the mast when the boat went by. I could see the whole sign on its sail.",
+      "counting": "The skipper made a tag under the sail loft. I held it still in the wind.",
+      "shore": "Ada takes you round the sail loft. A wet knot creaks at the foot of the mast.",
+      "found": "Behind a fold of blue sail sits the bell boat. The brass bell sways on a red cord.",
+      "ring": "The bell rings out. All along the mast the little flags leap."
+    },
+    "nursery": {
+      "hand": { "open": "Follow the plant tags", "one": "Your stamp is on a tag by the gate. Just below it a green shoot has split its seed coat.", "more": "Your stamps mark a walk between the beds. At the last tag a pale flower opens like a cup." },
+      "post": { "open": "Lift the seed box lid", "one": "Tess kept your stamp by a paper seed bag. Give the bag a shake and a hard brown bean rolls out.", "more": "Your posted stamps mark the drawers in the seed box. One holds a bean so flat it spins on the lid." },
+      "both": { "open": "Match a seed to its tag", "scene": "Tess sets the bean beside the shoot. The seed coat and the bean have the same little white scar." },
+      "lookout": "I saw the sail above our bean poles. Its sign showed through a gap in the leaves.",
+      "counting": "The skipper set a slate on our potting bench. I copied the marks before the rain came.",
+      "shore": "Tess holds back the reeds by the seed dock. Little rings spread out across the brown water.",
+      "found": "The bell boat is tucked among the reeds. A frog sits still in the shade of its bell.",
+      "ring": "The frog jumps. From the gate a child calls back with a clay whistle."
+    },
+    "fossil": {
+      "hand": { "open": "Slide out the stone drawer", "one": "Your stamp is on the tab of a small drawer. Inside is a stone with one tiny toe mark.", "more": "Your stamps mark a row of drawers. Open them in order and the toe marks turn into a trail." },
+      "post": { "open": "Lift the paper under the stone leaf", "one": "The posted stamp holds down thin paper. Lift a corner to see the print of an old leaf.", "more": "The keepers saved your posted stamps on two sheets. Fold the sheets together and a whole leaf takes shape." },
+      "both": { "open": "Fit the leaf beside the track", "scene": "The paper leaf fits a mark by the last stone track. A child draws the small foot that once stepped there." },
+      "lookout": "I looked up from the stone table. The bell boat went by with its sail held flat.",
+      "counting": "The skipper put a chalk tag next to my flat stones. I wrote down what I saw.",
+      "shore": "Dr. Bell walks you to the stone slip. A loop of rope lies in a groove in the rock.",
+      "found": "The bell boat rests in the curve of the slip. Its skipper hands you a rope as smooth as a stone.",
+      "ring": "The bell sends a clear note along the rock face. A softer note comes back."
+    }
+  }
+}

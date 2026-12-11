@@ -3057,6 +3057,53 @@
         "retrieved": "2026-11-07",
         "adapted": false
       }
+    },
+    {
+      "id": "n5-p78",
+      "title": "A Seat by the Window",
+      "kind": "story",
+      "sentences": [
+        "Finn had a ticket for the first shadow play.",
+        "He stood on his toes when the loft door creaked.",
+        "His ticket had gone soft from so much folding.",
+        "At last Ada waved him in.",
+        "Finn took the front seat before the lamp came on."
+      ],
+      "picture": "🎟️",
+      "topics": [
+        "friends",
+        "games"
+      ],
+      "level": 2,
+      "socialLoad": 1,
+      "credit": {
+        "title": "A Seat by the Window",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "refs": [
+        {
+          "s": 1,
+          "w": "He",
+          "n": 1,
+          "to": "Finn"
+        },
+        {
+          "s": 2,
+          "w": "His",
+          "n": 1,
+          "to": "Finn"
+        },
+        {
+          "s": 3,
+          "w": "him",
+          "n": 1,
+          "to": "Finn"
+        }
+      ]
     }
   ],
   "items": [
@@ -9279,6 +9326,50 @@
       "explain": "She was not upset. She smiled at Sam and told him the two dogs look the same from far away.",
       "inference": 1,
       "tags": ["two-characters"]
+    },
+    {
+      "id": "n5-i237",
+      "skill": "N5",
+      "passage": "n5-p78",
+      "level": 2,
+      "format": "tap",
+      "prompt": "How did Finn seem to feel as he waited?",
+      "options": [
+        "Keen to see the play",
+        "Sleepy after the show",
+        "Upset that it was over"
+      ],
+      "answer": 0,
+      "evidence": [
+        1,
+        2,
+        4
+      ],
+      "hint": "Watch what Finn does when he hears the door.",
+      "explain": "Finn stood on his toes at the door and took the front seat. Those actions fit being eager.",
+      "inference": 2,
+      "reason": {
+        "clue": "He stood on his toes when the loft door creaked.",
+        "know": "People lean forward when they want to see something start.",
+        "so": "Finn is eager for the play."
+      }
+    },
+    {
+      "id": "n5-i238",
+      "skill": "N5",
+      "passage": "n5-p78",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Find the line that shows Finn tried to see in.",
+      "unit": "sentence",
+      "answer": [
+        1
+      ],
+      "evidence": [
+        1
+      ],
+      "hint": "Look for a small move he makes as the door opens.",
+      "explain": "Finn went up on his toes when the door creaked."
     }
   ],
   "model": {

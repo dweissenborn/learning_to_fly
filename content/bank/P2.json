@@ -1372,6 +1372,41 @@
         "retrieved": "2026-10-13",
         "adapted": false
       }
+    },
+    {
+      "id": "p2-p36",
+      "title": "The Empty Chair",
+      "kind": "story",
+      "sentences": [
+        "At the first band practice, a chair sat apart.",
+        "Nell put her drum there and looked at the floor.",
+        "Kit pulled a chair close and tapped a slow beat.",
+        "Nell looked up and tapped the next part.",
+        "Soon both drums beat in time."
+      ],
+      "picture": "🥁",
+      "topics": [
+        "friends",
+        "music"
+      ],
+      "level": 2,
+      "socialLoad": 1,
+      "credit": {
+        "title": "The Empty Chair",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "refs": [
+        {
+          "s": 1,
+          "w": "her",
+          "n": 1,
+          "to": "Nell"
+        }
+      ]
     }
   ],
   "items": [
@@ -5100,6 +5135,51 @@
         "know": "When people learn something exciting, they want to try it themselves.",
         "so": "So Priya wanted to program her rover the same way."
       }
+    },
+    {
+      "id": "p2-i99",
+      "skill": "P2",
+      "passage": "p2-p36",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Why might Nell have felt less alone?",
+      "options": [
+        "Her drum got louder.",
+        "The practice had ended.",
+        "Kit sat beside her and began a tune together."
+      ],
+      "answer": 2,
+      "evidence": [
+        2,
+        3
+      ],
+      "hint": "Look for what changed between the two players.",
+      "explain": "Kit came close and offered the start of a tune. Nell had someone to play with.",
+      "inference": 2,
+      "reason": {
+        "clue": "Kit pulled a chair close and tapped a slow beat.",
+        "know": "Someone joining in can help a person feel included.",
+        "so": "Nell has a friend to play with."
+      },
+      "tier": "understand"
+    },
+    {
+      "id": "p2-i100",
+      "skill": "P2",
+      "passage": "p2-p36",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Find the line where Nell joins the tune.",
+      "unit": "sentence",
+      "answer": [
+        3
+      ],
+      "evidence": [
+        3
+      ],
+      "hint": "Look for what Nell does after Kit taps.",
+      "explain": "Nell looked up and tapped the next part.",
+      "tier": "understand"
     }
   ],
   "model": {

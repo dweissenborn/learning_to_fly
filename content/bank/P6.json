@@ -1165,6 +1165,48 @@
         "retrieved": "2026-10-12",
         "adapted": false
       }
+    },
+    {
+      "id": "p6-p31",
+      "title": "The Blank Pocket",
+      "kind": "story",
+      "sentences": [
+        "The last page of the file had one blank pocket.",
+        "Kit could have filled it with a second copy.",
+        "Jo had a new leaf print and no place for it.",
+        "Kit held the page open.",
+        "“We can save this space for yours,” Kit said.",
+        "Jo slid the new print into the gap."
+      ],
+      "picture": "🌿",
+      "topics": [
+        "nature",
+        "friends"
+      ],
+      "level": 2,
+      "socialLoad": 1,
+      "credit": {
+        "title": "The Blank Pocket",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "refs": [
+        {
+          "s": 1,
+          "w": "it",
+          "n": 1,
+          "to": "the blank pocket"
+        },
+        {
+          "s": 2,
+          "w": "it",
+          "n": 1,
+          "to": "a new leaf print"
+        }
+      ]
     }
   ],
   "items": [
@@ -4342,6 +4384,52 @@
         "big-idea",
         "honesty"
       ]
+    },
+    {
+      "id": "p6-i88",
+      "skill": "P6",
+      "passage": "p6-p31",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Which idea fits the whole story?",
+      "options": [
+        "Every pocket needs two copies.",
+        "Leaving room can let someone join in.",
+        "All leaf prints look the same."
+      ],
+      "answer": 1,
+      "evidence": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "hint": "Think about why Kit kept the last pocket free.",
+      "explain": "Kit made room for a new print and for the person who brought it.",
+      "inference": 1,
+      "tier": "understand",
+      "tags": [
+        "main-idea",
+        "big-idea"
+      ]
+    },
+    {
+      "id": "p6-i89",
+      "skill": "P6",
+      "passage": "p6-p31",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Which sentence tells us Kit wanted to share the space?",
+      "unit": "sentence",
+      "answer": [
+        4
+      ],
+      "evidence": [
+        4
+      ],
+      "hint": "Find the words Kit says to Jo.",
+      "explain": "Kit offered to save the space for Jo’s print.",
+      "tier": "understand"
     }
   ],
   "model": {

@@ -3146,6 +3146,41 @@
         "retrieved": "2026-10-13",
         "adapted": false
       }
+    },
+    {
+      "id": "f5-p75",
+      "title": "A Change at the Reef",
+      "kind": "message",
+      "sentences": [
+        "Mari pins a note to the boardwalk rail.",
+        "Nell reads it before band practice."
+      ],
+      "picture": "🛶",
+      "topics": [
+        "music",
+        "ocean"
+      ],
+      "level": 1,
+      "socialLoad": 0,
+      "credit": {
+        "title": "A Change at the Reef",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "visual": {
+        "type": "message",
+        "app": "note",
+        "from": "Mari",
+        "to": "The band",
+        "rows": [
+          "The stone steps are wet today.",
+          "Meet in the boat shed at four.",
+          "Bring the two wooden spoons."
+        ]
+      }
     }
   ],
   "items": [
@@ -8348,6 +8383,63 @@
       "inference": 0,
       "checkup": "reef",
       "tags": ["message", "plan-change", "time"]
+    },
+    {
+      "id": "f5-i192",
+      "skill": "F5",
+      "passage": "f5-p75",
+      "level": 1,
+      "format": "tap",
+      "prompt": "Where are they meeting now?",
+      "options": [
+        "By the stone wall",
+        "In the boat shed",
+        "At the train stop"
+      ],
+      "answer": 1,
+      "evidence": [
+        1
+      ],
+      "hint": "Read the line after the old plan. Which place is ready now?",
+      "explain": "Mari says to meet in the boat shed. The stone steps are wet.",
+      "tags": [
+        "message",
+        "place"
+      ]
+    },
+    {
+      "id": "f5-i193",
+      "skill": "F5",
+      "passage": "f5-p75",
+      "level": 1,
+      "format": "scene",
+      "prompt": "Nell has the spoons. Tap the place in the new plan.",
+      "scene": "park",
+      "objects": [
+        {
+          "label": "Stone wall",
+          "emoji": "🪨"
+        },
+        {
+          "label": "Train stop",
+          "emoji": "🚉"
+        },
+        {
+          "label": "Boat shed",
+          "emoji": "🛶"
+        }
+      ],
+      "answer": 2,
+      "evidence": [
+        1
+      ],
+      "hint": "Match the place in the note to the name on the map.",
+      "explain": "The new plan sends Nell and the spoons to the boat shed.",
+      "tags": [
+        "act",
+        "place"
+      ],
+      "after": "f5-i192"
     }
   ],
   "model": {

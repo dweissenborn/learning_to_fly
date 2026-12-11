@@ -1,0 +1,239 @@
+[
+  {
+    "id": "echo",
+    "act": "tune",
+    "port": "reef",
+    "host": "Mari",
+    "title": "The cove that answers",
+    "invite": "Bring your sound box to the reef. I found a place where a tap comes back.",
+    "opening": "Mari has tied a pencil to the rail. Someone has drawn two paths on the tide map. A small ear marks the end of each one.",
+    "document": "Notes on the tide map",
+    "clue": "Read the word after “hear” on each line. It tells you who or what will answer.",
+    "trails": [
+      {
+        "line": "Shell steps. Tap the wall to hear the stone.",
+        "go": "Climb the shell steps",
+        "scene": "Mari taps the dry wall. A tiny second tap slips out of a crack. A boy holds his hand to his ear and grins.",
+        "mark": "the shell steps"
+      },
+      {
+        "line": "Boat shed. Tap a spoon to hear a friend.",
+        "go": "Follow the shed path",
+        "scene": "A girl peeks out of the far door. She taps a spoon on the bench. Mari lends you the other spoon.",
+        "mark": "the boat shed"
+      }
+    ],
+    "work": "Each tap from your show can be a call or an answer. Move taps to the call side. The rest go to the answer side.",
+    "control": "Taps for the call",
+    "places": [
+      "Call",
+      "Answer"
+    ],
+    "endings": [
+      "The callers lift their hands and wait. The answer side gets the whole tune to play as a solo.",
+      "One side plays its part and waits. The next part comes back across the gap. Mari draws two ears on the map.",
+      "The callers play the whole tune. In the space at the end, everyone leans in to hear the cove."
+    ],
+    "replies": [
+      "The boy at the steps drew an ear by the crack in the stone. He remembers where you listened.",
+      "The girl in the shed has put two spoons on a hook. One is waiting for you."
+    ]
+  },
+  {
+    "id": "railband",
+    "act": "tune",
+    "port": "rail",
+    "host": "Mr. Haddad",
+    "title": "The last train band",
+    "invite": "The night train has no band. Will you lend the station your tune?",
+    "opening": "A drum brush pokes out of the ticket box. Mr. Haddad gives you a folded train card. Two small bands have written down when they can play.",
+    "document": "The band timetable",
+    "clue": "Read across one line. The time, place and players on that line go together.",
+    "trails": [
+      {
+        "line": "4 o’clock · platform bench · the brush band",
+        "go": "Meet the four o’clock band",
+        "scene": "At four, two porters turn a case upside down. Their brushes skim its lid. It sounds like a train just starting to roll.",
+        "mark": "the platform band"
+      },
+      {
+        "line": "6 o’clock · ticket hall · the tin band",
+        "go": "Meet the six o’clock band",
+        "scene": "At six, the clock ticks over an empty hall. Out come three biscuit tins. A girl tests the big one with her thumb. Bong.",
+        "mark": "the ticket hall band"
+      }
+    ],
+    "work": "One round uses every tap from your show. Pick how many rounds to play before the train pulls out.",
+    "control": "Whole rounds",
+    "places": [
+      "Round"
+    ],
+    "endings": [
+      "The band plays once. The last tap hangs in the air as the train rolls out.",
+      "The band plays the first round. For the second, the people on the train tap back on their knees.",
+      "The band starts. The people on the train take the next round. For the last one, everyone plays together."
+    ],
+    "replies": [
+      "The porters wrote your tune on the back of their brush box. Look for it at four.",
+      "The tin band wrote your tune on the big lid. You can read it when the clock strikes six."
+    ]
+  },
+  {
+    "id": "starmap",
+    "act": "lantern",
+    "port": "star",
+    "host": "Dr. Amal",
+    "title": "A map for the dark",
+    "invite": "Bring your paper light. My star club wants to make a map you can read in the dark.",
+    "opening": "Dr. Amal has drawn two chalk arrows by the door. You can take your lantern down either path. A child has left a note under each arrow.",
+    "document": "Notes from the star club",
+    "clue": "One note asks for a place to read. The other asks for a shape to trace. Which job would you like?",
+    "trails": [
+      {
+        "line": "Map room. We need light to read the names.",
+        "go": "Find the map readers",
+        "scene": "A boy runs his finger along a chalk river of stars. “I keep losing the names in the dark.” He clears a spot for your lamp.",
+        "mark": "the map room"
+      },
+      {
+        "line": "Dome. We need a shape to trace on the wall.",
+        "go": "Find the star tracers",
+        "scene": "A girl spreads black paper on the dome wall. She leaves a gap in her chalk stars for the shape in your lantern.",
+        "mark": "the star dome"
+      }
+    ],
+    "work": "Make a paper screen for your lantern. Aim some of its lit panes at the map. Aim the rest at the wall for a shadow.",
+    "control": "Lit panes for the map",
+    "places": [
+      "Map",
+      "Wall"
+    ],
+    "endings": [
+      "The wall gets every spot of light. The children trace a sky of their own, then tell the map reader the names.",
+      "Light falls on the map and on the wall. One child reads a name. Another writes it next to a chalk star.",
+      "The whole beam falls on the map. The readers follow its winding star trail and tell the tracers what they see."
+    ],
+    "replies": [
+      "The map reader marked your spot with a chalk star. I can find the names he read.",
+      "The girl kept the black paper from the dome. Your shape sits among her chalk stars."
+    ]
+  },
+  {
+    "id": "sailplay",
+    "act": "lantern",
+    "port": "cape",
+    "host": "Captain Ada",
+    "title": "The play on a sail",
+    "invite": "A sail has come down for mending. Bring your lantern shape and we can put a play on the cloth.",
+    "opening": "Ada sets a roll of thin paper on the sail loft floor. Two stage cards poke out of a pocket. Each card gives the first move in a different play.",
+    "document": "Stage cards",
+    "clue": "Find the action word. “Rise” starts a climbing scene. “Dip” starts a diving scene.",
+    "trails": [
+      {
+        "line": "Rise over the mast. Send the shape up high.",
+        "go": "Stage the climb",
+        "scene": "A deckhand holds your paper shape low. It climbs the sail in little hops. The children stretch their arms up after it.",
+        "mark": "the climb over the mast"
+      },
+      {
+        "line": "Dip under the bow. Let the shape skim low.",
+        "go": "Stage the dive",
+        "scene": "A deckhand tips your shape down the sail. It slips below a blue fold. Two children make a soft splash with their hands.",
+        "mark": "the dive under the bow"
+      }
+    ],
+    "work": "Trace one spot for each lit pane in your lantern. Each paper scene gets that whole row of spots. Choose how many scenes to hang.",
+    "control": "Paper scenes",
+    "places": [
+      "Scene"
+    ],
+    "endings": [
+      "One paper scene hangs in the loft window. On the way home a child stops and acts it out again.",
+      "Ada hangs two scenes side by side. One child starts the play. A friend takes over at the second sheet.",
+      "Three sheets rustle along the rail. The children walk beside them and tell the play in three small parts."
+    ],
+    "replies": [
+      "We mended the sail today. A little chalk line still climbs towards the mast.",
+      "We mended the sail today. By the blue fold, a child drew a splash for your dive."
+    ]
+  },
+  {
+    "id": "seedpress",
+    "act": "museum",
+    "port": "nursery",
+    "host": "Ranger Tess",
+    "title": "The leaf post",
+    "invite": "The nursery is sending leaf post. Bring the print in your lid. My press can make twins.",
+    "opening": "Tess opens a little red press on the potting bench. An empty post bag hangs from each end. Both have a note tucked into the strap.",
+    "document": "Labels on the post bags",
+    "clue": "Read who wants the post and why. Each bag has a different job.",
+    "trails": [
+      {
+        "line": "Shade house. Send a print to mark the fern bed.",
+        "go": "Take the shade-house bag",
+        "scene": "Cool drops hang from the fern tips. A keeper turns over a wooden bed sign. The smooth back has room for your print.",
+        "mark": "the shade house"
+      },
+      {
+        "line": "Seed room. Send a print to tuck in our seed book.",
+        "go": "Take the seed-room bag",
+        "scene": "A child in the seed room opens a book that smells of dry leaves. A paper pocket waits inside its cover.",
+        "mark": "the seed room"
+      }
+    ],
+    "work": "The print in the lid stays safe. Start with the loose copies left after your show. Each pull of the press adds two copies for the post bag.",
+    "control": "Pulls of the press",
+    "places": [
+      "From the case",
+      "New pair"
+    ],
+    "endings": [
+      "The press stays still. Tess sets the case beside the bag and opens the lid. Everyone can see the fine lines of the print.",
+      "Tess lifts one fresh pair from the press. A child holds the twin prints side by side to find the matching line.",
+      "A short stack of fresh pairs dries by the window. Tess ties the bag shut with a green thread."
+    ],
+    "replies": [
+      "A keeper traced the print in your lid. There is a new sign by the fern bed.",
+      "A child sketched your print on a slip of paper. It pokes out of the seed book."
+    ]
+  },
+  {
+    "id": "drawer",
+    "act": "museum",
+    "port": "fossil",
+    "host": "Dr. Bell",
+    "title": "The drawer of names",
+    "invite": "Bring your case back to the bay. Even a print that stays in its lid needs a name in our drawer.",
+    "opening": "Dr. Bell pulls out a shallow drawer. Two old cards lie face up. Long ago, someone filed the prints in two different ways.",
+    "document": "The drawer guide",
+    "clue": "One card sorts by shape. One sorts by place. The same print can belong in either story.",
+    "trails": [
+      {
+        "line": "Shape drawer. File by the lines you see.",
+        "go": "File with the shapes",
+        "scene": "A child moves her chair close to the drawer. She traces the edge of your print in the air. Then she draws its lines on a label.",
+        "mark": "the shape drawer"
+      },
+      {
+        "line": "Place drawer. File by the shore you came from.",
+        "go": "File with the places",
+        "scene": "A boy finds Fossil Bay on the wall map. He draws a dot by the bay and puts the same dot on a label.",
+        "mark": "the place drawer"
+      }
+    ],
+    "work": "Make one name label for the print in the lid and one for each loose copy in the case. Choose a page with two or three pockets. Fill each page in order.",
+    "control": "Pockets on each page",
+    "places": [
+      "Page"
+    ],
+    "endings": [
+      "The last label fits the last pocket. Dr. Bell closes the file with a small, neat click.",
+      "One pocket stays free. Dr. Bell slips in a note that says “Room for the next find.”",
+      "Two pockets stay free. A child draws two tiny doors on scrap paper and tucks one in each gap."
+    ],
+    "replies": [
+      "A visitor followed the lines on your label all the way back to the shape drawer.",
+      "A visitor saw the dot on your label. She found Fossil Bay on the map by herself."
+    ]
+  }
+]

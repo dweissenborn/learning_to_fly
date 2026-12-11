@@ -245,13 +245,23 @@ test('story problems, a pilot: off until a grown-up turns it on, he picks where 
   await page.reload();
   await page.getByRole('region', { name: 'What would you like to do?' }).getByRole('button', { name: /Math/ }).click();
   const where = page.getByRole('group', { name: 'Where the problems happen' });
-  await expect(where.getByRole('button')).toHaveCount(3);
+  await expect(where.getByRole('button')).toHaveCount(6);
+  for (const name of ['In the sail loft', 'At the leaf press', 'With the station band']) await expect(where.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   await axe(page, 'story setting');
   await where.getByRole('button', { name: /At the bakery/ }).click();
   await page.getByRole('button', { name: /Got it/ }).click(); // the worked example stays in plain numbers
   const story = page.locator('.math-story');
   await expect(story).toContainText('Grandma Rose cut a cake into');
   await axe(page, 'a story problem');
+  if (page.viewportSize()?.width === 390) {
+    const choices = page.getByRole('group', { name: 'Choices' }).getByRole('button');
+    for (const choice of await choices.all()) {
+      expect(await choice.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      })).toBe(true);
+    }
+  }
   // From the story: d pieces, n eaten, the same cake in D pieces.
   const [d, n, D] = ((await story.textContent()) ?? '').match(/\d+/g)!.map(Number);
   await page.getByRole('group', { name: 'Choices' }).getByRole('button', { name: `${(n * D) / d}/${D}`, exact: true }).click();

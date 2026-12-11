@@ -172,7 +172,7 @@ test('story: a plan falls through, his choice changes the words and is kept, rea
   await page.getByRole('button', { name: 'Finish chapter 3' }).click();
   await expect(page.getByRole('heading', { name: 'Pick one new thing for your island' })).toBeVisible();
   // Four sittings (two breaks and one closed app), one finished chapter, and each question answered once.
-  await expect.poll(async () => (await saved(page)).sessions).toEqual(['start', 'stop', 'start', 'start', 'stop', 'start', 'finish']);
+  await expect.poll(async () => (await saved(page)).sessions).toEqual(['start', 'stop', 'stop', 'finish']);
   const s = await saved(page);
   expect(s.own).toMatchObject({ chapter: 3, picks: { tool: 'recorder' }, place: null });
   expect(s.answers).toEqual([

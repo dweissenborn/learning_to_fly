@@ -1,3 +1,4 @@
+import { useBookmarkState } from '@wayfinder/web/host';
 // LTF-40: typed math answers on an on-screen keypad, judged by exact arithmetic in the engine. Tapping only: the answer
 // always shows its shape (a whole number, a fraction, a mixed number, or a quotient and remainder), never a blank box.
 import { useMemo, useState } from 'react';
@@ -42,7 +43,7 @@ export const MATH_HINT: Record<MathError, string> = {
 
 export function Keypad({ shape, value, onChange, onCheck, wholeOptional }: { shape: MathProblem['shape']; value: Entry; onChange: (e: Entry) => void; onCheck: () => void; wholeOptional?: boolean }) {
   const boxes = BOXES[shape];
-  const [at, setAt] = useState<Box>(shape === 'mixed' ? 'num' : boxes[0]);
+  const [at, setAt] = useBookmarkState<Box>('box', shape === 'mixed' ? 'num' : boxes[0]);
   const name: Record<Box, string> = { whole: shape === 'remainder' || shape === 'whole' ? 'Answer' : wholeOptional ? 'Whole number, if there is one' : 'Whole number', num: 'Top number', den: 'Bottom number', rem: 'Remainder' };
   const type = (k: string) => onChange({ ...value, [at]: ((value[at] ?? '') + k).slice(0, 3) });
   const del = () => onChange({ ...value, [at]: (value[at] ?? '').slice(0, -1) });
@@ -111,7 +112,7 @@ export function TimesTable() {
       <Modal><Dialog className="dialog" aria-label="Times table">
         <div className="stack">
           <Heading slot="title" style={{ margin: 0 }}>Times table</Heading>
-          <div className="table-wrap"><table className="times-table">
+          <div className="table-wrap" tabIndex={0}><table className="times-table">
             <thead><tr><th scope="col"><span aria-hidden>×</span><span className="sr-only">times</span></th>{n.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
             <tbody>{n.map((r) => <tr key={r}><th scope="row">{r}</th>{n.map((c) => <td key={c}>{r * c}</td>)}</tr>)}</tbody>
           </table></div>

@@ -3254,6 +3254,53 @@
         "retrieved": "2026-11-07",
         "adapted": false
       }
+    },
+    {
+      "id": "f1-p66",
+      "title": "Three Doors at the Sail Loft",
+      "kind": "sign",
+      "sentences": [
+        "Ada brings a torn sail to the loft.",
+        "Three doors face the dock."
+      ],
+      "picture": "⛵",
+      "topics": [
+        "transport",
+        "ocean"
+      ],
+      "level": 1,
+      "socialLoad": 0,
+      "credit": {
+        "title": "Three Doors at the Sail Loft",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "visual": {
+        "type": "signs",
+        "signs": [
+          {
+            "shape": "rect",
+            "color": "blue",
+            "text": "TICKET DESK",
+            "icon": "🎟️"
+          },
+          {
+            "shape": "rect",
+            "color": "white",
+            "text": "SAIL REPAIRS",
+            "icon": "🧵"
+          },
+          {
+            "shape": "rect",
+            "color": "green",
+            "text": "WAY OUT",
+            "icon": "🚪"
+          }
+        ]
+      }
     }
   ],
   "items": [
@@ -8109,6 +8156,42 @@
         "sort"
       ],
       "transfer": true
+    },
+    {
+      "id": "f1-i180",
+      "skill": "F1",
+      "passage": "f1-p66",
+      "level": 1,
+      "format": "tap",
+      "prompt": "Which door is for a sail that needs mending?",
+      "options": [
+        "TICKET DESK",
+        "SAIL REPAIRS",
+        "WAY OUT"
+      ],
+      "answer": 1,
+      "evidence": [
+        1
+      ],
+      "hint": "Match the job Ada needs to a word on a door.",
+      "explain": "The SAIL REPAIRS door is for fixing sails."
+    },
+    {
+      "id": "f1-i181",
+      "skill": "F1",
+      "passage": "f1-p66",
+      "level": 1,
+      "format": "highlight",
+      "prompt": "Touch the sign for the way back outside.",
+      "unit": "row",
+      "answer": [
+        2
+      ],
+      "evidence": [
+        2
+      ],
+      "hint": "Look for the sign that tells you how to leave.",
+      "explain": "WAY OUT marks the door back to the dock."
     }
   ],
   "model": {

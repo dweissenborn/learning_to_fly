@@ -4,13 +4,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { ALL_SKILLS, minReadMs, pointsFor } from '@wayfinder/engine';
-import { Btn, Finish, finishedCount, Guide, GUIDES, log, SaveMenu, saveModuleSettings, sfx, SpeakBtn, stopSpeaking, useReading, type ScreenProps } from '@wayfinder/web/host';
+import { Bookmark, useBookmarkState, useTimeOnQuestion, useBookmarkRef, Btn, Finish, finishedCount, Guide, GUIDES, log, saveModuleSettings, sfx, SpeakBtn, stopSpeaking, useReading, type ScreenProps } from '@wayfinder/web/host';
 import { BOOK, itemId, KINDS, MAIN_PROMPT, paragraphs, placeOf, say, stepsOf, type Chapter, type Picks, type StoryState } from '../book';
 import { Scene } from './Scene';
+import { IslandLetters } from './IslandLetters';
+import { IslandAdventures } from './IslandAdventures';
+import type { AdventureId } from '../adventures';
+import { emptyPostbook, type Postbook } from '../letterVoyages';
 
 const WIDE = { maxWidth: 720, margin: '0 auto', width: '100%' } as const;
 const MAIN_CLUE = 'One choice is only a small part of the chapter. One choice did not happen. Pick the one that tells about the whole chapter.';
-const Top = ({ label }: { label?: string }) => <header className="topbar strand-story"><h1 style={{ margin: 0, fontSize: '1.4rem' }}>📚 {BOOK.title}</h1><span className="spacer" />{label && <span className="muted">{label}</span>}<SaveMenu /></header>;
+const Top = ({ label }: { label?: string }) => <header className="topbar strand-story"><h1 style={{ margin: 0, fontSize: '1.4rem' }}>📚 {BOOK.title}</h1><span className="spacer" />{label && <span className="muted">{label}</span>}</header>;
 
 /** A page's words in short paragraphs. Read-aloud lights each sentence as it is spoken; `hl` marks the line that holds an answer. */
 export function Lines({ lines, k, hl }: { lines: string[]; k?: string; hl?: number }) {
@@ -33,14 +37,14 @@ interface Result { correct: boolean; shown: boolean; tries: number; ms: number; 
  * A first tap faster than the question and its choices could be read is a guess (LTF-38), by the same rule as Reading. */
 function Ask({ ch, kind, picks, guide, guideId, guessCheck, onDone }: { ch: Chapter; kind: 'detail' | 'main'; picks: Picks; guide: string; guideId: ScreenProps['settings']['guide']; guessCheck: boolean; onDone: (r: Result) => void }) {
   const q = ch[kind];
-  const [tried, setTried] = useState<number[]>([]);
-  const [state, setState] = useState<null | 'clue' | 'right' | 'helped' | 'shown'>(null);
-  const start = useRef(Date.now()), first = useRef<number | undefined>(undefined);
+  const [tried, setTried] = useBookmarkState<number[]>('tried', []);
+  const [state, setState] = useBookmarkState<null | 'clue' | 'right' | 'helped' | 'shown'>('state', null);
+  const timeOnQuestion = useTimeOnQuestion(), first = useBookmarkRef<number | undefined>('first', undefined);
   const done = state !== null && state !== 'clue';
   const prompt = q.prompt ? say(q.prompt, picks, guide) : MAIN_PROMPT;
   const options = q.options.map((o) => say(o, picks, guide)), explain = say(q.explain, picks, guide);
   const pick = (i: number) => {
-    first.current ??= Date.now() - start.current;
+    first.current ??= timeOnQuestion();
     if (i === q.answer) { if (tried.length) setState('helped'); else { setState('right'); sfx.good(); } return; }
     setTried([...tried, i]);
     setState(tried.length ? 'shown' : 'clue');
@@ -59,19 +63,39 @@ function Ask({ ch, kind, picks, guide, guideId, guessCheck, onDone }: { ch: Chap
       {state === 'helped' && <div className="feedback neutral appear"><Guide id={guideId} size={44} /><span><b>You found it with the clue.</b> {explain}</span></div>}
       {state === 'shown' && <div className="feedback neutral appear"><Guide id={guideId} mood="think" size={44} /><span><b>Here is the answer.</b> {explain}</span></div>}
     </div>
-    {done && <Btn className="primary big appear" autoFocus onPress={() => onDone({ correct: state === 'right', shown: state === 'shown', tries: tried.length + (state === 'shown' ? 0 : 1), ms: Date.now() - start.current,
+    {done && <Btn className="primary big appear" autoFocus onPress={() => onDone({ correct: state === 'right', shown: state === 'shown', tries: tried.length + (state === 'shown' ? 0 : 1), ms: timeOnQuestion(),
       rapid: guessCheck && (first.current ?? Infinity) < minReadMs({ prompt, options }) })}>Next <span aria-hidden>→</span></Btn>}
   </div>;
 }
 
-export function StoryScreen({ settings, events, progress, onExit, onBreak, own }: ScreenProps & { own: StoryState }) {
+type StoryProps = ScreenProps & { own: StoryState };
+export function StoryScreen(props: StoryProps) {
+  return <Bookmark name="story-shelf"><StoryShelf {...props} /></Bookmark>;
+}
+function StoryShelf(props: StoryProps) {
+  const [letters, setLetters] = useBookmarkState('lettersOpen', false);
+  const [adventures, setAdventures] = useBookmarkState('adventuresOpen', false);
+  const [arrival, setArrival] = useBookmarkState<AdventureId | null>('tripFromLetter', null);
+  const [postbook, setPostbook] = useBookmarkState<Postbook>('islandLetterVoyages', emptyPostbook);
+  if (adventures) return <Bookmark name="island-adventures"><IslandAdventures pictures={props.settings.pictures} arrival={arrival} onArrive={() => setArrival(null)}
+    fromLetter={letters} postbook={postbook} setPostbook={setPostbook} onShelf={() => setAdventures(false)}
+    onBreak={() => props.onBreak('break', 'your island adventure')} /></Bookmark>;
+  return letters ? <IslandLetters settings={props.settings} postbook={postbook} onShelf={() => setLetters(false)} onAdventure={id => { setArrival(id); setAdventures(true); }} />
+    : <ChapterBook {...props} onLetters={() => setLetters(true)} onAdventures={() => setAdventures(true)} />;
+}
+
+function ChapterBook({ settings, events, progress, onExit, onBreak, own, limited, onLetters, onAdventures }: StoryProps & { onLetters: () => void; onAdventures: () => void }) {
   const total = BOOK.chapters.length;
   const [n] = useState(() => Math.min(own.chapter ?? 0, total)); // this sitting's chapter: it stays put when the next one is saved
-  const [again, setAgain] = useState<number | null>(null); // reading a finished chapter again: its pages only, nothing logged
-  const [stage, setStage] = useState<'cover' | 'read' | 'detail' | 'main' | 'clue' | 'finish'>('cover');
-  const [step, setStep] = useState(0);
+  const [again, setAgain] = useBookmarkState<number | null>('reread', null); // reading a finished chapter again: its pages only, nothing logged
+  const [stage, setStage] = useState<'cover' | 'read' | 'detail' | 'main' | 'clue' | 'finish'>(again === null ? 'cover' : 'read');
+  const [replayStep, setReplayStep] = useBookmarkState('rereadStep', 0);
+  const [pageStep, setPageStep] = useState(0);
+  const step = again === null ? pageStep : replayStep;
+  const [replay, setReplay] = useBookmarkState<Picks>('rereadChoices', {});
+  const [look, setLook] = useState(false);
   const [mine, setMine] = useState<Picks>({});
-  const sid = useMemo(() => 'story-' + crypto.randomUUID(), []);
+  const sid = useMemo(() => placeOf(own, n) && own.flightId || 'story-' + crypto.randomUUID(), []);
   const before = useMemo(() => ({ mastered: new Set(ALL_SKILLS.filter((s) => progress.skills[s].everMastered)), opened: progress.gateOpened, finished: finishedCount(progress) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const started = useRef(false), rapidRun = useRef(0);
   const place = placeOf(own, n), guessed = useRef(false); // where he stopped in this chapter; whether the fast-guess stop has ended it once
@@ -80,9 +104,9 @@ export function StoryScreen({ settings, events, progress, onExit, onBreak, own }
     if (again === null && stage !== 'cover' && stage !== 'finish') void saveModuleSettings('story', { place: { chapter: n, stage, step, ...(guessed.current ? { guessed: true } : {}) } });
   }, [stage, step]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { window.scrollTo({ top: 0 }); }, [stage, step, again]); // braces: newer browsers return a promise from scrollTo, and an effect may only return a clean-up
-  const guide = GUIDES[settings.guide].name, picks = { ...own.picks, ...mine };
+  const guide = GUIDES[settings.guide].name, picks = { ...own.picks, ...mine, ...(again === null ? {} : replay) };
   const text = (t: Parameters<typeof say>[0]) => say(t, picks, guide);
-  const go = (s: typeof stage, at = 0) => { stopSpeaking(); setStage(s); setStep(at); };
+  const go = (s: typeof stage, at = 0) => { stopSpeaking(); setStage(s); setPageStep(at); setReplayStep(at); setLook(false); };
   const stop = (why: 'break' | 'rapid') => {
     stopSpeaking();
     if (started.current) void log({ type: 'session', session: sid, action: 'stop', reason: why, module: 'story' });
@@ -91,17 +115,20 @@ export function StoryScreen({ settings, events, progress, onExit, onBreak, own }
     onBreak(why, `chapter ${n + 1}`);
   };
   const breakBar = <footer className="bottombar"><Btn className="quiet" onPress={() => stop('break')}>
-    <span className="ico" aria-hidden>⏸️</span><span className="lbl">I need a break</span></Btn><span className="spacer" /></footer>;
+    <span className="ico" aria-hidden>⏸️</span><span className="lbl">I need a break</span></Btn><span className="spacer" /><Btn className="small" onPress={() => go('cover')}>Story shelf</Btn></footer>;
 
   if (stage === 'cover') {
     const ch = BOOK.chapters[n];
     return <><Top /><main className="stack" style={WIDE}>
+      <nav aria-label="Story shelf" className="tiles shelf-links"><Btn onPress={onAdventures}>Open island adventures</Btn>
+        <Btn onPress={onLetters}>Open island letters</Btn></nav>
       {ch ? <section className="card stack" aria-labelledby="chapter-h">
         <div className="row"><span className="chip">Chapter {n + 1} of {total}</span></div>
         <h2 id="chapter-h" style={{ margin: 0, fontSize: '1.7rem' }}>{ch.title}</h2>
         <Scene spec={ch.pages[0].scene} picks={picks} />
         <p style={{ margin: 0 }}>{n ? <><b>Last time:</b> {text(BOOK.chapters[n - 1].recap)}</> : BOOK.blurb}</p>
-        <div className="row"><Btn className="primary big" autoFocus onPress={() => { if (!started.current) { started.current = true; void log({ type: 'session', session: sid, action: 'start', module: 'story' }); } guessed.current = !!place?.guessed; go(place?.stage ?? 'read', place?.step); }}>{place ? 'Carry on' : 'Start'} chapter {n + 1}</Btn>
+        {limited && <p>More chapters tomorrow. Your adventures, island letters and earlier chapters are open.</p>}
+        <div className="row"><Btn className="primary big" autoFocus isDisabled={limited} onPress={() => { if (!started.current) { started.current = true; void saveModuleSettings('story', { flightId: sid }); if (!events.some(e => e.type === 'session' && e.session === sid && e.action === 'start')) void log({ type: 'session', session: sid, action: 'start', module: 'story' }); } guessed.current = !!place?.guessed; go(place?.stage ?? 'read', place?.step); }}>{place ? 'Carry on' : 'Start'} chapter {n + 1}</Btn>
           <Btn className="quiet" onPress={onExit}>Back to my island</Btn></div>
       </section> : <section className="card stack center" aria-labelledby="chapter-h">
         <Guide id={settings.guide} mood="happy" size={96} />
@@ -113,6 +140,7 @@ export function StoryScreen({ settings, events, progress, onExit, onBreak, own }
       <Notebook upTo={n} picks={picks} guide={guide} />
       {n > 0 && <section className="card soft stack" aria-labelledby="again-h">
         <h2 id="again-h" style={{ margin: 0, fontSize: '1.15rem' }}>Read a chapter again</h2>
+        <p>Try another choice as you read. Your clue notebook keeps your first story.</p>
         <div className="row" style={{ flexWrap: 'wrap' }}>{BOOK.chapters.slice(0, n).map((c, i) => <Btn key={i} className="small" onPress={() => { setAgain(i); go('read'); }}>{i + 1}. {c.title}</Btn>)}</div>
       </section>}
     </main></>;
@@ -122,7 +150,7 @@ export function StoryScreen({ settings, events, progress, onExit, onBreak, own }
   if (stage === 'finish') return <Finish sid={sid} plan={null} done={[]} settings={settings} events={events} progress={progress} before={before} onExit={onExit} module="story" talk={ch.talk} />;
 
   if (stage === 'read') {
-    const choice = again === null ? ch.choice : undefined;
+    const choice = ch.choice;
     const steps = choice ? stepsOf(ch) : ch.pages.map((_, i) => i);
     const at = steps[step], last = step === steps.length - 1;
     const next = () => (!last ? go('read', step + 1) : again === null ? go('detail') : (setAgain(null), go('cover')));
@@ -142,12 +170,13 @@ export function StoryScreen({ settings, events, progress, onExit, onBreak, own }
         <div className="row"><span className="spacer" /><SpeakBtn lines={[...lead, choice.ask, ...choice.options.map((o) => o.label)]} k={`story-choice-${k}`} className="small" /></div>
         <div className="options" role="group" aria-label="Your choice">{choice.options.map((o) =>
           <Button key={o.value} className={`opt ${chosen === o ? 'picked' : ''}`} aria-pressed={chosen === o} onPress={() => {
+            if (again !== null) { setReplay({ ...replay, [choice.key]: o.value }); return; }
             setMine({ ...mine, [choice.key]: o.value });
             void saveModuleSettings('story', { picks: { ...picks, [choice.key]: o.value } }); // the whole map: the save merges one level deep
           }}><span>{o.label}</span></Button>)}</div>
         <div aria-live="polite">{chosen && <div className="feedback good appear"><Guide id={settings.guide} mood="happy" size={44} /><span>{chosen.reply}</span></div>}</div>
         {nav(!!chosen)}
-      </main>{breakBar}</>;
+      </main>{again === null && breakBar}</>;
     }
     const page = at as number, lines = ch.pages[page].text.map(text), key = `story-${k}-${page}`;
     return <><Top label={`Chapter ${k + 1} · page ${page + 1} of ${ch.pages.length}`} /><main className="stack" style={WIDE}>
@@ -161,19 +190,23 @@ export function StoryScreen({ settings, events, progress, onExit, onBreak, own }
   if (stage === 'clue') return <><Top label={`Chapter ${n + 1} · your notebook`} /><main className="stack" style={WIDE}>
     <div className="guide-row"><Guide id={settings.guide} mood="happy" size={72} /><div className="bubble">A new line for your clue notebook.</div></div>
     <Notebook upTo={n + 1} picks={picks} guide={guide} fresh />
-    <Btn className="primary big" autoFocus onPress={() => { void saveModuleSettings('story', { chapter: n + 1, place: null }); go('finish'); }}>Finish chapter {n + 1}</Btn>
+    <Btn className="primary big" autoFocus onPress={() => { void saveModuleSettings('story', { chapter: n + 1, place: null, flightId: null }); go('finish'); }}>Finish chapter {n + 1}</Btn>
   </main>{breakBar}</>;
 
   const [kind, skill, label] = KINDS[stage === 'detail' ? 0 : 1];
   return <><Top label={`Chapter ${n + 1} · question ${stage === 'detail' ? 1 : 2} of 2`} /><main className="stack" style={WIDE}>
     <div className="row"><span className="chip">{label}</span></div>
-    <Ask key={kind} ch={ch} kind={kind} picks={picks} guide={guide} guideId={settings.guide} guessCheck={settings.guessCheck !== false} onDone={(r) => {
+    <Btn className="small" aria-expanded={look} onPress={() => { stopSpeaking(); setLook(!look); }}>{look ? 'Back to my question' : 'Look back at the chapter'}</Btn>
+    {look && <section className="card stack" aria-label="Chapter pages">{ch.pages.map((p, i) => <div key={i}>
+      <h3>Page {i + 1}</h3><Lines lines={p.text.map(text)} k={'look-' + i} /><SpeakBtn lines={p.text.map(text)} k={'look-' + i} /></div>)}
+      <Btn onPress={() => { stopSpeaking(); setLook(false); }}>Return to question</Btn></section>}
+    <div hidden={look}><Bookmark name="story-answer" page={sid + kind + (guessed.current ? '-again' : '')}><Ask key={kind} ch={ch} kind={kind} picks={picks} guide={guide} guideId={settings.guide} guessCheck={settings.guessCheck !== false} onDone={(r) => {
       void log({ type: 'answer', session: sid, item: itemId(n, kind), skill, phase: 'yourturn', correct: r.correct, hint: r.correct ? 0 : 1, tries: r.tries, ms: r.ms, format: 'choice', module: 'story',
         ...(r.shown ? { shown: true } : {}), ...(r.rapid ? { rapid: true } : {}), points: pointsFor(r) });
       // LTF-38: two fast wrong first taps in a row end the chapter kindly, and it waits for him. Never a "slow down".
       rapidRun.current = r.rapid && !r.correct ? rapidRun.current + 1 : 0;
       if (rapidRun.current >= 2 && !guessed.current) return stop('rapid');
       go(stage === 'detail' ? 'main' : 'clue');
-    }} />
+    }} /></Bookmark></div>
   </main>{breakBar}</>;
 }

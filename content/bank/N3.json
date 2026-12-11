@@ -2433,6 +2433,32 @@
         "retrieved": "2026-10-13",
         "adapted": false
       }
+    },
+    {
+      "id": "n3-p57",
+      "title": "When the Box Slid",
+      "kind": "story",
+      "sentences": [
+        "The sound box slipped each time Mari pressed the lid.",
+        "The box sat on a smooth table.",
+        "Mari put a square of rough cloth under the box.",
+        "This time the box stayed still.",
+        "Nell tapped out a whole tune on the steady box."
+      ],
+      "picture": "🎵",
+      "topics": [
+        "music"
+      ],
+      "level": 2,
+      "socialLoad": 0,
+      "credit": {
+        "title": "When the Box Slid",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      }
     }
   ],
   "items": [
@@ -7866,6 +7892,44 @@
       "inference": 1,
       "checkup": "reef",
       "tags": ["problem-solving", "cause-effect", "across-paragraphs"]
+    },
+    {
+      "id": "n3-i173",
+      "skill": "N3",
+      "passage": "n3-p57",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Why did the box keep slipping?",
+      "options": [
+        "The tune had too many taps.",
+        "The box sat on a smooth table.",
+        "The box was full of cloth."
+      ],
+      "answer": 1,
+      "evidence": [
+        0,
+        1
+      ],
+      "hint": "Look at what the box was resting on before the cloth went under it.",
+      "explain": "The smooth table gave the box little grip.",
+      "inference": 1
+    },
+    {
+      "id": "n3-i174",
+      "skill": "N3",
+      "passage": "n3-p57",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Find the sentence that tells how Mari fixed the problem.",
+      "unit": "sentence",
+      "answer": [
+        2
+      ],
+      "evidence": [
+        2
+      ],
+      "hint": "Look for what Mari changed under the box.",
+      "explain": "Mari put rough cloth under the box. Then it stayed still."
     }
   ],
   "model": {

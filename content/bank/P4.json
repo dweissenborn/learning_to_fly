@@ -1075,6 +1075,33 @@
         "retrieved": "2026-10-12",
         "adapted": false
       }
+    },
+    {
+      "id": "p4-p29",
+      "title": "The Same Last Tap",
+      "kind": "story",
+      "sentences": [
+        "Jo liked to feel the last tap through the bench.",
+        "Finn liked to hear the hush that came next.",
+        "When the band stopped, Jo asked for one more round.",
+        "Finn cupped an ear to catch the quiet.",
+        "Jo and Finn heard the same tune from the same bench."
+      ],
+      "picture": "🎵",
+      "topics": [
+        "music",
+        "friends"
+      ],
+      "level": 2,
+      "socialLoad": 1,
+      "credit": {
+        "title": "The Same Last Tap",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      }
     }
   ],
   "items": [
@@ -4599,6 +4626,66 @@
         "two-views",
         "mixed-feelings"
       ]
+    },
+    {
+      "id": "p4-i91",
+      "skill": "P4",
+      "passage": "p4-p29",
+      "level": 2,
+      "format": "sort",
+      "prompt": "Put each wish or action with the person it fits.",
+      "bins": [
+        "Jo",
+        "Finn"
+      ],
+      "cards": [
+        {
+          "text": "Feel the tap in the bench",
+          "bin": 0
+        },
+        {
+          "text": "Listen for the hush",
+          "bin": 1
+        },
+        {
+          "text": "Ask for another round",
+          "bin": 0
+        },
+        {
+          "text": "Cup an ear",
+          "bin": 1
+        }
+      ],
+      "evidence": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "hint": "Read each name and the action that comes after it.",
+      "explain": "Jo liked the taps and wanted more. Finn listened for the quiet that followed.",
+      "inference": 1,
+      "tier": "understand"
+    },
+    {
+      "id": "p4-i92",
+      "skill": "P4",
+      "passage": "p4-p29",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Which thing was true for both listeners?",
+      "options": [
+        "Both asked for more taps.",
+        "Both wanted to leave.",
+        "Both heard the same tune."
+      ],
+      "answer": 2,
+      "evidence": [
+        4
+      ],
+      "hint": "Look for what they shared while they listened.",
+      "explain": "Both sat on the same bench and heard the same tune.",
+      "tier": "understand"
     }
   ],
   "model": {

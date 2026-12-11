@@ -2455,6 +2455,39 @@
         "retrieved": "2026-10-13",
         "adapted": false
       }
+    },
+    {
+      "id": "f2-p63",
+      "title": "A Leaf Print to Post",
+      "kind": "directions",
+      "sentences": [
+        "Tess wants the last print to reach a friend.",
+        "She clips these steps to the press."
+      ],
+      "picture": "🌿",
+      "topics": [
+        "nature"
+      ],
+      "level": 1,
+      "socialLoad": 0,
+      "credit": {
+        "title": "A Leaf Print to Post",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "visual": {
+        "type": "list",
+        "title": "When the ink is dry",
+        "ordered": true,
+        "rows": [
+          "Lift the dry print.",
+          "Slide it into the bag.",
+          "Tie the bag shut."
+        ]
+      }
     }
   ],
   "items": [
@@ -7075,6 +7108,45 @@
       "inference": 0,
       "checkup": "reef",
       "tags": ["if-step"]
+    },
+    {
+      "id": "f2-i171",
+      "skill": "F2",
+      "passage": "f2-p63",
+      "level": 1,
+      "format": "order",
+      "prompt": "Put the three jobs on the bench in order.",
+      "steps": [
+        "Lift the dry print.",
+        "Slide it into the bag.",
+        "Tie the bag shut."
+      ],
+      "evidence": [
+        0,
+        1,
+        2
+      ],
+      "hint": "Start at the top of the list. Check what you can do with an open bag.",
+      "explain": "Lift the print first. Slide it into the open bag. Tie the bag last."
+    },
+    {
+      "id": "f2-i172",
+      "skill": "F2",
+      "passage": "f2-p63",
+      "level": 1,
+      "format": "tap",
+      "prompt": "The print is in the bag. What comes next?",
+      "options": [
+        "Lift the print.",
+        "Open the press.",
+        "Tie the bag shut."
+      ],
+      "answer": 2,
+      "evidence": [
+        2
+      ],
+      "hint": "Find the job just below putting the print in the bag.",
+      "explain": "The last line says to tie the bag shut."
     }
   ],
   "model": {

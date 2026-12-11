@@ -2747,6 +2747,43 @@
         "retrieved": "2026-10-13",
         "adapted": false
       }
+    },
+    {
+      "id": "f6-p69",
+      "title": "Keep the Sound of the Tide",
+      "kind": "prompt",
+      "sentences": [
+        "Kit has one sound in the box.",
+        "He wants to keep it for the show."
+      ],
+      "picture": "🎙️",
+      "topics": [
+        "music",
+        "games"
+      ],
+      "level": 1,
+      "socialLoad": 0,
+      "credit": {
+        "title": "Keep the Sound of the Tide",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "visual": {
+        "type": "prompt",
+        "title": "Record again?",
+        "icon": "🎙️",
+        "rows": [
+          "A new sound will take the place of this one.",
+          "Choose Keep my sound to go back."
+        ],
+        "buttons": [
+          "Record over it",
+          "Keep my sound"
+        ]
+      }
     }
   ],
   "items": [
@@ -7699,6 +7736,42 @@
       "inference": 1,
       "checkup": "reef",
       "tags": ["safety-rule", "two-rules"]
+    },
+    {
+      "id": "f6-i170",
+      "skill": "F6",
+      "passage": "f6-p69",
+      "level": 1,
+      "format": "tap",
+      "prompt": "Which button keeps the sound that is in the box?",
+      "options": [
+        "Record over it",
+        "Keep my sound"
+      ],
+      "answer": 1,
+      "evidence": [
+        0,
+        1
+      ],
+      "hint": "Read what a new sound will do to the old one.",
+      "explain": "Keep my sound leaves the old sound in the box."
+    },
+    {
+      "id": "f6-i171",
+      "skill": "F6",
+      "passage": "f6-p69",
+      "level": 1,
+      "format": "highlight",
+      "prompt": "Which line tells what will happen to the old sound?",
+      "unit": "row",
+      "answer": [
+        0
+      ],
+      "evidence": [
+        0
+      ],
+      "hint": "Find the part about the old sound if Kit records again.",
+      "explain": "The first line says a new sound will take the place of this one."
     }
   ],
   "model": {

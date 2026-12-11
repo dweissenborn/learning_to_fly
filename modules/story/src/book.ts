@@ -24,7 +24,7 @@ export interface Book { title: string; level: number; blurb: string; picks: Reco
 /** Where he stopped in the chapter he is on. `guessed`: the fast-guess stop has already ended this chapter once. */
 export interface Place { chapter: number; stage: 'read' | 'detail' | 'main' | 'clue'; step: number; guessed?: boolean }
 /** The story's own memory (kv `settings:story`): the next chapter to read, the choices he has made, and his place in a chapter he has started. */
-export interface StoryState { enabled?: boolean; chapter?: number; picks?: Picks; place?: Place | null }
+export interface StoryState { enabled?: boolean; flightId?: string | null; chapter?: number; picks?: Picks; place?: Place | null }
 
 export const BOOK = raw as unknown as Book;
 export const MAIN_PROMPT = 'What was this chapter mostly about?';

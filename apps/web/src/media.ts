@@ -57,7 +57,7 @@ let ctx: AudioContext | null = null;
 let soundOn = true;
 export const setSound = (on: boolean) => { soundOn = on; };
 function tone(freq: number, at: number, dur: number, gain = 0.05, type: OscillatorType = 'sine') {
-  if (!soundOn) return;
+  if (!soundOn || typeof AudioContext === 'undefined') return;
   ctx ??= new AudioContext();
   const t = ctx.currentTime + at;
   const o = ctx.createOscillator();
@@ -77,6 +77,8 @@ export const sfx = {
   place: () => { tone(392, 0, 0.25, 0.06, 'triangle'); tone(523, 0.08, 0.4, 0.05); },
   finish: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.7, 0.045)),
   soft: () => tone(440, 0, 0.18, 0.025, 'triangle'),
+  bell: () => { tone(784, 0, 0.7, 0.035); tone(1568, 0, 0.3, 0.012); },
+  tap: (high: boolean) => tone(high ? 660 : 330, 0, high ? 0.12 : 0.22, 0.03, high ? 'triangle' : 'sine'),
   gear: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.5, 0.04, i % 2 ? 'triangle' : 'sine')),
   boost: () => { tone(523, 0, 0.3, 0.05, 'triangle'); tone(784, 0.1, 0.45, 0.05, 'triangle'); },
 };

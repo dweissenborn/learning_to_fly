@@ -6,17 +6,22 @@ import { picture } from '../api/src/picture.js';
 import { readdirSync, readFileSync } from 'node:fs';
 
 // Every bank item, so a test can tap the right choice on purpose (LTF-38: points and the success look depend on it).
-const ITEMS: { prompt: string; format: string; options?: string[]; objects?: { label: string }[]; answer?: unknown }[] = readdirSync('content/bank').filter((f) => f.endsWith('.json'))
+const ITEMS: { prompt: string; format: string; unit?: string; options?: string[]; objects?: { label: string }[]; answer?: unknown }[] = readdirSync('content/bank').filter((f) => f.endsWith('.json'))
   .flatMap((f) => JSON.parse(readFileSync(`content/bank/${f}`, 'utf8')).items);
 const exactStart = (s: string) => new RegExp('^' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(,|$)');
 
 test.beforeEach(quiet);
 
-/** The question on screen (three choices or a scene with one answer): the button for its answer, and for each wrong choice. */
+/** The correct target and distractors on a warm-up with choices, a scene, or rows in a functional text. */
 async function choicesHere(page: Page) {
   const prompt = (await page.locator('.prompt > span').last().textContent()) ?? '';
-  const it = ITEMS.find((i) => i.prompt === prompt && (i.format === 'tap' || (i.format === 'scene' && typeof i.answer === 'number')));
-  if (!it) throw new Error(`no three-choice or one-answer scene item with the prompt: ${prompt}`);
+  const it = ITEMS.find(i => i.prompt === prompt && (i.format === 'tap' || (i.format === 'scene' && typeof i.answer === 'number') || (i.format === 'highlight' && i.unit === 'row')));
+  if (!it) throw new Error('Unknown warm-up question: ' + prompt);
+  if (it.format === 'highlight') {
+    const rows = await page.locator('.vrow[role="button"]').all();
+    const accepted = Array.isArray(it.answer) ? it.answer : [it.answer];
+    return { right: rows[accepted[0] as number], wrong: rows.filter((_, n) => !accepted.includes(n)) };
+  }
   const group = page.getByRole('group', { name: /^(Answers|Scene)$/ });
   const labels = it.format === 'tap' ? it.options! : it.objects!.map((o) => o.label);
   const button = (l: string) => (it.format === 'tap' ? group.getByRole('button', { name: l, exact: true }) : group.getByRole('button', { name: exactStart(l) }));
@@ -74,7 +79,6 @@ test('every fifth leg is a test flight with one support fewer, said on the plan 
   await expect(note).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: /Start reading/ }).click();
-  await page.getByRole('button', { name: 'Start a new flight' }).click();
   await expect(page.getByText("Here is today's plan.")).toBeVisible();
   await expect(note).toHaveCount(0); // kept for the rest of this test flight
 });
@@ -539,7 +543,7 @@ test('a photo cue for Today: off until a grown-up turns it on, a thing or place 
   await expect(page.getByRole('switch', { name: /Photo cue/ })).toBeChecked();
   await page.getByRole('button', { name: 'Back to the island' }).click();
   await page.getByRole('button', { name: /Tell about today/ }).click();
-  await page.getByRole('button', { name: 'My day' }).click();
+  await expect(page.getByRole('group', { name: 'Parts of your day' })).toBeVisible();
   await page.locator('.tcard').first().click();
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await page.getByLabel(/A photo of a thing or place from today/).setInputFiles({ name: 'today.png', mimeType: 'image/png', buffer: png });
@@ -762,12 +766,20 @@ test('scouting has a "Who did it?" stop, and Starting point can run it on its ow
   await page.getByRole('button', { name: /Start scouting/ }).click();
   // Words, the reading story and the listening story: any answer will do here.
   const grammar = page.getByRole('heading', { name: 'Who did it?' });
+  const checkedWords = new Set<string>();
   for (let i = 0; i < 40 && !(await grammar.isVisible()); i++) {
+    if (await page.locator('.scout-word').isVisible()) {
+      checkedWords.add(await page.locator('.scout-word').innerText());
+      const fits = await page.locator('.scout-word span, .scout-pictures button, .scout-pictures button span').evaluateAll((nodes, width) =>
+        nodes.every(el => { const box = el.getBoundingClientRect(); return box.left >= 0 && box.right <= width + 1; }), page.viewportSize()!.width);
+      expect(fits).toBe(true);
+    }
     const opt = page.locator('main .tcard, main .opt').first();
     if (await opt.isVisible()) await opt.click();
     const next = page.getByRole('button', { name: /^Next( →)?$/ });
     if (await next.isVisible()) await next.click();
   }
+  expect(checkedWords.size).toBe(JSON.parse(readFileSync('content/placement.json', 'utf8')).words.length);
   await expect(grammar).toBeVisible();
   await axe(page, 'who did it');
   const firstRun = await page.locator('main .card.center').innerText();
@@ -1100,6 +1112,15 @@ test('"I\'m not sure" tells him to ask the grown-up a grown-up named, the answer
   await page.getByRole('button', { name: "I'm not sure" }).click();
   const prompt = page.getByRole('status').filter({ hasText: "That's OK. Ask Dad to help you with this one." });
   await expect(prompt).toBeVisible();
+  if (page.viewportSize()?.width === 390) {
+    const bounds = await page.locator('main').evaluate(el => ({
+      top: el.getBoundingClientRect().top, bottom: el.getBoundingClientRect().bottom,
+      toolbar: document.querySelector('.activity-tools')!.getBoundingClientRect().bottom,
+      footer: document.querySelector('.bottombar')!.getBoundingClientRect().top,
+    }));
+    expect(bounds.top).toBeGreaterThanOrEqual(bounds.toolbar - 1);
+    expect(bounds.bottom).toBeLessThanOrEqual(bounds.footer + 1);
+  }
   await axe(page, 'not sure');
   await prompt.getByRole('button', { name: 'OK' }).click();
   await expect(prompt).toHaveCount(0);
@@ -1424,10 +1445,10 @@ test('a flight cut short by a reload waits for him: he carries on at the same qu
   await expect(page.getByText("Here is today's plan.")).toBeVisible();
   await page.getByRole('button', { name: /Let's go/ }).click();
   await page.getByRole('button', { name: /Story Woods/ }).click();
-  // "I need a break" ends a flight for good: nothing waits after it.
+  // A deliberate break saves the same flight, just like changing activity.
   await page.getByRole('button', { name: 'I need a break' }).click();
   await page.getByRole('button', { name: 'Back to my island' }).click();
   await page.getByRole('button', { name: /Start reading/ }).click();
-  await expect(page.getByText("Here is today's plan.")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Carry on where I was →' })).toBeVisible();
   expect((await sessionLog()).filter(session).map((l) => l.split(' ')[0])).toEqual(['start', 'finish', 'start', 'start', 'stop']);
 });

@@ -1193,6 +1193,33 @@
         "retrieved": "2026-10-12",
         "adapted": false
       }
+    },
+    {
+      "id": "p5-p31",
+      "title": "Room to Try Again",
+      "kind": "story",
+      "sentences": [
+        "The first paper gull fell flat on the sail.",
+        "Ada turned the lamp while Jo held the gull still.",
+        "The gull spread one wing on the cloth.",
+        "Jo smiled at Ada.",
+        "Asking for help had given Jo a new idea to try."
+      ],
+      "picture": "🪶",
+      "topics": [
+        "friends",
+        "ocean"
+      ],
+      "level": 2,
+      "socialLoad": 1,
+      "credit": {
+        "title": "Room to Try Again",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      }
     }
   ],
   "items": [
@@ -5416,6 +5443,72 @@
         "own-experience",
         "trying-new",
         "curiosity"
+      ]
+    },
+    {
+      "id": "p5-i86",
+      "skill": "P5",
+      "passage": "p5-p31",
+      "level": 2,
+      "format": "tap",
+      "prompt": "What helped Jo get a new idea?",
+      "options": [
+        "Working with Ada on the lamp",
+        "Putting the gull away",
+        "Leaving the sail loft"
+      ],
+      "answer": 0,
+      "evidence": [
+        1,
+        4
+      ],
+      "hint": "Look for what changed before the wing rose.",
+      "explain": "Ada moved the lamp while Jo held the gull. Working together helped.",
+      "inference": 1,
+      "tier": "understand"
+    },
+    {
+      "id": "p5-i87",
+      "skill": "P5",
+      "passage": "p5-p31",
+      "level": 2,
+      "format": "build",
+      "tier": "express",
+      "personal": true,
+      "prompt": "Think of something you tried. What helped you?",
+      "frame": "When I {0}, {1}.",
+      "slots": [
+        {
+          "kind": "me",
+          "label": "What I tried",
+          "options": [
+            "tried a new game",
+            "made something",
+            "read a hard word",
+            "learned a tune"
+          ],
+          "rubric": 4
+        },
+        {
+          "kind": "why",
+          "label": "What helped",
+          "options": [
+            "a friend showed me",
+            "I took a break",
+            "I tried another way",
+            "I asked for help"
+          ],
+          "rubric": 2
+        }
+      ],
+      "evidence": [
+        1,
+        4
+      ],
+      "hint": "Jo tried making a shadow. Think of a time you tried your own idea.",
+      "explain": "Choose a time and a kind of help that fit you.",
+      "tags": [
+        "own-experience"
       ]
     }
   ],

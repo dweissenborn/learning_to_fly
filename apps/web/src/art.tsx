@@ -695,6 +695,7 @@ function skyFor(hour: number) {
 }
 
 export interface IslandProps {
+  paths?: Partial<Record<'functional' | 'narrative' | 'philosophical', () => void>>;
   placed: Placed[];
   lit: Record<'functional' | 'narrative' | 'philosophical', boolean[]>;
   here: Partial<Record<'functional' | 'narrative' | 'philosophical', number>>;
@@ -709,7 +710,7 @@ export interface IslandProps {
   state?: IslandState;
 }
 
-export function Island({ placed, lit, here, peaksOpen, placing, fresh, hour = new Date().getHours(), stage = 0, island = ISLANDS.home, state }: IslandProps) {
+export function Island({ paths, placed, lit, here, peaksOpen, placing, fresh, hour = new Date().getHours(), stage = 0, island = ISLANDS.home, state }: IslandProps) {
   const t = skyFor(hour);
   const home = island.id === 'home';
   const deco = islandDeco(island);
@@ -783,11 +784,15 @@ export function Island({ placed, lit, here, peaksOpen, placing, fresh, hour = ne
       {!t.night && BALLOONS.map((b, i) => <g key={`balloon${i}`} className="balloon moves" style={{ animationDelay: `${b.delay}s`, animationDuration: `${b.pace}s` }} aria-hidden="true">
         <Balloon x={b.x} y={b.y} s={b.s} color={b.color} /></g>)}
     </svg>
-    {home ? <>
-      <span className="island-label" style={labelAt(8, 2, 0.6)}>Harbor Town</span>
-      <span className="island-label" style={labelAt(2, 8, 0.6)}>Story Woods</span>
-      <span className="island-label" style={labelAt(0, 1, 4.6)}>Lantern Peaks{peaksOpen ? '' : ' · coming up'}</span>
-    </> : (['town', 'forest', 'peaks'] as const).map((g) => { const at = labelSpot(island, g); return at && <span key={g} className="island-label" style={labelAt(at.r, at.c, at.z + (g === 'peaks' ? 1.4 : 0.5))}>{island.names[g]}</span>; })}
+    {(['town', 'forest', 'peaks'] as const).map((region, i) => {
+      const at = home ? [{ r: 8, c: 2, z: .6 }, { r: 2, c: 8, z: .6 }, { r: 0, c: 1, z: 4.6 }][i] : labelSpot(island, region);
+      if (!at) return null;
+      const style = labelAt(at.r, at.c, at.z + (home ? 0 : region === 'peaks' ? 1.4 : .5));
+      const enter = paths?.[(['functional', 'narrative', 'philosophical'] as const)[i]];
+      const name = island.names[region] + (home && region === 'peaks' && !peaksOpen ? ' · coming up' : '');
+      return enter ? <button key={region} className="island-label" style={style} onClick={enter} aria-label={'Explore ' + name}>{name}</button>
+        : <span key={region} className="island-label" style={style}>{name}</span>;
+    })}
   </div>;
 }
 

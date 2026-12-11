@@ -4167,6 +4167,56 @@
         "retrieved": "2026-10-13",
         "adapted": false
       }
+    },
+    {
+      "id": "f3-p63",
+      "title": "When the Bands Play",
+      "kind": "timetable",
+      "sentences": [
+        "Two bands will play at Rail Coast.",
+        "Kit wants to hear the one with the tins."
+      ],
+      "picture": "🥁",
+      "topics": [
+        "music",
+        "transport"
+      ],
+      "level": 1,
+      "socialLoad": 0,
+      "credit": {
+        "title": "When the Bands Play",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "visual": {
+        "type": "table",
+        "title": "Rail Coast this afternoon",
+        "columns": [
+          "Time",
+          "Act",
+          "Place"
+        ],
+        "rows": [
+          [
+            "4 PM",
+            "Brush band",
+            "Platform bench"
+          ],
+          [
+            "5 PM",
+            "Song swap",
+            "Ferry deck"
+          ],
+          [
+            "6 PM",
+            "Tin band",
+            "Ticket hall"
+          ]
+        ]
+      }
     }
   ],
   "items": [
@@ -8772,6 +8822,44 @@
       "inference": 1,
       "checkup": "reef",
       "tags": ["time-math", "compare-rows", "transfer-wait"]
+    },
+    {
+      "id": "f3-i168",
+      "skill": "F3",
+      "passage": "f3-p63",
+      "level": 1,
+      "format": "tap",
+      "prompt": "When can Kit hear the tin band?",
+      "options": [
+        "4 PM",
+        "6 PM",
+        "5 PM"
+      ],
+      "answer": 1,
+      "evidence": [
+        2
+      ],
+      "hint": "Find Tin band. Read along that row to the time.",
+      "explain": "The tin band plays at 6 PM."
+    },
+    {
+      "id": "f3-i169",
+      "skill": "F3",
+      "passage": "f3-p63",
+      "level": 1,
+      "format": "tap",
+      "prompt": "It is 4 PM. Where is the music?",
+      "options": [
+        "On the ferry",
+        "In the ticket hall",
+        "By the platform bench"
+      ],
+      "answer": 2,
+      "evidence": [
+        0
+      ],
+      "hint": "Start with the time. Stay on its row as you read.",
+      "explain": "The 4 PM row puts the brush band by the platform bench."
     }
   ],
   "model": {

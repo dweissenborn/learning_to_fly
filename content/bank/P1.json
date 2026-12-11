@@ -1211,6 +1211,41 @@
         "retrieved": "2026-10-12",
         "adapted": false
       }
+    },
+    {
+      "id": "p1-p32",
+      "title": "The Note That Came Back",
+      "kind": "story",
+      "sentences": [
+        "Jo had sent a leaf print in the post.",
+        "A week later a note came back.",
+        "It said the print now hung by a bed.",
+        "Jo held the note close and smiled.",
+        "Jo felt proud that the small print had found a home."
+      ],
+      "picture": "✉️",
+      "topics": [
+        "friends",
+        "nature"
+      ],
+      "level": 2,
+      "socialLoad": 1,
+      "credit": {
+        "title": "The Note That Came Back",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "refs": [
+        {
+          "s": 2,
+          "w": "It",
+          "n": 1,
+          "to": "the note"
+        }
+      ]
     }
   ],
   "items": [
@@ -5161,6 +5196,44 @@
         "loneliness",
         "feeling-change"
       ]
+    },
+    {
+      "id": "p1-i96",
+      "skill": "P1",
+      "passage": "p1-p32",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Which feeling does the last line name?",
+      "options": [
+        "Pride",
+        "Fear",
+        "Loneliness"
+      ],
+      "answer": 0,
+      "evidence": [
+        4
+      ],
+      "hint": "Look for the feeling word in the last line.",
+      "explain": "Jo felt proud that the print had found a home.",
+      "tier": "understand"
+    },
+    {
+      "id": "p1-i97",
+      "skill": "P1",
+      "passage": "p1-p32",
+      "level": 2,
+      "format": "highlight",
+      "prompt": "Which sentence shows the feeling in something Jo did?",
+      "unit": "sentence",
+      "answer": [
+        3
+      ],
+      "evidence": [
+        3
+      ],
+      "hint": "Look for an action when Jo read the note.",
+      "explain": "Jo held the note close and smiled.",
+      "tier": "understand"
     }
   ],
   "model": {

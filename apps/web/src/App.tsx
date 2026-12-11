@@ -1,22 +1,23 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 // The app shell: home island, and a calm, predictable move between screens.
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { Bookmark, loadBookmarks } from './Bookmark';
 import { Dialog, Heading, Modal, ModalOverlay, ToggleButton } from 'react-aria-components';
 import type { SkillId, Strand } from '@wayfinder/schema';
-import { dayKey, flightPeak, flightPoints, focusSkill, gate, GEAR, gearState, pictureBalance, sessionsToday, skillsOf, stepOf, strandOf } from '@wayfinder/engine';
-import { applyRetention, saveSettings, useAllModuleSettings, useEvents, useProgress, useSettings, type Settings } from './db';
+import { choices, dayKey, flightPeak, flightPoints, focusSkill, gate, GEAR, gearState, pictureBalance, sessionsToday, skillsOf, stepOf, strandOf } from '@wayfinder/engine';
+import { applyRetention, currentDb, db, saveSettings, useAllModuleSettings, useEvents, useProgress, useSettings, type Settings } from './db';
 import { SKILL, STRAND } from './content';
 import { BrandMark, Guide, Island, islandOf, ISLANDS, pieceById } from './art';
-import { Session, litFrom, placedFrom } from './Session';
+import { Finish, type Reward, Session, litFrom, placedFrom } from './Session';
 import { Today } from './Today';
 import { Onboarding, ComfortPanel } from './Onboarding';
 import { Adult } from './Adult';
 import { Btn, NewThing } from './ui';
 import { FEATURES, nextFeature, opinions } from './features';
 import { arcStart, finishedCount, forkMigration, islandArrival, islandsReached, IslandQuest, islandView, journeyNow, JourneyMap, Keepsakes, koalasAhead, LegDots, JOURNEY, questDone } from './journey';
-import { setSound, setVoice } from './media';
+import { setSound, setVoice, stopSpeaking } from './media';
 import { autoSave, isFamily, useCloudSync } from './cloud';
-import { SaveProgress, WhoIsLearning } from './CloudScreens';
+import { SaveMenu, SaveProgress, WhoIsLearning } from './CloudScreens';
 import { PicturePanel } from './Pictures';
 import { GearCelebration, KitPanel } from './gear';
 import { MODULES } from './modules';
@@ -24,6 +25,12 @@ import { maybeSwitch, startUpdates } from './update';
 import { Lounge } from './Lounge';
 
 type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module';
+
+interface Route {
+  screen: Screen; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
+  why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
+}
+const home: Route = { screen: 'home' };
 
 function useApplySettings(s: Settings | undefined) {
   useEffect(() => {
@@ -57,16 +64,28 @@ export function App() {
   const settings = useSettings();
   const events = useEvents();
   const progress = useProgress(events, settings?.fastTrack ?? true);
-  const [screen, setScreen] = useState<Screen>('home');
+  const [route, setRoute] = useState<Route>(home);
+  const { screen, ext } = route;
+  const [visitId] = useState(() => crypto.randomUUID());
+  useEffect(() => {
+    const mark = { visitId, learner: currentDb() };
+    history.replaceState({ ...mark, route: home }, '');
+    const back = (e: PopStateEvent) => {
+      const next: Route = e.state?.visitId === visitId && e.state?.learner === currentDb() ? e.state.route : home;
+      stopSpeaking(); setDialog(null);
+      setRoute(next.screen === 'rescout' || next.screen === 'regrammar' ? { screen: 'adult', settingsTab: true } : next);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, [visitId]);
   const [dialog, setDialog] = useState<null | 'comfort' | 'shelf' | 'kit' | 'pictures'>(null);
   const cloud = useCloudSync();
   const [newHere, setNewHere] = useState(false);
   const [asked, setAsked] = useState<string>(); // the one "What do you think?" card for this visit
   const [visit, setVisit] = useState<string | null>(null); // LTF-36: an earlier island he is looking at
-  const [breakWhy, setBreakWhy] = useState<'break' | 'rapid'>('break'); // LTF-38
-  const [waits, setWaits] = useState<string>(); // what the module he left for the lounge keeps for him ("chapter 3")
+  const rewards = useLiveQuery(() => db.kv.where('key').startsWith('reward:').primaryKeys(), [], [] as string[]);
   const own = useAllModuleSettings(); // each module's own settings (LTF-39)
-  const [ext, setExt] = useState<string | null>(null); // the extension module on screen
   useApplySettings(settings);
   // New versions switch in only on the home screen with nothing open, even while the app is in the background (LTF-64).
   const safe = useRef(false);
@@ -88,29 +107,57 @@ export function App() {
 
   // A device with no learner yet waits for the sign-in check, so it can offer the learners saved in the cloud.
   const deciding = settings && !settings.onboarded && (!cloud.checked || cloud.link === undefined);
-  if (!settings || !events || deciding) return <div className="center" style={{ minHeight: '100vh' }}><span style={{ width: 80 }}><BrandMark /></span></div>;
-  const go = (s: Screen) => {
-    // A view transition waits for a drawn frame, so only animate when the app is in front; otherwise switch at once.
-    const calm = document.documentElement.dataset.motion !== 'full' || !('startViewTransition' in document) || !document.hasFocus();
-    if (calm) setScreen(s);
-    else (document as Document & { startViewTransition: (f: () => void) => void }).startViewTransition(() => flushSync(() => setScreen(s)));
-    window.scrollTo({ top: 0 });
+  if (!settings || !events || !own || deciding) return <div className="center" style={{ minHeight: '100vh' }}><span style={{ width: 80 }}><BrandMark /></span></div>;
+  const go = (screen: Screen, options: Omit<Route, 'screen'> = {}) => {
+    const next = { ...options, screen };
+    stopSpeaking();
+    history.pushState({ visitId, learner: currentDb(), route: next }, '');
+    setDialog(null); setRoute(next);
+    window.scrollTo(0, 0);
   };
+  const budgetUsed = !!settings.perDay && sessionsToday(events) >= settings.perDay;
+  const on = (m: (typeof MODULES)[number]) => !m.enabled || m.enabled(own[m.id] ?? {});
+  const available = MODULES.filter(on);
+  const openActivity = (id: string, strand?: Strand) => {
+    const m = available.find(m => m.id === id);
+    if (!m) return go('home');
+    if (settings.lastModule !== id) void saveSettings({ lastModule: id });
+    go(m.screen ?? 'module', { ext: id, strand });
+  };
+  const active = screen === 'session' ? 'reading' : screen === 'today' ? 'today' : screen === 'module' ? ext : undefined;
+  const nav = <nav className="activity-nav no-print" aria-label="Activities">
+    <Btn className="small" aria-label="My island" onPress={() => go('home')}><span className="wide-label">My island</span><span className="short-label">Island</span></Btn>
+    {available.map(m => <Btn key={m.id} className="small" aria-current={active === m.id ? 'page' : undefined}
+      onPress={() => { if (active !== m.id) openActivity(m.id); }}>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}</Btn>)}
+  </nav>;
+  const rest = (why: 'break' | 'rapid', waits?: string) => go('lounge', { why, waits: waits ?? (active === 'reading' ? 'reading' : 'math'), breakFrom: active });
 
   if (!settings.onboarded && screen !== 'rescout' && screen !== 'regrammar' && isFamily(cloud.me) && !cloud.link && !newHere)
     return <div className="shell"><WhoIsLearning onNew={() => setNewHere(true)} /></div>;
   if (!settings.onboarded || screen === 'rescout' || screen === 'regrammar')
-    return <div className="shell"><Onboarding settings={settings} startAt={screen === 'rescout' ? 'scout' : screen === 'regrammar' ? 'grammar' : 'hello'} onDone={() => go('home')} /></div>;
-  if (screen === 'session') return <div className="shell"><Session settings={settings} events={events} progress={progress} onExit={() => go('home')} onBreak={(why) => { setBreakWhy(why); setWaits(undefined); go('lounge'); }} /></div>;
-  if (screen === 'module') { const Screen = MODULES.find((m) => m.id === ext)?.Screen; if (Screen) return <div className="shell"><Screen settings={settings} events={events} progress={progress} onExit={() => go('home')} onBreak={(why, w) => { setBreakWhy(why); setWaits(w); go('lounge'); }} /></div>; }
-  if (screen === 'lounge') return <div className="shell"><Lounge settings={settings} events={events} why={breakWhy} waits={waits} onBack={() => go('module')} onJourney={() => go('map')} onHome={() => go('home')} /></div>;
-  if (screen === 'today') return <div className="shell"><Today settings={settings} progress={progress} events={events} onExit={() => go('home')} /></div>;
-  if (screen === 'map') return <div className="shell"><JourneyMap settings={settings} progress={progress} onExit={() => go('home')} /></div>;
-  if (screen === 'adult') return <div className="shell"><Adult settings={settings} events={events} progress={progress} onExit={() => go('home')} onRescout={() => go('rescout')} onGrammar={() => go('regrammar')} /></div>;
+    return <div className="shell"><Onboarding settings={settings} startAt={screen === 'rescout' ? 'scout' : screen === 'regrammar' ? 'grammar' : 'hello'} onDone={() => go('home')} onSettings={settings.onboarded ? () => go('adult', { settingsTab: true }) : undefined} /></div>;
+  if (active) {
+    const m = available.find(m => m.id === active);
+    const Activity = m?.Screen;
+    return <div className={active === 'reading' ? 'shell reading-shell' : 'shell'}><div className="activity-tools no-print">{nav}<SaveMenu /></div><ActivityEntry key={active} id={active} enabled={!!m} settings={settings} events={events} progress={progress} limited={budgetUsed && !!m?.sessions && !m.freeReading} onExit={() => go('home')}>
+      {active === 'reading' ? <Session settings={settings} events={events} progress={progress} strand={route.strand} onExit={() => go('home')} onBreak={rest} />
+        : active === 'today' ? <Bookmark name="today"><Today settings={settings} progress={progress} events={events} onExit={() => go('home')} /></Bookmark>
+        : Activity ? <Activity settings={settings} events={events} progress={progress} onExit={() => go('home')} onBreak={rest} limited={budgetUsed} />
+        : <main><p>This activity is turned off in Settings.</p><Btn onPress={() => go('home')}>Back to my island</Btn></main>}
+    </ActivityEntry></div>;
+  }
+  if (screen === 'lounge') return <div className="shell">{nav}<Lounge settings={settings} events={events} why={route.why ?? 'break'} waits={route.waits}
+    onBack={() => openActivity(route.breakFrom ?? 'reading')} onJourney={() => go('map', { ...route, mapFrom: 'lounge' })} onHome={() => go('home')} /></div>;
+  if (screen === 'map') return <div className="shell">{nav}<JourneyMap settings={settings} progress={progress} backLabel={route.mapFrom ? 'Back to the lounge' : undefined}
+    onExit={() => route.mapFrom ? go('lounge', { why: route.why, waits: route.waits, breakFrom: route.breakFrom }) : go('home')} /></div>;
+  if (screen === 'adult') return <div className="shell"><Adult settings={settings} events={events} progress={progress} settingsTab={route.settingsTab}
+    onExit={() => go('home')} onRescout={() => go('rescout')} onGrammar={() => go('regrammar')} /></div>;
 
   const g = gate(progress, settings.gate);
   const lit = litFrom(progress);
   const strands: Strand[] = ['functional', 'narrative', 'philosophical'];
+  const paths: Partial<Record<Strand, () => void>> = {};
+  if (!budgetUsed) for (const c of choices(progress, g, Date.now())) if (c.kind === 'strand') paths[c.strand] = () => openActivity('reading', c.strand);
   const here: Partial<Record<Strand, number>> = {};
   for (const s of strands) {
     const f = focusSkill(progress, s);
@@ -121,8 +168,6 @@ export function App() {
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const jn = journeyNow(finishedCount(progress), settings);
-  const budgetUsed = !!settings.perDay && sessionsToday(events) >= settings.perDay; // LTF-39: across every subject
-  const on = (m: (typeof MODULES)[number]) => !m.enabled || m.enabled(own?.[m.id] ?? {}); // a grown-up turned it on
   // LTF-36: the island he is on, or an earlier one he chose to look at.
   const isles = islandsReached(jn);
   const atIsle = islandOf(jn.here.id);
@@ -151,7 +196,7 @@ export function App() {
       <div className="stack">
         {isles.length > 1 && <div className="isle-switch" role="group" aria-label="Your islands">{isles.map((id) =>
           <ToggleButton key={id} className="btn small" isSelected={id === isle} onChange={() => setVisit(id === atIsle ? null : id)}>{ISLANDS[id].name}</ToggleButton>)}</div>}
-        <Island placed={placed} lit={lit} here={here} peaksOpen={g.available || g.opened} stage={jn.stop} island={view.def} state={view.state} />
+        <Island paths={paths} placed={placed} lit={lit} here={here} peaksOpen={g.available || g.opened} stage={jn.stop} island={view.def} state={view.state} />
         <p className="muted" style={{ textAlign: 'center', margin: 0 }}>
           {placed.length ? `${isle === 'home' ? 'Your island' : view.def.name} has ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} you added. The newest is the ${pieceById.get(lastPiece!.piece)?.name.toLowerCase()}.` : `Finish a session to add your first thing to ${isle === 'home' ? 'the island' : view.def.name}.`}
         </p>
@@ -164,9 +209,9 @@ export function App() {
           {/* LTF-39: one picker, always here: his last choice is marked so one tap starts it; the day has one budget. */}
           <section className="picker stack" aria-labelledby="pick-h">
             <h2 id="pick-h" className="pick-h">What would you like to do?</h2>
-            {MODULES.filter(on).map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && budgetUsed;
+            {MODULES.filter(on).map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.includes('reward:' + m.id);
               return <Btn key={m.id} className={`big ${last && !full ? 'primary' : m.id === 'today' ? 'nar' : ''}`} autoFocus={last && !full} isDisabled={full}
-                onPress={() => { if (!last) void saveSettings({ lastModule: m.id }); if (m.screen) go(m.screen); else { setExt(m.id); go('module'); } }}>
+                onPress={() => openActivity(m.id)}>
                 <span className="ico" aria-hidden>{m.icon}</span>{m.title}{last && settings.lastModule && <span className="pick-last"> · Last time</span>}</Btn>; })}
             {budgetUsed && <p className="tagline" style={{ margin: 0 }}>That's today's session done. You can tell about today, look at your journey, or rest. More tomorrow.</p>}
           </section>
@@ -190,10 +235,12 @@ export function App() {
                   {lit[s].map((on, i) => <span key={i} className={`stone ${on ? 'lit' : ''} ${here[s] === i ? 'here' : ''}`} aria-hidden>{i + 1}</span>)}
                 </div>
                 <div className="tagline">{closed ? STRAND[s].short : progress.skills[f].everMastered ? 'All steps done. Reviews keep them strong.' : `Next: ${SKILL[f].name}`}</div>
+                <Btn className="small path-go" isDisabled={!paths[s]}
+                  onPress={paths[s]}>Visit {STRAND[s].region}</Btn>
               </div>
             </div>;
           })}
-          {MODULES.filter((m) => m.HomePath && on(m)).map((m) => { const Path = m.HomePath!; return <Path key={m.id} events={events} />; })}
+          {MODULES.filter((m) => m.HomePath && on(m)).map((m) => { const Path = m.HomePath!; return <div key={m.id} className="module-path"><Path events={events} /><Btn className="small path-go" isDisabled={budgetUsed && !m.freeReading} onPress={() => openActivity(m.id)}>Visit {m.title}</Btn></div>; })}
         </section>
       </aside>
     </main>
@@ -212,4 +259,18 @@ export function App() {
       </Dialog></Modal>
     </ModalOverlay>
   </div>;
+}
+
+/** The session that uses the last slot can still show its finish and island reward. */
+function ActivityEntry({ id, enabled, limited, children, onExit, settings, events, progress }: {
+  id: string; enabled: boolean; limited: boolean; children: ReactNode; onExit: () => void;
+  settings: Settings; events: NonNullable<ReturnType<typeof useEvents>>; progress: ReturnType<typeof useProgress>;
+}) {
+  const [reward, setReward] = useState<Reward | null>();
+  useEffect(() => { let here = true; void Promise.all([db.kv.get('reward:' + id), loadBookmarks()]).then(([row]) => { if (here) setReward(row?.value as Reward ?? null); });
+    return () => { here = false; }; }, [id]);
+  const [restDay] = useState(limited);
+  if (reward === undefined) return null;
+  if (enabled && reward) return <Finish {...reward} events={events} progress={progress} settings={settings} onExit={onExit} />;
+  return restDay ? <main className="card stack"><h1>More practice tomorrow</h1><p>Your place is saved. You can tell about today or explore your island.</p><Btn onPress={onExit}>Back to my island</Btn></main> : children;
 }

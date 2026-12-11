@@ -2252,6 +2252,32 @@
         "retrieved": "2026-10-13",
         "adapted": false
       }
+    },
+    {
+      "id": "n1-p57",
+      "title": "The First Visitor",
+      "kind": "story",
+      "sentences": [
+        "Before the sun came up, Nell unlocked the sail loft.",
+        "Kit sat on the top step of the loft.",
+        "Kit had come to bring back a paper gull.",
+        "Nell held the door, and the first bit of sun lit up the wing."
+      ],
+      "picture": "🪶",
+      "topics": [
+        "ocean",
+        "friends"
+      ],
+      "level": 2,
+      "socialLoad": 0,
+      "credit": {
+        "title": "The First Visitor",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      }
     }
   ],
   "items": [
@@ -7841,6 +7867,45 @@
       "inference": 1,
       "checkup": "reef",
       "tags": ["who", "three-characters"]
+    },
+    {
+      "id": "n1-i167",
+      "skill": "N1",
+      "passage": "n1-p57",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Who brought the paper gull back?",
+      "options": [
+        "Nell",
+        "Kit",
+        "Ada"
+      ],
+      "answer": 1,
+      "evidence": [
+        1,
+        2
+      ],
+      "hint": "Find the name beside the job of bringing back the gull.",
+      "explain": "Kit sat on the step. Kit had brought the gull."
+    },
+    {
+      "id": "n1-i168",
+      "skill": "N1",
+      "passage": "n1-p57",
+      "level": 2,
+      "format": "tap",
+      "prompt": "Where was Kit waiting?",
+      "options": [
+        "On the ferry deck",
+        "In the ticket hall",
+        "On the top step"
+      ],
+      "answer": 2,
+      "evidence": [
+        1
+      ],
+      "hint": "Look for the place where Kit sat.",
+      "explain": "Kit sat on the top step of the sail loft."
     }
   ],
   "model": {

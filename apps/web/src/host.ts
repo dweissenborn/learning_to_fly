@@ -8,14 +8,15 @@ import type { Settings } from './db';
 export { Btn, SpeakBtn, Toggle } from './ui';
 export { Guide, GUIDES, Koala } from './art';
 export { log, saveModuleSettings, useModuleSettings, type Settings } from './db';
+export { Bookmark, useBookmarkState, useBookmarkRef, useTimeOnQuestion, useForgetBookmark } from './Bookmark';
 export { Finish } from './Session';
-export { finishedCount } from './journey';
+export { finishedCount, StopArt } from './journey';
 export { SaveMenu } from './CloudScreens';
 export { sfx, stopSpeaking, useReading } from './media';
 
 /** What a module's own screen gets from the core. `onBreak` goes to the lounge; `waits` names what he can carry on where he
  * stopped ("chapter 3"), and the lounge then says so and offers the way back to the module. */
-export interface ScreenProps { settings: Settings; events: LogEvent[]; progress: Progress; onExit: () => void; onBreak: (why: 'break' | 'rapid', waits?: string) => void }
+export interface ScreenProps { limited?: boolean; settings: Settings; events: LogEvent[]; progress: Progress; onExit: () => void; onBreak: (why: 'break' | 'rapid', waits?: string) => void }
 
 export interface ModuleManifest {
   id: string;
@@ -28,6 +29,8 @@ export interface ModuleManifest {
   memory: 'none' | 'device' | 'cloud';
   /** It runs sessions: they count toward the day's budget and move the journey. */
   sessions?: boolean;
+  /** Offers unscored reading even after the daily session limit. */
+  freeReading?: boolean;
   /** Whether it shows, from its own settings document (for example, a grown-up turned it on). Missing: always. */
   enabled?: (own: Record<string, unknown>) => boolean;
   /** Its own screen, opened from the picker. */

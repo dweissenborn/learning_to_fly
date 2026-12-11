@@ -1,8 +1,8 @@
 // One session: the same seven steps in the same order, stoppable at any point without penalty.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import type { Item, LogEvent, SkillId } from '@wayfinder/schema';
-import { pointsFor, minReadMs, flightPeak, ALL_SKILLS, checkupDue, dayKey, openSession, choices, flightPoints, gate, isInterest, levelFor, levelPeak, mulberry32, planCheckup, planGateCheck, planSession, RULES, strandOf, testFlight, type Choice, type Progress, type SessionPlan, type StepName, type WordCard as WordCardT } from '@wayfinder/engine';
+import type { Item, LogEvent, SkillId, Strand } from '@wayfinder/schema';
+import { pointsFor, minReadMs, flightPeak, ALL_SKILLS, checkupDue, choices, flightPoints, gate, isInterest, levelFor, levelPeak, mulberry32, planCheckup, planGateCheck, planSession, RULES, strandOf, testFlight, type Choice, type Progress, type SessionPlan, type StepName, type WordCard as WordCardT } from '@wayfinder/engine';
 import { addNote, db, log, saveSettings, type GuideId, type Settings } from './db';
 import { pool, passageText, SKILL, STRAND } from './content';
 import { ItemView, NextSlot, type HintMode, type Result } from './ItemView';
@@ -12,7 +12,7 @@ import { BeatCard, cap, finishedCount, journeyNow, KoalaCard, PostcardCard, reac
 import { sfx, speak, stopSpeaking } from './media';
 import { useActivity } from './activity';
 import { GearCelebration, KitMeter } from './gear';
-import { SaveMenu } from './CloudScreens';
+import { Bookmark, useBookmarkState } from './Bookmark';
 
 type Step = 'plan' | 'choose' | 'warmup' | 'watch' | 'together' | 'yourturn' | 'gatecheck' | 'checkup' | 'finish';
 const STEP_META: Record<Step, { label: string; icon: string; say: string }> = {
@@ -43,17 +43,18 @@ export interface Flight {
 }
 const flightItems = (f: Flight): Partial<Record<Step, Item[]>> =>
   f.plan ? { warmup: f.plan.warmup, together: f.plan.together, yourturn: [...f.plan.yourturn, ...f.plan.express] } : { [f.step]: f.checkItems };
-/** A flight he can carry on: from today, still the open session in the log, and every text it needs is still in the app (a new version may have changed them). */
-export function waiting(f: Flight | undefined, events: readonly LogEvent[], now = Date.now()) {
-  if (!f || dayKey(f.ts) !== dayKey(now) || openSession(events) !== f.sid) return undefined;
+/** A flight he can carry on: still unfinished in its own log, and every text it needs is still in the app (a new version may have changed them). */
+export function waiting(f: Flight | undefined, events: readonly LogEvent[]) {
+  if (!f || events.some(e => e.type === 'session' && e.session === f.sid && e.action === 'finish')) return undefined;
   return [...Object.values(flightItems(f)).flat(), ...(f.plan?.model ? [f.plan.model.item] : [])].every((i) => pool.passages.has(i.passage)) ? f : undefined;
 }
 
-type SessionProps = { settings: Settings; events: LogEvent[]; progress: Progress; onExit: () => void; onBreak: (why: 'break' | 'rapid') => void };
+type SessionProps = { strand?: Strand; settings: Settings; events: LogEvent[]; progress: Progress; onExit: () => void; onBreak: (why: 'break' | 'rapid') => void };
 
 /** A flight cut short by a reload or a closed browser waits for him. He chooses: carry on where he was, or start a new one. */
 export function Session(props: SessionProps) {
   const { settings, events } = props;
+  const resuming = useRef(false);
   const [flight, setFlight] = useState<Flight | null>(); // undefined: still looking
   const [carry, setCarry] = useState(false);
   useEffect(() => { db.kv.get('flight').then((r) => setFlight(waiting(r?.value as Flight | undefined, events) ?? null), () => setFlight(null)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -61,13 +62,20 @@ export function Session(props: SessionProps) {
   if (!flight || carry) return <Flying {...props} resume={flight ?? undefined} />;
   const of = flightItems(flight)[flight.step]?.length;
   const say = `Your flight waited for you. You were on ${STEP_META[flight.step].label}${of ? `, question ${flight.idx + 1} of ${of}` : ''}. Everything you did is saved.`;
-  const carryOn = () => {
-    // The gap is time away, said plainly in the grown-ups' log. Closing the app has usually logged "away" already;
-    // one from before the last checkpoint is an earlier gap, already closed (its "back" can carry the same ts).
-    const last = events.findLast((e) => e.type === 'activity' && e.session === flight.sid && (e.kind === 'away' || e.kind === 'back'));
-    const left = last?.type === 'activity' && last.kind === 'away' && last.ts > flight.ts ? last.ts : 0;
-    if (!left) void log({ type: 'activity', session: flight.sid, kind: 'away', step: flight.step as StepName });
-    void log({ type: 'activity', session: flight.sid, kind: 'back', from: 'away', ms: Date.now() - (left || flight.ts) });
+  const carryOn = async () => {
+    if (resuming.current) return;
+    resuming.current = true;
+    if (flight.step !== 'choose') await db.transaction('rw', db.events, db.outbox, async () => {
+      const activity = await db.events.filter(e => e.type === 'activity' && e.session === flight.sid && (e.kind === 'away' || e.kind === 'back')).toArray();
+      let away = 0, back = 0;
+      for (const e of activity) if (e.type === 'activity') {
+        if (e.kind === 'away') away = Math.max(away, e.ts);
+        if (e.kind === 'back' && e.from === 'away') back = Math.max(back, e.ts);
+      }
+      const left = away > back && away >= flight.ts ? away : 0;
+      if (!left) await log({ type: 'activity', session: flight.sid, kind: 'away', step: flight.step as StepName });
+      await log({ type: 'activity', session: flight.sid, kind: 'back', from: 'away', ms: Date.now() - (left || flight.ts) });
+    });
     setCarry(true);
   };
   return <>
@@ -75,12 +83,12 @@ export function Session(props: SessionProps) {
     <main id="main" className="stack">
       <div className="guide-row"><Guide id={settings.guide} size={72} mood="happy" /><div className="bubble">{say} <SpeakBtn lines={[say]} k="waiting" label="" className="small iconbtn" /></div></div>
       <Btn className="primary big" autoFocus onPress={carryOn}>Carry on where I was →</Btn>
-      <div className="row"><Btn onPress={() => setFlight(null)}>Start a new flight</Btn></div>
+      <div className="row"><Btn onPress={() => { void db.kv.delete('flight'); setFlight(null); }}>Start a new flight</Btn></div>
     </main>
   </>;
 }
 
-function Flying({ settings, events, progress, onExit, onBreak, resume }: SessionProps & { resume?: Flight }) {
+function Flying({ settings, events, progress, onExit, onBreak, resume, strand }: SessionProps & { resume?: Flight }) {
   const [step, setStep] = useState<Step>(resume?.step ?? 'plan');
   const [mode, setMode] = useState<'lesson' | 'check' | 'checkup'>(resume?.mode ?? 'lesson');
   const [plan, setPlan] = useState<SessionPlan | null>(resume?.plan ?? null);
@@ -91,7 +99,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
   const [wordDone, setWordDone] = useState(resume?.wordDone ?? false);
   const [done, setDone] = useState<{ item: Item; phase: Step; r: Result }[]>(resume?.done ?? []);
   const sid = useMemo(() => resume?.sid ?? crypto.randomUUID(), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const started = useRef(!!resume);
+  const started = useRef(!!resume && !['plan', 'choose'].includes(resume.step));
   const before = useMemo(() => resume?.before ?? ({ mastered: new Set(ALL_SKILLS.filter((s) => progress.skills[s].everMastered)), opened: progress.gateOpened, finished: finishedCount(progress) }), []); // eslint-disable-line react-hooks/exhaustive-deps
   // LTF-56 trial: now and then a block of sessions runs with one support fewer. The plan says so first, and he can keep it.
   const test = useMemo(() => testFlight(before.finished, settings.legLength, settings), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,7 +120,9 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
   const steps = mode === 'lesson' ? LESSON : mode === 'check' ? CHECK : CHECKUP;
   const points = flightPoints(events), peak = flightPeak(events);
   // LTF-38: fast wrong answers in a row, and when the session began (for ending on a success at a set time).
+  const readingPage = useRef<HTMLElement>(null);
   const rapidRun = useRef(0);
+  const [pauseAfterAnswer, setPauseAfterAnswer] = useState(false);
   const begun = useRef(resume ? Date.now() - resume.elapsed : 0); // time away does not count toward the set length
 
   const lists: Partial<Record<Step, Item[]>> = plan ? { warmup: plan.warmup, together: plan.together, yourturn: [...plan.yourturn, ...plan.express] } : mode === 'checkup' ? { checkup: checkItems } : { gatecheck: checkItems };
@@ -150,6 +160,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
     if (s === 'yourturn' && p && !p.yourturn.length && !p.express.length) s = 'finish';
     if (settings.rewardPace === 'step' && !['plan', 'choose', 'warmup'].includes(s)) sfx.lantern();
     setStep(s);
+    readingPage.current?.scrollTo(0, 0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const nextPhase = (s: Step) => go(({ warmup: 'watch', watch: 'together', together: 'yourturn', yourturn: 'finish', gatecheck: 'finish', checkup: 'finish' } as Record<string, Step>)[s] ?? 'finish');
@@ -174,10 +185,10 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
     if (settings.rewardPace === 'item') sfx.lantern();
     // LTF-38: two fast wrong answers in a row end the session kindly. Never a "slow down".
     rapidRun.current = rapid && !r.firstRight ? rapidRun.current + 1 : 0;
-    if (rapidRun.current >= 2) return takeBreak('rapid');
+    if (rapidRun.current >= 2) setPauseAfterAnswer(true);
     // LTF-38: a grown-up can end sessions on a success after a set time, before guessing tends to start.
     if (mode === 'lesson' && settings.endAt && r.firstRight && Date.now() - begun.current >= settings.endAt * 60_000) return go('finish');
-    if (idx + 1 < (lists[step]?.length ?? 0)) { setIdx(idx + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (idx + 1 < (lists[step]?.length ?? 0)) { setIdx(idx + 1); readingPage.current?.scrollTo(0, 0); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else nextPhase(step);
   };
 
@@ -194,14 +205,15 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
   const askedOn = useRef(new Set<string>(resume?.asked));
   const [asking, setAsking] = useState<string | null>(null);
   // LTF-64: where he is, kept on this device after every move, so a reload or a closed browser does not lose the flight.
-  // Nothing clears it: waiting() stops offering it once the log shows the session closed, and the next flight writes over it.
+  // A finish closes this bookmark. Starting a different flight replaces it.
   // ponytail: a reload in the instant between an answer and this write asks that question once more; write inside onDone if it ever shows.
   useEffect(() => {
-    if (!started.current || step === 'finish') return;
+    if (step === 'plan' || step === 'finish') return;
     const f: Flight = { sid, ts: Date.now(), elapsed: Date.now() - begun.current, mode, step, idx, watchStep, wordDone, plan, checkItems, before, asked: [...askedOn.current],
       done: done.map((d) => ({ ...d, r: { ...d.r, note: undefined } })) }; // his own words stay in the notes, with their own time limit
     db.kv.put({ key: 'flight', value: f }).catch(() => {});
   }, [step, idx, watchStep, wordDone, done, asking]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pauseAfterAnswer && step !== 'finish') takeBreak('rapid'); }, [pauseAfterAnswer, step]); // the next question is now bookmarked
   const notSure = () => {
     if (!current) return;
     askedOn.current.add(current.id);
@@ -231,14 +243,14 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
             </li>;
           })}
         </ol>
+        <span className="short-label schedule-current">{STEP_META[step].label} · Step {steps.indexOf(step) + 1} of {steps.length}</span>
         {settings.rewardPace === 'item' && phaseItems > 0 && <Lanterns total={phaseItems} lit={idx} />}
         {settings.rewardPace === 'step' && <Lanterns total={steps.length - 2} lit={Math.max(0, steps.indexOf(step) - 2)} />}
       </nav>
       <KitMeter points={points} peak={peak} />
-      <SaveMenu />
     </header>
 
-    <main id="main">
+    <main id="main" ref={readingPage}>
       {idle && (current || step === 'watch') && <div className="guide-row nudge appear toast" role="status">
         <Guide id={guide} mood="think" size={48} />
         <div className="bubble">{step === 'watch'
@@ -256,7 +268,10 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
           <span className="row" style={{ marginTop: '0.4rem' }}><Btn className="small" autoFocus onPress={() => setAsking(null)}>OK</Btn></span>
         </div>
       </div>}
-      {step === 'plan' && <PlanStep guide={guide} steps={steps} off={off} onKeep={() => void saveSettings({ testKept: test!.block })} onGo={() => go('choose')} />}
+      {step === 'plan' && <PlanStep guide={guide} steps={steps} off={off} onKeep={() => void saveSettings({ testKept: test!.block })} onGo={() => {
+        const path = strand && options.find(c => c.kind === 'strand' && c.strand === strand);
+        if (path) choose(path); else go('choose');
+      }} />}
       {step === 'choose' && <ChooseStep options={options} onChoose={choose} guide={guide} />}
       {step === 'watch' && plan?.model && <div className="stack">
         <div className="guide-row"><Guide id={guide} mood={plan.model.steps[watchStep].reveal ? 'happy' : 'think'} size={72} />
@@ -276,7 +291,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
             : <Btn className="primary big" autoFocus onPress={() => nextPhase('watch')}>Now we do it together →</Btn>}
         </NextSlot>
       </div>}
-      {step === 'warmup' && idx === 0 && plan?.word && !wordDone && <WordCard sid={sid} card={plan.word} guide={guide} onDone={() => setWordDone(true)} />}
+      {step === 'warmup' && idx === 0 && plan?.word && !wordDone && <Bookmark name="reading-word" page={sid}><WordCard sid={sid} card={plan.word} guide={guide} onDone={() => setWordDone(true)} /></Bookmark>}
       {current && !(step === 'warmup' && idx === 0 && plan?.word && !wordDone) && <div className="stack">
         {idx === 0 && plan && (step === 'together' || step === 'yourturn') && (plan.skipWatch || plan.skipTogether) && (step === 'yourturn' || !plan.skipTogether) &&
           <div className="feedback good appear"><Guide id={guide} mood="happy" size={44} /><span>{
@@ -287,18 +302,18 @@ function Flying({ settings, events, progress, onExit, onBreak, resume }: Session
           <span>{STEP_META[step].label} · {idx + 1} of {phaseItems}</span>
           {(step === 'gatecheck' || step === 'checkup') && <span>· no hints this time</span>}
         </div>
-        <ItemView key={current.id} item={current} mode={hintMode} guide={guide} hintDelay={settings.hintDelay} clueAtOnce={clueAtOnce} pictures={sup.pictures} helpTick={helpTick}
+        <Bookmark name="reading-answer" page={sid + step + idx + current.id}><ItemView key={current.id} item={current} mode={hintMode} guide={guide} hintDelay={settings.hintDelay} clueAtOnce={clueAtOnce} pictures={sup.pictures} helpTick={helpTick}
           whosWho={{ setting: settings.whosWho ?? 'auto', n4Mastered: progress.skills.N4.everMastered, names: !!settings.namesLevel1 }}
-          autoRead={sup.readAloud} praiseIndex={done.length} onDone={(r) => onDone(current, r)} />
+          autoRead={sup.readAloud} praiseIndex={done.length} onDone={(r) => onDone(current, r)} /></Bookmark>
       </div>}
       {step === 'finish' && <Finish sid={sid} plan={plan} done={done} settings={settings} events={events} progress={progress} before={before} onExit={onExit} />}
     </main>
 
     {step !== 'finish' && <footer className="bottombar no-print">
-      <Btn className="quiet" onPress={() => takeBreak('break')}><span className="ico" aria-hidden>⏸️</span><span className="lbl">I need a break</span></Btn>
-      <SpeakBtn lines={readLines} k="bar" />
+      <Btn className="quiet" aria-label="I need a break" onPress={() => takeBreak('break')}><span className="ico" aria-hidden>⏸️</span><span className="lbl wide-label">I need a break</span><span className="short-label">Break</span></Btn>
+      <SpeakBtn lines={readLines} k="bar" shortLabel="Listen" />
       <Btn isDisabled={!helpOn} onPress={() => setHelpTick((t) => t + 1)}><span className="ico" aria-hidden>💡</span><span className="lbl">Help</span></Btn>
-      <Btn isDisabled={!helpOn} onPress={notSure}><span className="ico" aria-hidden>🙋</span><span className="lbl">I'm not sure</span></Btn>
+      <Btn isDisabled={!helpOn} aria-label="I'm not sure" onPress={notSure}><span className="ico" aria-hidden>🙋</span><span className="lbl wide-label">I'm not sure</span><span className="short-label">Ask</span></Btn>
       <span className="spacer" />
       <span id="bar-next" className="row" style={{ gap: '0.6rem' }} />
     </footer>}
@@ -377,20 +392,37 @@ function AgainTomorrow({ sid, guide }: { sid: string; guide: GuideId }) {
   </section>;
 }
 
-export function Finish({ sid, plan, done, settings, events, progress, before, onExit, module, talk: talkFor }: {
+type FinishProps = {
   sid: string; plan: SessionPlan | null; done: { item: Item; phase: Step; r: Result }[]; settings: Settings; events: LogEvent[]; progress: Progress;
   before: { mastered: Set<SkillId>; opened: boolean; finished: number }; onExit: () => void;
   /** LTF-41: another module's session (math) finishes here too, with its own note for the grown-up. */
   module?: string; talk?: string;
-}) {
+};
+export type Reward = Pick<FinishProps, 'sid' | 'plan' | 'done' | 'before' | 'module' | 'talk'>;
+export function Finish(props: FinishProps) {
+  const name = props.module ?? 'reading';
+  const key = 'reward:' + name;
+  const [reward] = useState<Reward>(() => ({
+    sid: props.sid, plan: props.plan, module: props.module, talk: props.talk,
+    done: props.done.map(d => ({ ...d, r: { ...d.r, note: undefined } })),
+    before: { ...props.before, finished: props.progress.sessions.filter(s => s.id !== props.sid && s.finished).length },
+  }));
+  useEffect(() => { void db.kv.put({ key, value: reward }); }, [key, reward]);
+  const leave = () => {
+    void db.kv.bulkDelete([key, 'bookmark:reward-' + name]);
+    props.onExit();
+  };
+  return <Bookmark name={'reward-' + name} page={props.sid}><RewardScreen {...props} before={reward.before} onExit={leave} /></Bookmark>;
+}
+function RewardScreen({ sid, plan, done, settings, events, progress, before, onExit, module, talk: talkFor }: FinishProps) {
   const logged = useRef(false);
   useEffect(() => {
-    if (logged.current) return;
+    if (logged.current || events.some(e => e.type === 'session' && e.session === sid && e.action === 'finish')) return;
     logged.current = true;
     log({ type: 'session', session: sid, action: 'finish', ...(module ? { module } : {}) });
     sfx.finish();
   }, [sid]);
-  const [stage, setStage] = useState<'pick' | 'place' | 'done'>('pick');
+  const [stage, setStage] = useBookmarkState<'pick' | 'place' | 'done'>('stage', 'pick');
   // LTF-61 pilot: "Tell it back" after a story session, from memory (no text), with the story's scene every other session.
   const [retell] = useState(() => {
     if (!settings.retell || !plan || strandOf(plan.skill) !== 'narrative') return undefined;
@@ -401,8 +433,8 @@ export function Finish({ sid, plan, done, settings, events, progress, before, on
     }
     return undefined;
   });
-  const [retold, setRetold] = useState(!retell);
-  const [piece, setPiece] = useState<string | null>(null);
+  const [retold, setRetold] = useBookmarkState('retold', !retell);
+  const [piece, setPiece] = useBookmarkState<string | null>('piece', null);
   const [fresh, setFresh] = useState<string>();
   const placed = placedFrom(events);
   // The log updates a moment after the last answer, so a passed peak check is also read from this session's own answers.
@@ -433,7 +465,7 @@ export function Finish({ sid, plan, done, settings, events, progress, before, on
   const keepsake = before0.def.keepsake && !questDone(before0.state) ? before0.def.keepsake : undefined;
   const stepLine = (s: (typeof opensNow)[number]) => <div key={s.text} className="ican-new appear">🗝️ {s.text} {s.place ? `${s.place.name} is open on ${before0.def.name} now.` : 'Done.'}</div>;
   const koalaMet = prev.arrived && now.koala ? now.koala : null;
-  const offers = useMemo(() => {
+  const [offers] = useBookmarkState('offers', () => {
     const rng = mulberry32([...sid].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7));
     const owned = new Set(onIsle.map((p) => p.piece));
     const reached = new Set([...reachedStops(now.stop, settings, now.arc?.stop), ...(now.trip?.places ?? [])]);
@@ -450,7 +482,7 @@ export function Finish({ sid, plan, done, settings, events, progress, before, on
     add(avail.filter((p) => p.topic && settings.interests.includes(p.topic as never)));
     while (out.length < 3) add(avail);
     return out;
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   const newly = ALL_SKILLS.filter((s) => progress.skills[s].everMastered && !before.mastered.has(s));
   const levelNow = plan ? levelFor(progress.skills[plan.skill], pool) : 0;
@@ -493,6 +525,7 @@ export function Finish({ sid, plan, done, settings, events, progress, before, on
 
   if (stage === 'place') return <div className="stack">
     <div className="guide-row"><Guide id={settings.guide} size={64} /><div className="bubble">Tap a dotted spot to put your {pieceById.get(piece!)?.name.toLowerCase()} there. Or I can choose a spot.</div></div>
+    <Btn className="quiet small" onPress={onExit}>Finish without adding a piece</Btn>
     <Island placed={onIsle} lit={lit} here={{}} peaksOpen={peaksOpen} placing={{ piece: piece!, onPlace: place }} stage={now.stop} island={view.def} state={view.state} />
     <div className="row"><Btn onPress={() => setStage('pick')}>← Pick a different one</Btn><span className="spacer" /><Btn className="primary big" onPress={autoPlace}>Choose a spot for me</Btn></div>
   </div>;
@@ -535,6 +568,7 @@ export function Finish({ sid, plan, done, settings, events, progress, before, on
     {arrivedStop && <PostcardCard stop={arrivedStop} arrived />}
     {koalaMet && <KoalaCard koala={koalaMet} />}
     <h2>Pick one new thing for your island</h2>
+    <Btn className="quiet small" onPress={onExit}>Finish without adding a piece</Btn>
     <div className="pieces">
       {offers.map((id) => <Button key={id} className={`piece ${piece === id ? 'on' : ''}`} onPress={() => { setPiece(id); setStage(freeTiles(onIsle, peaksOpen, pieceById.get(id)?.beach, view.def, view.state).length ? 'place' : 'done'); }}>
         <PiecePreview id={id} />{pieceById.get(id)?.name}
@@ -553,8 +587,8 @@ export function tappedWords(events: readonly LogEvent[]) {
 
 /** LTF-04: a word for today, before the warm-up questions. A wrong pick only fades; nothing is scored. */
 function WordCard({ sid, card, guide, onDone }: { sid: string; card: WordCardT; guide: GuideId; onDone: () => void }) {
-  const [tried, setTried] = useState<number[]>([]);
-  const [right, setRight] = useState(false);
+  const [tried, setTried] = useBookmarkState<number[]>('tried', []);
+  const [right, setRight] = useBookmarkState('right', false);
   const pick = (k: number) => {
     if (right || tried.includes(k)) return;
     if (k === card.answer) {

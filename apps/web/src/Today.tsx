@@ -1,18 +1,18 @@
+import { useBookmarkState, useForgetBookmark } from './Bookmark';
 // "Today": telling about his own day, or about a show or video he watched (R16, and his school's routine
 // for key details and the main idea). Built from templates, so nothing leaves the app.
 // It sits outside the lesson and never changes a mastery score.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Button } from 'react-aria-components';
 import type { LogEvent } from '@wayfinder/schema';
 import { ideasUse, todayLanterns, type Progress } from '@wayfinder/engine';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { addNote, db, log, type Settings } from './db';
+import { db, saveRecount, type Settings } from './db';
 import { today, type Lesson } from './content';
 import { Guide } from './art';
 import { Btn, Lanterns, MoreGuide, SpeakBtn } from './ui';
 import { sfx, useReading } from './media';
 import { askable, buildAsks, buildDaySentences, buildStrip, feelingWordCount, nextKey, ORDER, ownAnswer, skippedKeys, starter, type Part, type QKey } from './recount';
-import { SaveMenu } from './CloudScreens';
 interface Show { kind?: string; name: string; about?: string; problem?: string; events: string[]; ending?: string }
 
 /**
@@ -29,31 +29,35 @@ export function todayStage(settings: Settings, events: readonly LogEvent[]): 1 |
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 export function Today({ settings, progress, events, onExit }: { settings: Settings; progress: Progress; events: readonly LogEvent[]; onExit: () => void }) {
-  const stage = todayStage(settings, events);
-  const day = new Date().getDay();
+  const forget = useForgetBookmark();
+  const [draftId] = useBookmarkState('draftId', () => crypto.randomUUID());
+  const [stage] = useBookmarkState('stage', () => todayStage(settings, events));
+  const [began] = useBookmarkState('began', Date.now);
+  const day = new Date(began).getDay();
   const weekend = day === 0 || day === 6;
   const ids = weekend ? today.weekend.map((l) => l.id) : settings.timetable[String(day)]?.length ? settings.timetable[String(day)] : today.defaultTimetable;
-  const cards = ids.map((id) => [...today.lessons, ...today.weekend].find((l) => l.id === id)).filter((l): l is Lesson => !!l);
+  const [cardIds] = useBookmarkState('cardIds', ids);
+  const cards = cardIds.map((id) => [...today.lessons, ...today.weekend].find((l) => l.id === id)).filter((l): l is Lesson => !!l);
   const n = progress.skills;
   // A narrative step counts once he is practising it, so the recount practises the same step (R16).
   const stepReached = (k: number) => n[`N${k}` as 'N1'].everMastered || n[`N${k}` as 'N1'].answers.length > 0;
   const maxParts = stage >= 4 ? cards.length : stage === 3 ? 3 : 1;
 
-  const [topic, setTopic] = useState<'day' | 'show' | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [parts, setParts] = useState<Part[]>([]);
-  const [at, setAt] = useState<{ part: number; key: QKey } | null>(null);
-  const [edit, setEdit] = useState<QKey[] | null>(null); // the questions of a strip panel he tapped to change (LTF-06)
-  const [changed, setChanged] = useState(0);
-  const [own, setOwn] = useState(''); // from stage 3: his own words after the sentence starter (LTF-07)
-  const [ideasOpen, setIdeasOpen] = useState(false);
-  const [ideas, setIdeas] = useState<Record<string, boolean>>({}); // `${part}:${question}` -> he opened the ideas
-  const [order, setOrder] = useState<string[]>([]);
-  const [main, setMain] = useState<string>();
-  const [typed, setTyped] = useState('');
-  const [show, setShow] = useState<Show>({ name: '', events: [] });
-  const [showStep, setShowStep] = useState<'kind' | 'about' | 'problem' | 'events' | 'ending'>('kind');
-  const [phase, setPhase] = useState<'pick' | 'ask' | 'order' | 'main' | 'built' | 'card'>('pick');
+  const [topic, setTopic] = useBookmarkState<'day' | 'show' | null>('topic', null);
+  const [picked, setPicked] = useBookmarkState<string[]>('picked', []);
+  const [parts, setParts] = useBookmarkState<Part[]>('parts', []);
+  const [at, setAt] = useBookmarkState<{ part: number; key: QKey } | null>('at', null);
+  const [edit, setEdit] = useBookmarkState<QKey[] | null>('edit', null); // the questions of a strip panel he tapped to change (LTF-06)
+  const [changed, setChanged] = useBookmarkState('changed', 0);
+  const [own, setOwn] = useBookmarkState('own', ''); // from stage 3: his own words after the sentence starter (LTF-07)
+  const [ideasOpen, setIdeasOpen] = useBookmarkState('ideasOpen', false);
+  const [ideas, setIdeas] = useBookmarkState<Record<string, boolean>>('ideas', {}); // `${part}:${question}` -> he opened the ideas
+  const [order, setOrder] = useBookmarkState<string[]>('order', []);
+  const [main, setMain] = useBookmarkState<string>('main');
+  const [typed, setTyped] = useBookmarkState('typed', '');
+  const [show, setShow] = useBookmarkState<Show>('show', { name: '', events: [] });
+  const [showStep, setShowStep] = useBookmarkState<'kind' | 'about' | 'problem' | 'events' | 'ending'>('showStep', 'kind');
+  const [phase, setPhase] = useBookmarkState<'pick' | 'ask' | 'order' | 'main' | 'built' | 'card'>('phase', 'pick');
 
   // Who and what first. "Was anything hard?" is always asked: noticing when plans change is a school goal.
   // "What happened after that?" follows what he did and anything hard, and "How did you feel?" is always asked (LTF-05, LTF-58).
@@ -61,15 +65,15 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
   const questions: Record<QKey, { ask: (p: Part) => string; tiles: (p: Part) => { text: string; emoji?: string }[] }> = {
     who: { ask: (p) => `In ${p.lesson.name}, who were you with?`, tiles: () => [...today.who, ...settings.people].map((t) => ({ text: t })) },
     what: { ask: (p) => `What did you do in ${p.lesson.name}?`, tiles: (p) => p.lesson.what.map((t) => ({ text: t })) },
-    afterDone: { ask: () => 'What happened after that?', tiles: () => today.after.done.map((t) => ({ text: t })) },
+    afterDone: { ask: () => 'What happened after that?', tiles: (p) => (p.lesson.id === today.game.id ? today.game.after : today.after.done).map((t) => ({ text: t })) },
     feeling: { ask: () => 'How did you feel?', tiles: () => today.feelings.map((f) => ({ text: f.word, emoji: f.emoji })) },
     why: { ask: (p) => `Why did you feel ${p.feeling ?? 'that way'}?`, tiles: () => today.why.map((t) => ({ text: t })) },
     hard: { ask: () => 'Was anything hard, or did something go wrong?', tiles: () => today.hard.map((t) => ({ text: t })) },
     afterHard: { ask: () => 'What happened after that?', tiles: () => today.after.hard.map((t) => ({ text: t })) },
   };
 
-  const startAsking = () => {
-    const ps = picked.map((id) => ({ lesson: cards.find((c) => c.id === id)! }));
+  const startAsking = (lessons: Lesson[]) => {
+    const ps = lessons.map(lesson => ({ lesson }));
     setParts(ps);
     setAt({ part: 0, key: nextKey(ps[0], null, asked)! });
     setPhase('ask');
@@ -138,13 +142,13 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
   const photoImg = photoUrl && <img src={photoUrl} alt="Your photo from today" className="photo-cue-img" />;
   const save = async () => {
-    const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-    await addNote({ kind: 'recount', personal: true, title: topic === 'show' ? `${date}: ${show.name.trim() || show.kind || 'a show'}` : date, text: sentences.join(' '), ask: asks });
-    await log({
+    const date = new Date(began).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    await saveRecount(draftId, { kind: 'recount', personal: true, title: topic === 'show' ? `${date}: ${show.name.trim() || show.kind || 'a show'}` : date, text: sentences.join(' '), ask: asks }, {
       type: 'recount', stage, parts: topic === 'show' ? 1 : parts.length, typed: !!typed.trim(), topic: topic ?? 'day',
       sentences: sentences.length, skipped: topic === 'show' ? [] : skippedKeys(parts, asked), ...(topic === 'show' ? {} : { changed, feeling: parts.some((p) => !!p.feeling), feelingWords: feelingWordCount(sentences, today.feelings.map((f) => f.word)), ...(settings.photoCue ? { photo: !!photo } : {}) }),
       ...(hideTiles ? { ideas: parts.flatMap((p, i) => ORDER.filter((k) => askable(k, p, asked) && p[k]).map((k) => !!ideas[`${i}:${k}`])) } : {}), after: parts.some((p) => !!(p.afterHard || p.afterDone)),
     });
+    forget?.();
     sfx.finish();
     setPhase('card');
   };
@@ -168,8 +172,10 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
   const stripLines = [...strips.flatMap((s) => s.panels.flatMap((x) => (x.text ? [x.text] : []))), ...(mainLine ? [mainLine] : [])];
 
   return <>
-    <header className="topbar"><h1 style={{ margin: 0 }}>📅 Today</h1><span className="spacer" /><SaveMenu /><Btn className="quiet small" onPress={onExit}>← Back to island</Btn></header>
+    <header className="topbar"><h1 style={{ margin: 0 }}>📅 Today</h1><span className="spacer" /><Btn className="quiet small" onPress={onExit}>← Back to island</Btn></header>
     <main className="stack">
+      {topic && phase !== 'card' && <details className="draft-options"><summary>My draft</summary><p>Started {new Date(began).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}. Your words are saved on this device.</p>
+        <Btn className="small" onPress={() => { forget?.(); onExit(); }}>Discard draft and return to island</Btn></details>}
       {phase === 'pick' && !topic && <>
         {guideSay('What do you want to tell about?')}
         {/* LTF-54: one lantern for every Today he saves, seven to a set. */}
@@ -178,6 +184,7 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
         <div className="today-cards" role="group" aria-label="What to tell about">
           <Button className="tcard" onPress={() => setTopic('day')}><span className="temoji" aria-hidden>📅</span>My day</Button>
           <Button className="tcard" onPress={() => { setTopic('show'); setPhase('ask'); }}><span className="temoji" aria-hidden>📺</span>A show or video</Button>
+          <Button className="tcard" onPress={() => { setTopic('day'); startAsking([today.game]); }}><span className="temoji" aria-hidden>{today.game.emoji}</span>A game I played</Button>
         </div>
       </>}
 
@@ -200,10 +207,14 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
           {photo && <div className="row"><Btn className="quiet small" onPress={() => db.photos.delete(photo.id)}>Delete the photo</Btn></div>}
           <p className="tagline" style={{ margin: 0 }}>A thing or a place from today, not people. It stays on this device and is deleted after 7 days.</p>
         </section>}
-        <Btn className="primary big" isDisabled={!picked.length} onPress={startAsking}>Next →</Btn>
+        <Btn className="primary big" isDisabled={!picked.length} onPress={() => startAsking(picked.map(id => cards.find(c => c.id === id)!))}>Next →</Btn>
       </>}
 
       {phase === 'ask' && topic === 'show' && <>
+        <div><Btn className="small" onPress={() => {
+          const steps = ['kind', 'about', 'problem', 'events', 'ending'] as const, index = steps.indexOf(showStep);
+          if (index) setShowStep(steps[index - 1]); else { setTopic(null); setPhase('pick'); }
+        }}>← Back one step</Btn></div>
         {showStep === 'kind' && <>
           {guideSay('What did you watch?')}
           <div className="field"><label htmlFor="show-name">Its name, if you want to type it</label>
@@ -231,6 +242,7 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
 
       {phase === 'ask' && topic === 'day' && at && <>
         {photoImg}
+        {at.key === 'who' && parts[at.part].lesson.id === today.game.id && !edit && <div><Btn className="small" onPress={() => { setTopic(null); setAt(null); setParts([]); setOwn(''); setIdeasOpen(false); setPhase('pick'); }}>Back to topics</Btn></div>}
         <div className="chip" style={{ width: 'fit-content' }}>{parts[at.part].lesson.emoji} {parts[at.part].lesson.name}</div>
         {guideSay(questions[at.key].ask(parts[at.part]))}
         {!hideTiles ? tiles(questions[at.key].tiles(parts[at.part]), (t) => answer(t)) : <>
@@ -263,6 +275,7 @@ export function Today({ settings, progress, events, onExit }: { settings: Settin
       {phase === 'built' && topic === 'show' && <>
         {guideSay('Here is what you told me. You can read it aloud, or show your grown-up.')}
         <div className="built" aria-live="polite">{sentences.map((s, i) => <p key={i}>{s}</p>)}</div>
+        <Btn onPress={() => { setShowStep('kind'); setPhase('ask'); }}>Edit my show</Btn>
         <SpeakBtn lines={sentences} k="today-built" label="Play it aloud" />
       </>}
       {phase === 'built' && topic === 'day' && <>

@@ -12,7 +12,7 @@ export function MathReport({ events }: { events: LogEvent[] }) {
   const r = mathReport(events, { opened: math.opened, known: math.known, stories: math.stories });
   return <section className="card stack">
     <h2>Math, step by step</h2>
-    <div className="table-wrap"><table className="skills-table">
+    <div className="table-wrap" tabIndex={0}><table className="skills-table">
       <thead><tr><th>Step</th><th>Where he is</th><th>Right first time on his own (typed)</th>{math.stories && <th>Of those, in a story</th>}<th>Answers he needed help with</th><th>Reviews passed</th></tr></thead>
       <tbody>{r.rows.map((x) => <tr key={x.skill}>
         <td>{MATH_NAME[x.skill]}</td><td>{x.status}</td><td>{share(x.typed)}</td>{math.stories && <td>{share(x.story)}</td>}<td>{x.helped || '–'}</td><td>{x.reviews.total ? `${x.reviews.passed} of ${x.reviews.total}` : '–'}</td>

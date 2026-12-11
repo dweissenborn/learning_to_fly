@@ -10,12 +10,13 @@ export function Btn({ className = '', ...p }: ButtonProps & { className?: string
 }
 
 /** The read-to-me button. Tapping again stops. */
-export function SpeakBtn({ lines, k, label = 'Read to me', className = '' }: { lines: string[]; k: string; label?: string; className?: string }) {
+export function SpeakBtn({ lines, k, label = 'Read to me', className = '', shortLabel }: { shortLabel?: string; lines: string[]; k: string; label?: string; className?: string }) {
   const r = useReading();
   if (!canSpeak) return null;
   const on = r.key === k;
-  return <Btn className={`${className} ${on ? 'primary' : ''}`} aria-pressed={on} aria-label={label ? undefined : on ? 'Stop reading' : 'Read this aloud'} onPress={() => (on ? stopSpeaking() : speak(lines, k))}>
-    <span className="ico" aria-hidden>{on ? '⏹️' : '🔊'}</span><span className="lbl">{on ? 'Stop reading' : label}</span>
+  return <Btn className={`${className} ${on ? 'primary' : ''}`} aria-pressed={on} aria-label={on ? 'Stop reading' : label || 'Read this aloud'} onPress={() => (on ? stopSpeaking() : speak(lines, k))}>
+    <span className="ico" aria-hidden>{on ? '⏹️' : '🔊'}</span><span className={shortLabel ? 'lbl wide-label' : 'lbl'}>{on ? 'Stop reading' : label}</span>
+    {shortLabel && <span className="short-label">{on ? 'Stop' : shortLabel}</span>}
   </Btn>;
 }
 

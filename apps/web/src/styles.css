@@ -434,6 +434,10 @@ details > summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
 .today-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.8rem; }
 .tcard { appearance: none; border: 3px solid var(--line); background: var(--surface); border-radius: 18px; padding: 0.9rem 0.6rem; display: grid; justify-items: center; gap: 0.3rem; cursor: pointer; font-weight: 800; min-height: 120px; }
 .tcard .temoji { font-size: 2.4rem; }
+.scout-word, .scout-pictures .tcard { container-type: inline-size; }
+.scout-word span { font-size: min(3rem, 16cqi); font-weight: 800; letter-spacing: .04em; }
+.choose.scout-pictures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.scout-pictures .tcard span { font-size: min(3.4rem, 70cqi); }
 .tcard.on { border-color: var(--nar); background: var(--nar-soft); }
 .tiles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .tile { appearance: none; border: 2px solid var(--line); background: var(--surface); border-radius: 14px; padding: 0.55rem 0.9rem; font-weight: 700; cursor: pointer; min-height: 52px; display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -476,11 +480,9 @@ button.pbox { cursor: pointer; }
   h1 { font-size: 1.5rem; }
   .topbar { flex-wrap: wrap; }
   .topbar > nav { order: 3; flex-basis: 100%; } /* the step trail gets its own row on a phone */
-  .topbar .save-btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* an icon on a phone; the word stays for screen readers */
   .schedule { flex-wrap: wrap; overflow-x: visible; } /* all seven steps fit, so it never scrolls on its own */
   .schedule li { min-width: 40px; font-size: 0; }
   .schedule li .dot { width: 34px; height: 34px; }
-  .bottombar .btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* words stay for screen readers */
   .v-form .frow { grid-template-columns: 1fr; }
 }
 .bottombar.static { position: static; background: none; }
@@ -549,7 +551,7 @@ button.pbox { cursor: pointer; }
 
 /* LTF-36: the islands he has reached, and the quest on the one he is on. */
 .isle-switch { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
-.isle-switch .btn[data-selected] { background: var(--s); color: var(--on-s, #fff); border-color: var(--s); }
+.isle-switch .btn[data-selected] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .quest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .quest-list li { display: flex; gap: 0.5rem; align-items: baseline; }
 
@@ -593,3 +595,47 @@ button.pbox { cursor: pointer; }
 
 /* LTF-57: the photo cue in Today */
 .photo-cue-img { display: block; max-width: min(100%, 320px); max-height: 220px; object-fit: contain; border-radius: 14px; border: 1px solid var(--line); }
+
+.shell:has(> .activity-nav, > .activity-tools) { grid-template-rows: auto auto 1fr auto; }
+.activity-nav { position: sticky; top: 0; z-index: 6; background: var(--bg); display: flex; flex-wrap: wrap; gap: .35rem; padding-block: .5rem; border-bottom: 1px solid var(--line); }
+.activity-tools { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: .45rem; padding-block: .5rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+.activity-tools > .activity-nav { position: static; flex: 1; min-width: 0; padding: 0; border: 0; }
+.activity-tools .save-btn { flex: 0 0 auto; }
+.activity-nav [aria-current="page"] { box-shadow: inset 0 -3px currentColor; font-weight: 800; }
+.path-go { margin-top: .45rem; }
+.module-path { display: grid; justify-items: start; gap: .2rem; }
+.module-path .path { width: 100%; }
+@media (max-width: 640px) {
+  .activity-tools { gap: .2rem; }
+  .activity-tools > .activity-nav { gap: .18rem; }
+  .activity-tools .activity-nav .btn { padding-inline: .1rem; max-width: 7rem; }
+  .activity-tools .save-btn > [aria-hidden] { display: none; }
+  .activity-tools .save-btn { min-width: 44px; font-size: .8rem; min-height: 44px; padding-inline: .35rem; }
+  .activity-nav .btn { flex: 1 1 auto; padding-inline: .35rem; min-width: 44px; min-height: 44px; font-size: .8rem; }
+  .home .side { display: contents; }
+  .home .side .hero-actions { order: -1; }
+  .bottombar:not(.static) { flex-wrap: wrap; justify-content: flex-start; gap: .25rem; background: var(--bg); padding-block: .35rem max(.35rem, env(safe-area-inset-bottom)); }
+  .bottombar .btn { font-size: .8rem; min-width: 44px; min-height: 44px; padding: .35rem; }
+  .bottombar .ico { display: none; }
+  #bar-next { flex-wrap: wrap; }
+}
+
+button.island-label { pointer-events: auto; cursor: pointer; font-family: inherit; border: 1px solid currentColor; min-height: 28px; }
+
+.short-label { display: none; }
+html:has(.activity-nav) { scroll-padding-top: 4.5rem; scroll-padding-bottom: 4rem; }
+@media (max-width: 640px) {
+  .wide-label { display: none; }
+  .short-label { display: inline; }
+  .nudge.toast { position: static; margin-block: .5rem; }
+  .schedule-current { display: block; text-align: center; font-size: .85rem; font-weight: 700; margin: .4rem 0; }
+  .bottombar #bar-next .btn { padding-inline: .5rem; }
+}
+@media print { .activity-nav { display: none; } }
+
+/* Leave a separate reading area between the two toolbars, including when a hint opens. */
+@media (max-width: 640px) and (min-height: 500px) {
+  .reading-shell:has(> .bottombar) { height: 100dvh; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .reading-shell:has(> .bottombar) > main { min-height: 0; overflow-y: auto; }
+  .reading-shell:has(> .bottombar) > :is(.activity-tools, .bottombar) { position: static; }
+}

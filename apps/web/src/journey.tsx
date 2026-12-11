@@ -431,7 +431,7 @@ const onCurve = (a: [number, number], c: [number, number], b: [number, number], 
   [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t ** 2 * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t ** 2 * b[1]];
 const OBSTACLE_ICON = { weather: '⛈️', blocked: '🪨', broken: '🔧' };
 
-export function JourneyMap({ settings, progress, onExit }: { settings: Settings; progress: Progress; onExit: () => void }) {
+export function JourneyMap({ settings, progress, onExit, backLabel }: { backLabel?: string; settings: Settings; progress: Progress; onExit: () => void }) {
   const now = journeyNow(finishedCount(progress), settings);
   const [open, setOpen] = useState<string | null>(null);
   // LTF-20: his route so far; at a fork he has not chosen, the offered islands branch off, and the rest of the way follows.
@@ -455,7 +455,7 @@ export function JourneyMap({ settings, progress, onExit }: { settings: Settings;
   const openStop = [...stops, ...arcReached].find((s) => s.id === open);
 
   return <>
-    <header className="topbar"><h1 style={{ margin: 0 }}>🗺️ My journey</h1><span className="spacer" /><Btn className="quiet small" onPress={onExit}>← Back to island</Btn></header>
+    <header className="topbar"><h1 style={{ margin: 0 }}>🗺️ My journey</h1><span className="spacer" /><Btn className="quiet small" onPress={onExit}>← {backLabel ?? 'Back to island'}</Btn></header>
     <main className="stack">
       <div className="guide-row"><Guide id={settings.guide} size={64} mood="happy" />
         <div className="bubble">{now.trip ? (now.trip.done ? 'You are home again, after the whole journey. Your island is waiting.' : now.fork ? "Captain Ada's boat can take you to one more island. Choose one below." : `On the way home. Next stop: ${now.next?.name}.`) : now.arrived ? (now.arc?.done ? 'You are a junior koala keeper at Bluegum. The koalas and the visitors are glad you came.' : now.arc?.next ? `You are at Bluegum Koala Sanctuary, on the way to ${now.arc.next.name}.` : `You made it to Australia. ${ARC.length ? koalasAhead(now.after) : 'The koalas are glad you came.'}`) : now.next ? `You are at ${now.here.name}. Next stop: ${now.next.name}. Far away is Australia, where the koalas live.` : `You are at ${now.here.name}. Sea routes go to different islands, and every route reaches Australia. Choose one below.`}</div></div>

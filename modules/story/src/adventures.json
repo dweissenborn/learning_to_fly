@@ -1,0 +1,108 @@
+[
+  {
+    "id": "tune",
+    "title": "The train that carried a tune",
+    "cover": "A small sound box and dotted tickets on a train table beside the sea.",
+    "blurb": "Mari has a ticket for a sound. Can you get a little bit of the shore onto the last train?",
+    "find": {
+      "port": "reef", "title": "A ticket for a sound",
+      "opening": "The sea comes in under the boards. Hush. Then two stones knock together. Tik, tik. Mari holds out a little box with a red button. “The train can carry a sound home. Which one shall we catch?”",
+      "notice": ["Listen from the dry boardwalk.", "Leave the stones on the shore."],
+      "question": "Which line tells you where to stand?",
+      "feedback": ["Yes. You can hear both sounds from the boards.", "That line tells you what to leave behind. Look for the place to stand."],
+      "ask": "Which sound goes in the box?",
+      "choices": [
+        { "label": "Catch the hush", "item": "the hush of the tide", "result": "You press the button as the sea slides back. Mari plays it back. For a moment you can hear the shore twice." },
+        { "label": "Catch the pebble clicks", "item": "the clicks of two pebbles", "result": "You wait for the next wave. Tik, tik. Back in the box, the two clicks sound like someone knocking on a very small door." }
+      ]
+    },
+    "make": {
+      "port": "rail", "title": "Music on a train ticket",
+      "opening": "Mr. Haddad plays {item} at his desk. He turns a train ticket over. “One dot for each tap. A little rest at the end of each ticket. Then someone else can play along.”",
+      "ask": "How will your tune go?",
+      "plans": [{"label":"Two taps on a ticket","size":2,"made":"You leave a small gap after each pair. The tune rocks back and forth like the train."},{"label":"Three taps on a ticket","size":3,"made":"Two taps sound close together. The third lands like a foot on the step. Then there is a rest."}],
+      "instruction": "Choose how many tickets to lay in a row. Play the dots to hear your tune.",
+      "example": "Try two tickets with two dots on each. Tap, tap. Rest. Tap, tap. That makes four taps."
+    },
+    "share": {
+      "port": "home", "title": "The last stop",
+      "opening": "The train pulls in. Ada opens the sound box. Out comes {item}. She sets your tickets on the seat. A girl taps the first one with her finger and waits for you.",
+      "ask": "Where will the tune live?",
+      "visitors": ["A child shuts her eyes to hear the tide. When the last tap fades, she opens one eye. “I was still at the shore,” she says.", "Two brothers sit at opposite ends of the bench. One taps the first pebble sound. His brother sends the second one back."],
+      "choices": [
+        { "label": "At the station window", "result": "You prop the tickets along the sill. A boy on the platform taps the glass in time. His dad taps back from the other side. Both of them catch the little rest." },
+        { "label": "In the listening booth", "result": "You put the box by the headphones. The girl takes a turn. Her feet tap on the floor. When she lifts the headphones off, the room is quiet and her feet still know the tune." }
+      ]
+    }
+  },
+  {
+    "id": "lantern", "title": "The lantern ferry",
+    "cover": "A paper lantern glows beside the ferry window as a kite flies over the cape.",
+    "blurb": "A sheet of dark paper, a shape from the shore, and a small light for the boat ride home.",
+    "find": {
+      "port": "cape", "title": "A shape in the wind",
+      "opening": "Ada lays a sheet of paper on the bench. Its corners lift in the wind. A kite tail curls above it. The shadow of a gull slips past. “Hold the paper here,” she says. “One of those shapes can sail with us tonight.”",
+      "notice": ["Hang your coat on the hook.", "Hold the paper under the clips."],
+      "question": "Which line will keep the wind from taking the paper?",
+      "feedback": ["The hook holds a coat. Look for what holds the paper.", "Yes. The clips hold the page still while you draw."],
+      "ask": "What will you trace?",
+      "choices": [
+        { "label": "Trace the kite tail", "item": "the curl of a kite tail", "result": "Your line turns twice and ends in a small bow. Ada slips the sheet into a blue folder. The real kite still dances over the bench." },
+        { "label": "Trace the gull wing", "item": "the sweep of a gull wing", "result": "One long line climbs, dips, and climbs again. The gull folds its wings on a post. Its paper wing stays wide." }
+      ]
+    },
+    "make": {
+      "port": "star", "title": "A window for the light",
+      "opening": "At Star Point, Dr. Amal slides {item} into a paper lantern. She holds up a strip of little panes. “Cover every other one. Half will glow. Half will keep the shape dark enough to see.”",
+      "ask": "Which strips will you fit?",
+      "plans": [{"label":"Two panes on a strip","size":2,"made":"You leave one pane open beside its dark twin. A slim bar of light falls on your hand."},{"label":"Four panes on a strip","size":4,"made":"Two bright bars lie across the table with dark bars between them. You turn the strip to see them turn too."}],
+      "instruction": "Fit the strips side by side. Touch the lamp to see which panes glow.",
+      "example": "One strip has four panes. Light one, cover one, light one, cover one. Two of the four glow."
+    },
+    "share": {
+      "port": "home", "title": "A moving patch of light",
+      "opening": "The ferry hums at the dock. Ada turns the lantern. A patch of light slides across the wall. In the middle of it you can see {item}. Two children scoot along the bench to make room.",
+      "ask": "Where will you show the shape?",
+      "visitors": ["A girl holds one finger in the loop of the bow. The lamp goes dark. She draws the curl in the air. Her friend tries it too.", "Ada spreads a hand under the paper wing. Its shadow rests in her palm. “A gull you can hold,” she says."],
+      "choices": [
+        { "label": "On the cabin ceiling", "result": "Ada holds the lamp low. Your shadow rests above the seats. A child leans back and traces its edge in the air. Soon a row of fingers is drawing on the ceiling." },
+        { "label": "On the folded sail", "result": "The deckhand holds up a fold of white sail. Your shape lies across it. A breeze fills the cloth. For one long breath, the shape seems to sail all by itself." }
+      ]
+    }
+  },
+  {
+    "id": "museum", "title": "The museum on the move",
+    "cover": "A case of paper prints stands open beside a fern rubbing and a wax stick.",
+    "blurb": "Bring one trace of Fossil Bay to people who have never been there. The whole show has to fit inside a case.",
+    "find": {
+      "port": "fossil", "title": "What the stone kept",
+      "opening": "Dr. Bell sets a box of wax sticks on the table. In one stone a fern has left thin lines. In the next, a shell has left a curl. You lay paper over a stone. A picture grows under your hand.",
+      "notice": ["The stones stay on the felt mat.", "Take a paper rubbing with you."],
+      "question": "Which line tells you what can go in your case?",
+      "feedback": ["The mat is where the stones stay. Find the line about the paper.", "Yes. A rubbing lets you take the pattern with you."],
+      "ask": "Which print will travel?",
+      "choices": [
+        { "label": "Rub the fern lines", "item": "the fern print", "result": "The dark lines spread like a tiny tree. One line forks near the tip. You can see the same fork in the stone." },
+        { "label": "Rub the shell curl", "item": "the shell print", "result": "The wax picks up a tight curl. You start at its small end and trace out with your finger. There is room for one last turn." }
+      ]
+    },
+    "make": {
+      "port": "nursery", "title": "A case full of copies",
+      "opening": "Ranger Tess clips {item} inside the lid. It can stay there for everyone to see. She makes small copies and slips one into each pocket. “Some can go home with visitors. The rest can ride to the next stop.”",
+      "ask": "Which pocket case will you pack?",
+      "plans": [{"label":"The six-pocket case","size":6,"made":"The small case fits on your lap. Its flap tucks neatly over the last pocket."},{"label":"The eight-pocket case","size":8,"made":"You unfold the long case across the desk. The last two pockets slide out from under the flap."}],
+      "instruction": "Choose how many copies to give out. Lift the lid to see what will stay in the case.",
+      "example": "Start with six prints. Give two to visitors. Four prints stay in the pockets."
+    },
+    "share": {
+      "port": "rail", "title": "Opening the pocket museum",
+      "opening": "At Rail Coast the platform clock ticks. Mr. Haddad clears a table. Inside the lid sits {item}. The first visitor bends down to look. “Where should we take our little museum next?” he asks.",
+      "ask": "Who will open the lid next?",
+      "visitors": ["A man spots the fork in the fern. He draws the shape on his palm. He opens his hand. His friend follows the two lines with a finger.", "A girl traces the shell from the outside in. Her friend starts in the middle. Their fingers meet at the bend."],
+      "choices": [
+        { "label": "The waiting-room visitors", "result": "A woman puts her shopping bag down. She follows each line on the lid with her eyes. When her train is called, she tells the next visitor where to start looking." },
+        { "label": "The children on the train", "result": "The case takes a window seat. Two children sit across from it. One holds the lid and the other follows the print with a finger. A hill goes by outside. Neither of them sees it." }
+      ]
+    }
+  }
+]

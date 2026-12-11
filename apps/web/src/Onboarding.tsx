@@ -13,7 +13,7 @@ import { canSpeak, speak, stopSpeaking } from './media';
 
 type Step = 'hello' | 'guide' | 'interests' | 'comfort' | 'scout' | 'words' | 'reading' | 'listening' | 'grammar' | 'break' | 'functional' | 'narrative' | 'done';
 
-export function Onboarding({ settings, startAt = 'hello', onDone }: { settings: Settings; startAt?: Step; onDone: () => void }) {
+export function Onboarding({ settings, startAt = 'hello', onDone, onSettings }: { onSettings?: () => void; settings: Settings; startAt?: Step; onDone: () => void }) {
   const [step, setStep] = useState<Step>(startAt);
   const [name, setName] = useState(settings.name);
   const [pin, setPin] = useState(settings.pin);
@@ -25,7 +25,10 @@ export function Onboarding({ settings, startAt = 'hello', onDone }: { settings: 
   const cloud = useCloudStatus();
   const linked = useLink();
   const family = isFamily(cloud.me);
+  const prev = ({ guide: 'hello', interests: 'guide', comfort: 'interests', scout: startAt === 'hello' ? 'comfort' : undefined } as Partial<Record<Step, Step>>)[step];
   const header = <header className="topbar"><span className="brand"><BrandMark />Learning to Fly</span><span className="spacer" />
+    {prev && <Btn className="quiet small" onPress={() => setStep(prev)}>← Back</Btn>}
+    {onSettings && <Btn className="quiet small" onPress={onSettings}>Return to Settings</Btn>}
     {['words', 'reading', 'listening', 'grammar', 'functional', 'narrative'].includes(step) && !alone && <Btn className="quiet small" onPress={() => finishScout(scores, {})}>Stop scouting for now</Btn>}
   </header>;
 
@@ -140,8 +143,8 @@ function WordCheck({ guide, onDone }: { guide: GuideId; onDone: (score: number) 
   };
   return <div className="stack">
     <div className="guide-row"><Guide id={guide} size={56} /><div className="bubble">Read the word. Tap the picture that matches it. ({i + 1} of {placement.words.length})</div></div>
-    <div className="card center"><span style={{ fontSize: '3rem', fontWeight: 800, letterSpacing: '0.04em' }}>{w.word}</span></div>
-    <div className="choose" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>{w.options.map((o, k) => <Button key={k} className="tcard" aria-label={`Picture ${k + 1}`} onPress={() => pick(k)}><span style={{ fontSize: '3.4rem' }} aria-hidden>{o}</span></Button>)}</div>
+    <div className="card center scout-word"><span>{w.word}</span></div>
+    <div className="choose scout-pictures">{w.options.map((o, k) => <Button key={k} className="tcard" aria-label={`Picture ${k + 1}`} onPress={() => pick(k)}><span aria-hidden>{o}</span></Button>)}</div>
   </div>;
 }
 

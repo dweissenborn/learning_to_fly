@@ -1,3 +1,4 @@
+import { useTimeOnQuestion, useBookmarkRef, useBookmarkState } from './Bookmark';
 // One item in any of the seven formats. Every format works by tapping alone; dragging is an extra.
 // A wrong answer never shows a cross. It opens the clue for one more try; a second wrong answer shows the answer, explained
 // (LTF-38: tapping through every choice no longer ends in a success, and only a first-tap right answer looks like one).
@@ -64,25 +65,27 @@ const SLOT: Record<string, [string, string]> = {
 };
 const RUBRIC = ['', 'You named the feeling or idea.', 'You gave a reason.', 'You tied it to the story.', 'You added your own life or another view.'];
 
-export function ItemView({ item, mode, guide, hintDelay = 8, pictures = true, helpTick = 0, demo, autoRead, listenOnly, noPassage, praiseIndex = 0, onDone, clueAtOnce, whosWho }: ItemViewProps) {
+export function ItemView(props: ItemViewProps) {
+  return <Question key={props.item.id} {...props} />;
+}
+
+function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick = 0, demo, autoRead, listenOnly, noPassage, praiseIndex = 0, onDone, clueAtOnce, whosWho }: ItemViewProps) {
   const passage = pool.passages.get(item.passage)!;
-  const [hint, setHint] = useState(0);
-  const [tries, setTries] = useState(0);
-  const [solved, setSolved] = useState<null | 'right' | 'helped' | 'shown' | 'answered'>(null);
+  const [hint, setHint] = useBookmarkState('ItemView.hint', 0);
+  const [tries, setTries] = useBookmarkState('ItemView.tries', 0);
+  const [solved, setSolved] = useBookmarkState<null | 'right' | 'helped' | 'shown' | 'answered'>('ItemView.solved', null);
   const [poke, setPoke] = useState(0); // any interaction restarts the hint timer
-  const [rubric, setRubric] = useState<number | undefined>();
-  const [note, setNote] = useState('');
-  const start = useRef(Date.now());
-  const first = useRef<boolean | null>(null);
-  const firstTap = useRef<{ right: boolean; ms: number } | null>(null);
+  const [rubric, setRubric] = useBookmarkState<number | undefined>('ItemView.rubric');
+  const [note, setNote] = useBookmarkState('ItemView.note', '');
+  const timeOnQuestion = useTimeOnQuestion();
+  const first = useBookmarkRef<boolean | null>('first', null);
+  const firstTap = useBookmarkRef<{ right: boolean; ms: number } | null>('firstTap', null);
   const isDemo = mode === 'demo';
   const express = item.tier === 'express';
   const highlight = item.format === 'highlight';
 
-  // Reset when the item changes.
+  // A new question starts its read-aloud once.
   useEffect(() => {
-    setHint(0); setTries(0); setSolved(null); setRubric(undefined); setNote('');
-    start.current = Date.now(); first.current = null; firstTap.current = null;
     if (autoRead && !isDemo) speak([...(listenOnly || item.format !== 'scene' ? passageText(passage) : []), item.prompt], 'auto-' + item.id);
     return () => stopSpeaking();
   }, [item.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -107,7 +110,7 @@ export function ItemView({ item, mode, guide, hintDelay = 8, pictures = true, he
     setTries(t);
     setPoke((p) => p + 1);
     if (first.current === null) first.current = right && hint === 0;
-    firstTap.current ??= { right, ms: Date.now() - start.current };
+    firstTap.current ??= { right, ms: timeOnQuestion() };
     if (mode === 'none') { setSolved('answered'); return; }
     if (right) {
       if (t === 1) { setSolved('right'); sfx.good(); } else setSolved('helped');
@@ -118,12 +121,11 @@ export function ItemView({ item, mode, guide, hintDelay = 8, pictures = true, he
     else { setHint(3); setSolved('shown'); }
   };
   const finishExpress = (points: number) => { setRubric(points); setSolved('right'); first.current = true; sfx.good(); };
-  const next = () => onDone?.({ correct: !!first.current, hint, tries: Math.max(1, tries), ms: Date.now() - start.current, rubric, note: note.trim() || undefined,
-    firstRight: !!firstTap.current?.right || (express && solved === 'right'), shown: solved === 'shown', firstMs: firstTap.current?.ms ?? Date.now() - start.current });
+  const next = () => onDone?.({ correct: !!first.current, hint, tries: Math.max(1, tries), ms: timeOnQuestion(), rubric, note: note.trim() || undefined,
+    firstRight: !!firstTap.current?.right || (express && solved === 'right'), shown: solved === 'shown', firstMs: firstTap.current?.ms ?? timeOnQuestion() });
 
   // Highlight items tap the passage itself.
-  const [hl, setHl] = useState<{ marks: Record<number, Mark>; words: Record<string, Mark> }>({ marks: {}, words: {} });
-  useEffect(() => setHl({ marks: {}, words: {} }), [item.id]);
+  const [hl, setHl] = useBookmarkState<{ marks: Record<number, Mark>; words: Record<string, Mark> }>('ItemView.hl', { marks: {}, words: {} });
   const accepted = [].concat((item.answer ?? []) as never) as number[];
   const onTapPassage = (i: number, word?: string) => {
     if (solved || isDemo) return;
@@ -211,9 +213,8 @@ interface FormatProps {
 // ---------------------------------------------------------------- tap
 function Tap({ item, hint, solved, shown, submit, demo, reveal, pictures, none }: FormatProps) {
   const order = useMemo(() => shuffled(item.options!, item.id), [item.id]);
-  const [tried, setTried] = useState<Set<number>>(new Set());
-  const [pick, setPick] = useState<number | null>(null);
-  useEffect(() => { setTried(new Set()); setPick(null); }, [item.id]);
+  const [tried, setTried] = useBookmarkState<Set<number>>('Tap.tried', new Set());
+  const [pick, setPick] = useBookmarkState<number | null>('Tap.pick', null);
   const ans = item.answer as number;
   const faded = hint >= 2 && !none && !tried.size ? order.find((i) => i !== ans) : undefined;
   return <div className="options" role="group" aria-label="Answers">
@@ -232,9 +233,8 @@ function Tap({ item, hint, solved, shown, submit, demo, reveal, pictures, none }
 // ---------------------------------------------------------------- scene
 function Scene({ item, hint, solved, shown, submit, demo, reveal, none }: FormatProps) {
   const seq = ([] as number[]).concat(item.answer as number | number[]);
-  const [k, setK] = useState(0);
-  const [tried, setTried] = useState<Set<number>>(new Set());
-  useEffect(() => { setK(0); setTried(new Set()); }, [item.id]);
+  const [k, setK] = useBookmarkState('Scene.k', 0);
+  const [tried, setTried] = useBookmarkState<Set<number>>('Scene.tried', new Set());
   const done = reveal ? seq.length : solved && !none && !shown ? seq.length : k;
   const faded = hint >= 2 && seq.length === 1 && !none && !tried.size ? item.objects!.findIndex((_, j) => j !== seq[0]) : -1;
   const press = (j: number) => {
@@ -278,9 +278,8 @@ function Order({ item, hint, solved, submit, demo, reveal, poke }: FormatProps) 
     const o = shuffled(steps, item.id);
     return o.every((v, i) => v === i) ? [...o.slice(1), o[0]] : o;
   }, [item.id, steps]);
-  const [placed, setPlaced] = useState<number[]>([]);
-  const [locked, setLocked] = useState<Set<number>>(new Set());
-  useEffect(() => { setPlaced([]); setLocked(new Set()); }, [item.id]);
+  const [placed, setPlaced] = useBookmarkState<number[]>('Order.placed', []);
+  const [locked, setLocked] = useBookmarkState<Set<number>>('Order.locked', new Set());
   useEffect(() => {
     if (solved || demo) return;
     if (hint === 2 && placed[0] !== 0) { setPlaced([0]); setLocked(new Set([0])); }
@@ -335,10 +334,9 @@ function Order({ item, hint, solved, submit, demo, reveal, poke }: FormatProps) 
 function Slots({ item, hint, solved, submit, demo, reveal, poke, none, finishExpress }: FormatProps) {
   const slots = item.slots!;
   const express = item.tier === 'express';
-  const [choice, setChoice] = useState<(number | undefined)[]>([]);
-  const [locked, setLocked] = useState<Set<number>>(new Set());
-  const [tried, setTried] = useState<Set<string>>(new Set());
-  useEffect(() => { setChoice([]); setLocked(new Set()); setTried(new Set()); }, [item.id]);
+  const [choice, setChoice] = useBookmarkState<(number | undefined)[]>('Slots.choice', []);
+  const [locked, setLocked] = useBookmarkState<Set<number>>('Slots.locked', new Set());
+  const [tried, setTried] = useBookmarkState<Set<string>>('Slots.tried', new Set());
   useEffect(() => {
     if (solved || demo || express) return;
     if (hint === 2) {
@@ -399,10 +397,9 @@ function Slots({ item, hint, solved, submit, demo, reveal, poke, none, finishExp
 function Sort({ item, hint, solved, submit, demo, reveal, poke, none }: FormatProps) {
   const cards = item.cards!;
   const order = useMemo(() => shuffled(cards, item.id), [item.id, cards]);
-  const [bin, setBin] = useState<(number | undefined)[]>([]);
-  const [sel, setSel] = useState<number | null>(null);
-  const [locked, setLocked] = useState<Set<number>>(new Set());
-  useEffect(() => { setBin([]); setSel(null); setLocked(new Set()); }, [item.id]);
+  const [bin, setBin] = useBookmarkState<(number | undefined)[]>('Sort.bin', []);
+  const [sel, setSel] = useBookmarkState<number | null>('Sort.sel', null);
+  const [locked, setLocked] = useBookmarkState<Set<number>>('Sort.locked', new Set());
   useEffect(() => {
     if (solved || demo) return;
     if (hint === 2) {

@@ -4222,6 +4222,48 @@
         "retrieved": "2026-11-07",
         "adapted": false
       }
+    },
+    {
+      "id": "f4-p71",
+      "title": "The Pack on the Shelf",
+      "kind": "label",
+      "sentences": [
+        "Jo picks up a pack at the island shop.",
+        "The label tells her what is inside."
+      ],
+      "picture": "✉️",
+      "topics": [
+        "money",
+        "nature"
+      ],
+      "level": 1,
+      "socialLoad": 0,
+      "credit": {
+        "title": "The Pack on the Shelf",
+        "author": "Learning to Fly (AI-drafted)",
+        "source": "Written for Learning to Fly",
+        "licence": "original",
+        "retrieved": "2026-12-10",
+        "adapted": false
+      },
+      "visual": {
+        "type": "label",
+        "title": "Leaf post pack",
+        "rows": [
+          {
+            "k": "Inside",
+            "v": "4 cards and 1 envelope"
+          },
+          {
+            "k": "Price",
+            "v": "2 coins"
+          },
+          {
+            "k": "Packed",
+            "v": "6 May"
+          }
+        ]
+      }
     }
   ],
   "items": [
@@ -9300,6 +9342,42 @@
       "explain": "They should go on Sunday. The If it rains row says the walk moves to Sunday, May 17, at the same time, so it still starts at 3:30 PM.",
       "inference": 1,
       "tags": ["plan-change", "weather", "date"]
+    },
+    {
+      "id": "f4-i184",
+      "skill": "F4",
+      "passage": "f4-p71",
+      "level": 1,
+      "format": "tap",
+      "prompt": "How much does one pack cost?",
+      "options": [
+        "2 coins",
+        "4 coins",
+        "6 coins"
+      ],
+      "answer": 0,
+      "evidence": [
+        1
+      ],
+      "hint": "Find the row that tells what you pay.",
+      "explain": "The Price row says 2 coins. The 4 is a count of cards."
+    },
+    {
+      "id": "f4-i185",
+      "skill": "F4",
+      "passage": "f4-p71",
+      "level": 1,
+      "format": "highlight",
+      "prompt": "Which line tells Jo what is inside?",
+      "unit": "row",
+      "answer": [
+        0
+      ],
+      "evidence": [
+        0
+      ],
+      "hint": "Look for a list of things she will find when she opens the pack.",
+      "explain": "The Inside line lists four cards and one envelope."
     }
   ],
   "model": {
