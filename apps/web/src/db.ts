@@ -1,10 +1,11 @@
 // Progress lives on this device: an append-only event log, a notes store with retention limits, and settings.
-// Every local change is also listed in an outbox, which cloud.ts sends to the family cloud copy when one is linked.
+// The family outbox carries learning records, notes and settings. Game boards stay local.
 import Dexie, { type EntityTable } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import type { LogEvent, Topic } from '@wayfinder/schema';
 import { derive, JOURNEY_START, type GateOverride, type JourneyAnchor } from '@wayfinder/engine';
+import { cartridges, validBook, type GameBook } from './arcade/games';
 
 export type GuideId = 'bolt' | 'rook' | 'moss';
 export interface Settings {
@@ -235,10 +236,12 @@ type Backup = { app?: string; version?: number; events?: LogEvent[]; notes?: Not
 // A grown-up can explicitly include unfinished writing and game boards in a private file.
 // Keep photo cues, account links, server cursors and the outbound sync queue out of the file.
 function portable(row: GameRow) {
+  if (!row) return false;
   const { key, value } = row;
   if (typeof key !== 'string' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
   if (key.startsWith('bookmark:')) {
-    const b = value as { page: string; ts: number; fields: object };
+    const b = value as { page: string; ts: number; fields: { book?: unknown } };
+    if (key.startsWith('bookmark:arcade-') && !validBook(key.slice('bookmark:arcade-'.length), b.fields?.book)) return false;
     return typeof b.page === 'string' && Number.isFinite(b.ts) && !!b.fields && typeof b.fields === 'object' && !expiredBookmark(key, b.ts);
   }
   return key === 'flight' || /^(settings|reward):[a-z0-9-]+$/.test(key);
@@ -273,7 +276,8 @@ function unusedBoard(row: GameRow) {
 // Stamps and sketch pages are collections. Bringing back a missing page must
 // leave the current ending (last page), active clue and packed mail alone.
 function restoreCollections(local: GameRow, file: GameRow) {
-  if (local.key !== 'bookmark:airmail' && !local.key.startsWith('bookmark:animal-')) return;
+  const arcade = local.key.startsWith('bookmark:arcade-');
+  if (!arcade && local.key !== 'bookmark:airmail' && !local.key.startsWith('bookmark:animal-')) return;
   type Page = { ts: number; fields: { book?: Record<string, unknown>; mail?: Record<string, unknown>; stars?: Record<string, unknown>; tune?: string[] } };
   const current = local.value as Page, incoming = file.value as Page;
   const fields = { ...current.fields };
@@ -291,6 +295,21 @@ function restoreCollections(local: GameRow, file: GameRow) {
     collect('stars', 'finished', ['song', 'mist', 'tree', 'arch', 'shell']);
     if (!fields.stars && incoming.fields.stars) { fields.stars = incoming.fields.stars; changed = true; }
     if (!fields.tune && Array.isArray(incoming.fields.tune)) { fields.tune = incoming.fields.tune; changed = true; }
+  } else if (arcade) {
+    // Each cartridge has its own place. A new maze here must not prevent a
+    // tower or a completed patch from coming back from another device.
+    collect('book', 'patches', cartridges);
+    collect('book', 'stars', cartridges);
+    const games = { ...fields.book?.games as GameBook['games'] };
+    const saved = incoming.fields.book?.games as GameBook['games'] | undefined;
+    for (const key of cartridges) {
+      const active = games[key], other = saved?.[key];
+      if (other?.game === key && (!active || (active.won && other.round > active.round))) {
+        games[key] = other;
+        changed = true;
+      }
+    }
+    if (changed) fields.book = { ...fields.book, games };
   } else collect('book', 'sketches', [0, 1, 2, 3]);
   if (changed) return { key: local.key, value: { ...current, ts: Date.now(), fields } };
 }
@@ -298,7 +317,7 @@ function restoreCollections(local: GameRow, file: GameRow) {
 // Decide once for the flight AND its answer pages. Bookmarks sort before
 // the flight in an export, and a finished lesson can leave a stale resume row.
 async function flightToRestore(rows: GameRow[]) {
-  const file = rows.find(row => row.key === 'flight' && portable(row))?.value as { sid?: string } | undefined;
+  const file = rows.find(row => row?.key === 'flight' && portable(row))?.value as { sid?: string } | undefined;
   if (!file?.sid) return;
   const local = (await db.kv.get('flight'))?.value as { sid?: string } | undefined;
   const sessions = await db.events.where('type').equals('session').toArray();
@@ -332,10 +351,10 @@ export async function importAll(data: Backup, usePreferences = false) {
       await db.kv.put({ key: 'settings', value: restored });
       await mark(['settings']);
     }
-    let kept = 0;
+    let kept = 0, skipped = 0;
     const flight = game ? await flightToRestore(data.game!) : undefined;
     if (game) for (const row of data.game!) {
-      if (!portable(row)) continue;
+      if (!portable(row)) { skipped++; continue; }
       // An older file can still be waiting for a choice he already made.
       if (row.key.startsWith('reward:') || row.key.startsWith('bookmark:reward-')) {
         const claim = row.value as { sid?: string; page?: string };
@@ -355,7 +374,7 @@ export async function importAll(data: Backup, usePreferences = false) {
       await db.kv.put({ key: row.key, value: row.value });
       if (row.key.startsWith('settings:')) await mark([row.key]);
     }
-    return kept;
+    return { kept, skipped };
   });
 }
 /** Clears this device only. The cloud copy, if any, stays until it is deleted there. */

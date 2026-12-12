@@ -72,6 +72,10 @@ function tone(freq: number, at: number, dur: number, gain = 0.05, type: Oscillat
   o.stop(t + dur + 0.05);
 }
 export const sfx = {
+  pixel: (notes: number[]) => notes.forEach((f,i) => {
+    tone(f, i*.085, .16, .018, 'triangle');
+    tone(f*2, i*.085, .09, .005, 'square');
+  }),
   good: () => { tone(659, 0, 0.35); tone(988, 0.1, 0.5); },
   song: (pitch: number) => { tone(pitch, 0, .63, .045); tone(pitch * 2, .07, .52, .012); },
   lantern: () => tone(784, 0, 0.6, 0.04, 'triangle'),

@@ -69,7 +69,7 @@ export function CloudCard({ name }: { name: string }) {
     {lk ? <>
       <p style={{ margin: 0 }}>{name}'s progress is saved on this device and in your family's cloud copy. It opens on any device where a family member signs in.</p>
       <p role="status" className="tagline">{line}</p>
-      <p className="tagline">This status is for {name} on this device. Learning records, island builds, saved notes and settings sync automatically. Use Download game backup for the sketchbook, flight stamps and unfinished games on this device.</p>
+      <p className="tagline">This status is for {name} on this device. Learning records, island builds, saved notes and settings sync automatically. Use Download game backup for the sketchbook, flight stamps, arcade patches and unfinished games on this device.</p>
       {s.state === 'signed-out' && <a className="btn primary" href={signIn}>Sign in again</a>}
       <div className="row"><Btn className="small" onPress={() => syncNow()}>Save now</Btn><Btn className="small" onPress={load}>Switch learner</Btn></div>
       {others && <div className="row">
@@ -138,7 +138,7 @@ function SaveLocation() {
     : 'Your family copy is updating…';
   return <>
     <strong>{learner && <span className="save-learner">{learner}</span>}{status}</strong>
-    <p>Every answer is saved the moment you give it. Your sketchbook, flight stamps and place in a game stay on this device. A grown-up can save them in a game backup.</p>
+    <p>Every answer is saved the moment you give it. Your sketchbook, flight stamps, arcade patches and place in a game stay on this device. A grown-up can save them in a game backup.</p>
     {(hosted || cloud.me !== undefined) && <a className="btn small" href={recoveryPath}>Find my progress</a>}
   </>;
 }

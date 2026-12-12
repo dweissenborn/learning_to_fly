@@ -9,6 +9,8 @@ import { pool, passageText, SKILL, STRAND } from './content';
 import { ItemView, NextSlot, type HintMode, type Result } from './ItemView';
 import { Guide, GUIDES, islandOf, PIECES, pieceById, freeTiles, type Placed } from './art';
 import { Miniature } from './islands/Miniature';
+import { BonusGame } from './arcade/Launch';
+import { cartridges } from './arcade/games';
 import { World } from './islands/World';
 import { Btn, Lanterns, MoreGuide, SpeakBtn } from './ui';
 import { BeatCard, cap, finishedCount, journeyNow, KoalaCard, PostcardCard, reachedStops, islandView, questDone } from './journey';
@@ -573,6 +575,7 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
     {builtDone.map(stepLine)}
     {keepsake && builtDone.length > 0 && questDone(view.state) && <div className="ican-new appear">{keepsake.icon} You finished the {view.def.name} quest. {cap(keepsake.name)} goes on your shelf on Home Island.</div>}
     <World placed={placedFrom(events).filter((p) => p.island === isle)} lit={lit} here={{}} peaksOpen={peaksOpen} fresh={fresh} island={view.def} state={view.state} />
+    <BonusGame id={isle} rewardId={sid} game={cartridges[(before.finished + (module === 'math' ? 1 : 0)) % cartridges.length]} />
     <BeatCard now={now} settings={settings} />
     <AgainTomorrow sid={sid} guide={settings.guide} />
     <div className="card talk">

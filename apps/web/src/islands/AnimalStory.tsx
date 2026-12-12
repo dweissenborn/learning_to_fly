@@ -7,6 +7,7 @@ import { PathLights } from '../flight/NightSky';
 import { routeOf } from '../flight/starChart';
 import { sfx, stopSpeaking } from '../media';
 import { Btn } from '../ui';
+import { BonusGame } from '../arcade/Launch';
 import { encounters } from './atlas';
 import { Landscape, scenes } from './Landscape';
 import { FieldSketches } from './FieldSketches';
@@ -152,6 +153,7 @@ export function AnimalStory({ id, onExit }: { id: string; onExit: () => void }) 
         {open ? <Btn className="sun-btn" onPress={() => browse(undefined)}>Back to the story</Btn> : showing && <>
           {episode === 0 ? <Btn className="sun-btn" onPress={() => start(1)}>Next clue <span aria-hidden>➜</span></Btn>
             : <Btn className="sun-btn" onPress={onExit}>Back to {ISLANDS[id].name}</Btn>}
+          <BonusGame id={id} page={page} />
           <Btn className="small" onPress={() => update({ phase: 'choose' })}>Try the other ending</Btn>
           {episode === 1 && <Btn className="small" onPress={() => start(0)}>Play again</Btn>}
         </>}
@@ -163,7 +165,7 @@ export function AnimalStory({ id, onExit }: { id: string; onExit: () => void }) 
       </Btn>)}
     </div>}
     {!open && <div className="row flight-exits">
-      {(!showing || episode === 0) && <Btn className="small" onPress={onExit}>← Back to {ISLANDS[id].name}</Btn>}
+      {(!showing || episode === 0) && <Btn className="small" onPress={onExit}><span aria-hidden>←</span> Back to {ISLANDS[id].name}</Btn>}
       {counting && <Btn className="small" onPress={() => update({ phase: 'read', missed: false, model: false })}>Read clue again</Btn>}
       {!!sketches.length && <Btn className="small" onPress={() => browse(sketches.at(-1))}>My sketchbook · {sketches.length}</Btn>}
     </div>}

@@ -26,16 +26,20 @@ import { Lounge } from './Lounge';
 import { ActivitySky } from './flight/ActivitySky';
 import { FlightLogo } from './flight/Boarding';
 import { AnimalStory } from './islands/AnimalStory';
+import { ArcadeLink, Bonus } from './arcade/Launch';
+import { Arcade } from './arcade/Arcade';
+import { playable, type Game } from './arcade/games';
 import { encounters } from './islands/atlas';
 import { World } from './islands/World';
 import { AirMail } from './flight/AirMail';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade';
 
 interface Route {
   screen: Screen; island?: string; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
   why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
+  game?: Game; arcadeFrom?: string; rewardId?: string;
 }
 const home: Route = { screen: 'home' };
 
@@ -106,8 +110,11 @@ export function App() {
   // Keep an earlier island during detours. Finishing a session takes him to the island where he earned his build.
   const [visit, setVisit] = useState<{ id: string; finished: number } | null>(null);
   const [builds, setBuilds] = useState(false);
-  const rewards = useLiveQuery(() => db.kv.where('key').startsWith('reward:').primaryKeys(), [], [] as string[]);
-  const animalBooks = useLiveQuery(() => db.kv.where('key').startsWith('bookmark:animal-').primaryKeys(), [], [] as string[]);
+  const rewards = useLiveQuery(async () => {
+    const rows = await db.kv.where('key').startsWith('reward:').toArray();
+    return new Map(rows.map(row => [row.key.slice('reward:'.length), (row.value as Reward).sid]));
+  }, [], new Map<string,string>());
+  const islandBooks = useLiveQuery(() => db.kv.where('key').startsWithAnyOf('bookmark:animal-', 'bookmark:arcade-').primaryKeys(), [], [] as string[]);
   const own = useAllModuleSettings(); // each module's own settings (LTF-39)
   useApplySettings(settings);
   // New versions switch in only on the home screen with nothing open, even while the app is in the background (LTF-64).
@@ -149,6 +156,9 @@ export function App() {
       onPress={() => { if (active !== m.id) openActivity(m.id); }}>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}</Btn>)}
   </nav>;
   const tools = <>{nav}<SaveMenu /></>;
+  const play = (island: string, game?: Game, rewardId?: string) => go('arcade', {
+    island, game, rewardId, arcadeFrom: active ?? (screen === 'animal' ? 'animal' : undefined),
+  });
   const rest = (why: 'break' | 'rapid', waits?: string) => go('lounge', { why, waits: waits ?? (active === 'reading' ? 'reading' : 'math'), breakFrom: active });
 
   if (!settings.onboarded && screen !== 'rescout' && screen !== 'regrammar' && isFamily(cloud.me) && !cloud.link && !newHere)
@@ -159,14 +169,14 @@ export function App() {
     const m = available.find(m => m.id === active);
     const Activity = m?.Screen;
     return <div className={active === 'reading' ? 'shell reading-shell' : 'shell'}>
-      <ActivitySky key={active} scene={active} tools={tools}>
+      <Bonus.Provider value={play}><ActivitySky key={active} scene={active} tools={tools}>
         <ActivityEntry id={active} enabled={!!m} settings={settings} events={events} progress={progress} limited={budgetUsed && !!m?.sessions && !m.freeReading} onExit={() => go('home')}>
           {active === 'reading' ? <Session settings={settings} events={events} progress={progress} strand={route.strand} onExit={() => go('home')} onBreak={rest} />
             : active === 'today' ? <Bookmark name="today"><Today settings={settings} progress={progress} events={events} onExit={() => go('home')} /></Bookmark>
             : Activity ? <Activity settings={settings} events={events} progress={progress} onExit={() => go('home')} onBreak={rest} limited={budgetUsed} />
             : <main><p>This activity is turned off in Settings.</p><Btn onPress={() => go('home')}>Back to my island</Btn></main>}
         </ActivityEntry>
-      </ActivitySky></div>;
+      </ActivitySky></Bonus.Provider></div>;
   }
   if (screen === 'mail' || screen === 'stars') return <div className="shell"><div className="activity-tools">{tools}</div><Bookmark name="airmail"><AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')} onMail={() => go('mail')} onExit={() => go('home')} /></Bookmark></div>;
   if (screen === 'lounge') return <div className="shell"><div className="activity-tools">{tools}</div><Lounge settings={settings} events={events} why={route.why ?? 'break'} waits={route.waits}
@@ -196,7 +206,7 @@ export function App() {
   // journey while allowing visits to every island with evidence of a stay.
   const allPlaced = placedFrom(events);
   const past = [...Object.keys(settings.islandsSeen ?? {}), ...allPlaced.map(p => p.island),
-    ...animalBooks.map(key => key.slice('bookmark:animal-'.length))];
+    ...islandBooks.map(key => key.replace(/^bookmark:(animal|arcade)-/, ''))];
   const reached = islandsReached(jn);
   const isles = [...new Set([...reached, ...past.filter(id => Object.hasOwn(ISLANDS, id))])];
   const atIsle = islandOf(jn.here.id);
@@ -209,7 +219,26 @@ export function App() {
   if (screen === 'animal' && route.island && isles.includes(route.island)) {
     const id = route.island;
     return <div className="shell"><div className="activity-tools">{tools}</div>
-      <Bookmark name={'animal-' + id}><AnimalStory id={id} onExit={() => { visitIsland(id); setBuilds(false); go('home'); }} /></Bookmark>
+      <Bonus.Provider value={play}><Bookmark name={'animal-' + id}>
+        <AnimalStory id={id} onExit={() => { visitIsland(id); setBuilds(false); go('home'); }} />
+      </Bookmark></Bonus.Provider>
+    </div>;
+  }
+  if (screen === 'arcade' && route.island && isles.includes(route.island) && playable(route.island)) {
+    // Browser Back can revisit a game long after the reward was closed.
+    // Only offer a return to the very same celebration.
+    const id = route.island, origin = route.arcadeFrom;
+    const from = origin === 'animal' || (origin && route.rewardId && rewards.get(origin) === route.rewardId &&
+      available.some(m => m.id === origin)) ? origin : undefined;
+    const back = () => {
+      visitIsland(id);
+      if (from === 'animal') go('animal', { island: id });
+      else if (from) openActivity(from);
+      else go('home');
+    };
+    return <div className="shell"><div className="activity-tools">{tools}</div>
+      <Arcade key={id} id={id} game={route.game} onExit={back}
+        back={from === 'animal' ? encounters[id].friend.split(' ')[0] + '’s story' : from ? 'my reward' : ISLANDS[id].name} />
     </div>;
   }
   const builtOn = (id: string) => new Set(allPlaced.filter((p) => p.island === id).map((p) => p.piece));
@@ -251,9 +280,9 @@ export function App() {
             <h2 id="pick-h" className="sr-only">What would you like to do?</h2>
             <World paths={paths} placed={placed} lit={lit} here={here} peaksOpen={g.available || g.opened}
               island={view.def} state={view.state} builds={builds} previousJourney={previousJourney}
-              onFriend={() => go('animal', { island: isle })} onStars={() => go('stars')}>
+              onFriend={() => go('animal', { island: isle })} onStars={() => go('stars')} onPlay={playable(isle) ? () => play(isle) : undefined}>
               <div className="ports" role="region" aria-labelledby="pick-h">
-                {available.map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.includes('reward:' + m.id);
+                {available.map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.has(m.id);
                   return <Btn key={m.id} data-port={m.id} className={last && !full ? 'pin selected' : 'pin'}
                     aria-label={m.title + (last && settings.lastModule ? ' · Last time' : '')}
                     autoFocus={last && !full} isDisabled={full} onPress={() => openActivity(m.id)}>
@@ -272,6 +301,7 @@ export function App() {
             <Btn className="sun-btn" onPress={() => go('mail')}><img className="mail-plane" src={pilot} alt="" />Fly the mail <span aria-hidden>➜</span></Btn>
             <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
             {view.current && jn.next && !jn.fork && <LegDots now={jn} />}
+            <ArcadeLink id={isle} onPlay={() => play(isle)} />
           </div>
         </div>
       </div>

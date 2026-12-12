@@ -731,6 +731,18 @@ test('Other spots celebrates the new piece and keeps it once after reload', asyn
   await expect(replay).toBeInViewport();
   await replay.click();
   await expect(page.locator('.place-note b')).toHaveText(name);
+    await page.getByRole('button', { name: /^Bonus game/ }).click();
+    await expect(page.locator('.pixel-case canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to my reward' }).click();
+    await expect(fresh).toHaveAttribute('data-id', id!);
+    await expect(page.locator('.piece')).toHaveCount(0);
+    await expect(built).toHaveCount(3);
+    await page.getByRole('button', { name: 'Back to my island' }).click();
+    await page.goBack();
+    await page.goBack();
+    await expect(page.locator('.pixel-case canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to Home Island' }).click();
+    await expect(built).toHaveCount(3);
   await page.reload();
   await expect(built).toHaveCount(3);
   await expect(page.locator(`.build[data-id="${id}"]`)).toHaveAccessibleName(new RegExp(`^Visit your ${name} ·`));

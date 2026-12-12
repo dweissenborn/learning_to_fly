@@ -12,6 +12,7 @@ import { plotsFor, type Plot } from './plots';
 import type { Spot } from './setting';
 
 type WorldProps = IslandProps & {
+  onPlay?: () => void;
   island: IslandDef; state: IslandState; children?: ReactNode; builds?: boolean; previousJourney?: boolean; onFriend?: () => void; onStars?: () => void;
 };
 
@@ -143,6 +144,7 @@ export function World(props: WorldProps) {
         <Miniature piece={selected.piece} /><div><b>{selected.name}</b> · {selected.region}<br />{caption}</div>
         {touring && <div className="stop-count">{progress}</div>}
         <Btn className="small" onPress={() => focus(selected)}>Again</Btn>
+        {selected.piece === 'arcade' && props.onPlay && <Btn className="primary small" onPress={props.onPlay}>Play here</Btn>}
         {touring && <Btn className="primary small next-stop" onPress={() => focus(stops[(at+1) % stops.length])}>
           {at+1 === stops.length ? 'First stop' : 'Next stop'} <span aria-hidden>➜</span>
         </Btn>}
