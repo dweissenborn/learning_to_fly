@@ -336,3 +336,26 @@
 @media (max-height: 499px), (min-width: 641px) and (max-height: 760px) {
   .shell:has(> .activity-tools) > .bottombar { position: static; flex-wrap: wrap; }
 }
+
+.island-bar .save-btn { border: 2px solid var(--flight-edge); min-height: 44px; }
+.save-menu { overflow-y: auto; overscroll-behavior: contain; }
+.save-menu p { margin: 0; }
+@media (max-width: 600px) {
+  .island-bar .save-btn > [aria-hidden] { display: none; }
+  .island-bar .flight-logo { width: clamp(65px,25vw,122px); }
+  .island-bar .small { font-size: .8rem; padding-inline: .4rem; }
+}
+@media (max-width: 380px), (max-height: 499px) {
+  .shell:has(.night-run) > .activity-tools { position: static; }
+}
+
+.save-menu .stack { gap: .55rem; line-height: 1.4; }
+.save-actions { flex-wrap: wrap; gap: .4rem; }
+.save-actions .btn { flex: 1 1 auto; line-height: 1.2; }
+@media (max-width: 420px), (max-height: 480px) {
+  .save-menu { padding: .55rem; }
+  .save-menu [role=dialog] { font-size: .87rem; }
+  .save-actions .btn { padding-inline: .5rem; min-height: 44px; }
+}
+
+.save-learner { display: block; overflow-wrap: anywhere; color: var(--accent-deep); }

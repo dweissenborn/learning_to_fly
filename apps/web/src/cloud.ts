@@ -162,8 +162,13 @@ export function useCloudSync() {
   useEffect(() => {
     void checkSignIn();
     const online = () => { void checkSignIn().then(() => syncNow()); };
+    const offline = () => set({ state: 'offline' });
     addEventListener('online', online);
-    return () => removeEventListener('online', online);
+    addEventListener('offline', offline);
+    return () => {
+      removeEventListener('online', online);
+      removeEventListener('offline', offline);
+    };
   }, []);
   useEffect(() => {
     if (!on) return;

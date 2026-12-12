@@ -10,6 +10,10 @@ The learner starts on Home Island and builds it up: each finished session adds o
 - **Story Woods** is reading to follow a story: who, where and when, order, causes, pronouns, feelings, main idea.
 - **Lantern Peaks** is reading to think about life. It stays "coming up" until the gate in the plan opens.
 
+Choose **Fly the mail** on Home Island. Deliver the first four letters to the lighthouse, treehouse, dock and star dome. Press **Follow the stars** on the map to find Pip the whale. Read a clue, choose a constellation and move the plane along the lights. **Count with me** shows the hops. After the rescue, choose Otter, Moth or Puffin in any order. Their changes to Whalesong Island stay visible on return. The flights are optional and do not use a lesson or change skill scores.
+
+**Save** on the island, in a lesson or during a flight shows whether this learner is linked. A linked family account syncs learning records, notes and settings automatically when online. **Save my progress** requests a sync immediately. Flight stamps, island discoveries and in-progress bookmarks stay in this browser for this learner. Check **Grown-ups → Data and report** before moving devices.
+
 Turn on **Story** in **Grown-ups → Settings**, then choose **Story → Open island adventures**. A finished storybook can go into the harbour show. Answer a visitor’s invitation, follow the return letter and decide where the original and its picture stamps will go. On later visits, look under **What your stamps changed** to explore what the island made. Stamps left in person and stamps sent by post open different finds.
 
 After a delivery, **Read the two mystery letters** opens the bell boat search. One island describes its sail. The other explains how to count its dock number. The learner can keep both clues beside the chart, investigate any dock and pick up the same search from **The bell boat** on the adventure shelf. These voyages and island memories stay with the learner in this browser and work offline.

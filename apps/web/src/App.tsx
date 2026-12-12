@@ -28,7 +28,7 @@ import { FlightLogo } from './flight/Boarding';
 import { AirMail, IslandFlights } from './flight/AirMail';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars';
 
 interface Route {
   screen: Screen; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
@@ -138,6 +138,7 @@ export function App() {
     {available.map(m => <Btn key={m.id} className="small" autoFocus={active === m.id} aria-current={active === m.id ? 'page' : undefined}
       onPress={() => { if (active !== m.id) openActivity(m.id); }}>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}</Btn>)}
   </nav>;
+  const tools = <>{nav}<SaveMenu /></>;
   const rest = (why: 'break' | 'rapid', waits?: string) => go('lounge', { why, waits: waits ?? (active === 'reading' ? 'reading' : 'math'), breakFrom: active });
 
   if (!settings.onboarded && screen !== 'rescout' && screen !== 'regrammar' && isFamily(cloud.me) && !cloud.link && !newHere)
@@ -148,7 +149,7 @@ export function App() {
     const m = available.find(m => m.id === active);
     const Activity = m?.Screen;
     return <div className={active === 'reading' ? 'shell reading-shell' : 'shell'}>
-      <ActivitySky key={active} scene={active} tools={<>{nav}<SaveMenu /></>}>
+      <ActivitySky key={active} scene={active} tools={tools}>
         <ActivityEntry id={active} enabled={!!m} settings={settings} events={events} progress={progress} limited={budgetUsed && !!m?.sessions && !m.freeReading} onExit={() => go('home')}>
           {active === 'reading' ? <Session settings={settings} events={events} progress={progress} strand={route.strand} onExit={() => go('home')} onBreak={rest} />
             : active === 'today' ? <Bookmark name="today"><Today settings={settings} progress={progress} events={events} onExit={() => go('home')} /></Bookmark>
@@ -157,10 +158,10 @@ export function App() {
         </ActivityEntry>
       </ActivitySky></div>;
   }
-  if (screen === 'mail') return <div className="shell">{nav}<Bookmark name="airmail"><AirMail onExit={() => go('home')} /></Bookmark></div>;
-  if (screen === 'lounge') return <div className="shell">{nav}<Lounge settings={settings} events={events} why={route.why ?? 'break'} waits={route.waits}
+  if (screen === 'mail' || screen === 'stars') return <div className="shell"><div className="activity-tools">{tools}</div><Bookmark name="airmail"><AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')} onMail={() => go('mail')} onExit={() => go('home')} /></Bookmark></div>;
+  if (screen === 'lounge') return <div className="shell"><div className="activity-tools">{tools}</div><Lounge settings={settings} events={events} why={route.why ?? 'break'} waits={route.waits}
     onBack={() => openActivity(route.breakFrom ?? 'reading')} onJourney={() => go('map', { ...route, mapFrom: 'lounge' })} onHome={() => go('home')} /></div>;
-  if (screen === 'map') return <div className="shell">{nav}<JourneyMap settings={settings} progress={progress} backLabel={route.mapFrom ? 'Back to the lounge' : undefined}
+  if (screen === 'map') return <div className="shell"><div className="activity-tools">{tools}</div><JourneyMap settings={settings} progress={progress} backLabel={route.mapFrom ? 'Back to the lounge' : undefined}
     onExit={() => route.mapFrom ? go('lounge', { why: route.why, waits: route.waits, breakFrom: route.breakFrom }) : go('home')} /></div>;
   if (screen === 'adult') return <div className="shell"><Adult settings={settings} events={events} progress={progress} settingsTab={route.settingsTab}
     onExit={() => go('home')} onRescout={() => go('rescout')} onGrammar={() => go('regrammar')} /></div>;
@@ -202,6 +203,7 @@ export function App() {
     <header className="topbar island-bar">
       <FlightLogo />
       <span className="spacer" />
+      <SaveMenu />
       <Btn className="quiet small" onPress={() => go('adult')}>Grown-ups</Btn>
       <Btn className="iconbtn" aria-label="Comfort settings" onPress={() => setDialog('comfort')}>⚙️</Btn>
     </header>
@@ -211,7 +213,7 @@ export function App() {
         <div className="dispatch">
           <section className="picker stack" aria-labelledby="pick-h">
             <h2 id="pick-h" className="sr-only">What would you like to do?</h2>
-            <Bookmark name="airmail"><IslandFlights>
+            <Bookmark name="airmail"><IslandFlights onStars={() => go('stars')}>
               {available.map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.includes('reward:' + m.id);
                 return <Btn key={m.id} data-port={m.id} className={last && !full ? 'pin selected' : 'pin'}
                   aria-label={m.title + (last && settings.lastModule ? ' · Last time' : '')}

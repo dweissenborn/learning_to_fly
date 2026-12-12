@@ -152,16 +152,25 @@ function Signals({ stamps }: { stamps: Port[] }) {
   </svg>;
 }
 
-export function FlightScene({ children, stamps, trip, night, explore }: {
-  children: ReactNode; stamps: Port[]; trip?: Trip; night: boolean; explore?: boolean;
+export function FlightScene({ children, stamps, trip, night, explore, onStars, onLand }: {
+  children: ReactNode; stamps: Port[]; trip?: Trip; night: boolean; explore?: boolean; onStars?: () => void; onLand?: (port: Port) => void;
 }) {
   const [detour, setDetour] = useState<Trip>({ from: { x: 846, y: 142 }, to: start });
   return <div className="sky-chart">
-    <div data-explore={explore} className={night ? 'seascape night' : 'seascape'} onPointerUp={e => {
+    <div data-explore={explore} className={night ? 'seascape night' : 'seascape'} onClick={e => {
       // Decorative free flight, never a prerequisite for a delivery or lesson.
-      if (!explore || e.button !== 0) return;
+      if (e.button !== 0) return;
       const rect = e.currentTarget.getBoundingClientRect();
       const x = 1000 * (e.clientX - rect.left) / rect.width, y = 560 * (e.clientY - rect.top) / rect.height;
+      if (onStars && x >= 525 && x <= 755 && y < 87) return onStars();
+      if (onLand) {
+        // Tapping the painting works as well as pressing its labelled pin.
+        if (x > 75 && x < 303 && y > 95 && y < 310) return onLand('reading');
+        if (x > 695 && x < 942 && y > 95 && y < 315) return onLand('story');
+        if (x > 348 && x < 656 && y > 60 && y < 234) return onLand('math');
+        if (x > 300 && x < 671 && y > 316 && y < 502) return onLand('today');
+      }
+      if (!explore) return;
       setDetour({ from: detour.to, to: { x: Math.max(100, Math.min(900, x)), y: Math.max(60, Math.min(495, y)) } });
     }}>
       <img className="land" src={island} alt="" />

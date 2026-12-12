@@ -139,6 +139,8 @@ export class DB extends Dexie {
   }
 }
 export const db = new DB();
+// Just the flight board (no name, writing, lessons or scores), scoped to the open learner.
+export const flightCheckpoint = 'ltf.flight.' + db.name;
 
 const mark = (keys: string[]) => db.outbox.bulkPut(keys.map((key) => ({ key, v: crypto.randomUUID() })));
 type NewEvent = LogEvent extends infer E ? (E extends LogEvent ? Omit<E, 'id' | 'ts'> : never) : never;
@@ -221,5 +223,6 @@ export const wipeAll = async () => {
   await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox, db.photos], async () => {
     await db.events.clear(); await db.notes.clear(); await db.kv.clear(); await db.outbox.clear(); await db.photos.clear();
   });
+  try { localStorage.removeItem(flightCheckpoint); } catch { /* storage may be disabled */ }
   forgetDb();
 };

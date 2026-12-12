@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { db, expiredBookmark } from './db';
+import { db, expiredBookmark, flightCheckpoint } from './db';
 
 interface Page { page: string; fields: Record<string, unknown>; ts: number }
 interface Store { fields: Page['fields']; save: () => void; forget: () => void }
@@ -9,11 +9,46 @@ const Context = createContext<Store | null>(null);
 // in the same render as the question, including a return to partially filled answer boxes.
 const pages = new Map<string, Page>();
 const writers = new Map<string, Store>();
+// IndexedDB commits can be interrupted by closing the tab on the very last frame.
+// Keep only the pending flight board until its write completes. Other activities never
+// go through localStorage. Cross-tab changes replace this book, not the current lesson.
+const mailKey = 'bookmark:airmail';
+let refreshMail: (() => void) | undefined;
+function receiveFlight(raw: string | null) {
+  if (!raw) return;
+  try {
+    const board = JSON.parse(raw) as Page;
+    if (board.page !== '' || !board.fields?.mail || !Number.isFinite(board.ts) ||
+        board.ts <= (pages.get(mailKey)?.ts ?? 0)) return;
+    pages.set(mailKey, board);
+    refreshMail?.();
+  } catch { /* Interrupted or inaccessible checkpoint. Keep the IndexedDB copy. */ }
+}
+function checkFlight() {
+  try { receiveFlight(localStorage.getItem(flightCheckpoint)); } catch { /* private browsing */ }
+}
+if (typeof window !== 'undefined') window.addEventListener('storage', e => {
+  if (e.key === flightCheckpoint) receiveFlight(e.newValue);
+});
+async function writeFlight(value: Page) {
+  const raw = JSON.stringify(value);
+  try { localStorage.setItem(flightCheckpoint, raw); } catch { /* IndexedDB still works */ }
+  await db.kv.put({ key: mailKey, value });
+  try {
+    if (localStorage.getItem(flightCheckpoint) === raw) localStorage.removeItem(flightCheckpoint);
+  } catch { /* private browsing */ }
+}
 let ready: Promise<void> | undefined;
 let loaded = false;
 export function loadBookmarks() {
   return ready ??= db.kv.where('key').startsWith('bookmark:').toArray().then(rows => {
-    for (const row of rows) pages.set(row.key, row.value as Page);
+    for (const row of rows) {
+      if (!pages.has(row.key) || pages.get(row.key)!.ts < (row.value as Page).ts) pages.set(row.key, row.value as Page);
+    }
+    const stored = pages.get(mailKey);
+    checkFlight();
+    const recovered = pages.get(mailKey);
+    if (recovered && recovered !== stored) void writeFlight(recovered);
     loaded = true;
   });
 }
@@ -22,13 +57,19 @@ export function loadBookmarks() {
 export function Bookmark({ name, page = '', children }: { name: string; page?: string; children: ReactNode }) {
   const [hydrated, setHydrated] = useState(loaded);
   useEffect(() => { if (!hydrated) void loadBookmarks().then(() => setHydrated(true)); }, [hydrated]);
-  return hydrated ? <OpenPage key={name + '/' + page} name={name} page={page}>{children}</OpenPage> : null;
+  const [revision, setRevision] = useState(0);
+  useLayoutEffect(() => {
+    if (name !== 'airmail') return;
+    refreshMail = () => setRevision(n => n + 1);
+    return () => { refreshMail = undefined; };
+  }, [name]);
+  return hydrated ? <OpenPage key={name + '/' + page + '/' + revision} name={name} page={page}>{children}</OpenPage> : null;
 }
 
 function OpenPage({ name, page, children }: { name: string; page: string; children: ReactNode }) {
   const key = 'bookmark:' + name;
   const [store] = useState<Store>(() => {
-    const saved = pages.get(key);
+    let saved = pages.get(key);
     const fields = saved?.page === page && !expiredBookmark(key, saved.ts) ? { ...saved.fields } : {};
     let queued = false, forgotten = false;
     return { fields, save() {
@@ -37,9 +78,15 @@ function OpenPage({ name, page, children }: { name: string; page: string; childr
       queueMicrotask(() => {
         queued = false;
         if (forgotten || writers.get(key) !== store) return;
-        const value = { page, fields: { ...fields }, ts: Date.now() };
+        if (key === mailKey) {
+          checkFlight();
+          if (pages.get(key) !== saved) return;
+        }
+        const value = { page, fields: { ...fields }, ts: Math.max(Date.now(), (saved?.ts ?? 0) + 1) };
         pages.set(key, value);
-        void db.kv.put({ key, value });
+        saved = value;
+        if (key === mailKey) void writeFlight(value);
+        else void db.kv.put({ key, value });
       });
     }, forget() {
       forgotten = true;

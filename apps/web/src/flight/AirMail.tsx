@@ -1,8 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useBookmarkState } from '../Bookmark';
 import { sfx, stopSpeaking } from '../media';
-import { Btn, SpeakBtn } from '../ui';
+import { Btn } from '../ui';
 import { FlightScene, places, ports, start, type Port, type Trip } from './FlightScene';
+import { FlightVoice, NightFlight, StarLink } from './NightFlight';
 
 type Letter = {
   port: Port; title: string; item: string; clue: string; need: string; total: number; reply: string;
@@ -31,20 +32,28 @@ interface Logbook { next: number; packed: number; here?: Port; delivered: boolea
 const blank: Logbook = { next: 0, packed: 0, delivered: false, stamps: [] };
 
 // Shared with the island. Bookmarks are saved per learner on this device and never score a lesson.
-export function IslandFlights({ children }: { children: ReactNode }) {
+export function IslandFlights({ children, onStars }: { children: ReactNode; onStars: () => void }) {
   const [book] = useBookmarkState('mail', blank);
-  return <FlightScene stamps={book.stamps} night={book.next >= 4} explore>{children}</FlightScene>;
+  const lit = book.stamps.includes('math');
+  return <>
+    <FlightScene stamps={book.stamps} night={book.next >= 4} explore onStars={lit ? onStars : undefined}>{children}</FlightScene>
+    {lit && <StarLink onPress={onStars} />}
+  </>;
 }
 
-export function AirMail({ onExit }: { onExit: () => void }) {
+export function AirMail({ onExit, onMail, onStars, stars, pictures }: {
+  onExit: () => void; onMail: () => void; onStars: () => void; stars: boolean; pictures: boolean;
+}) {
   const [book, save] = useBookmarkState('mail', blank);
   const { packed, here, delivered, stamps, next } = book;
   const [trip, setTrip] = useState<Trip>(() => ({ from: { x: 846, y: 112 }, to: here ? places[here] : start }));
   const [hint, setHint] = useBookmarkState('hint', '');
   const heading = useRef<HTMLHeadingElement>(null);
+  const lit = stamps.includes('math');
+  if (stars && lit) return <NightFlight onMail={onMail} pictures={pictures} />;
   const letter = letters[next];
   const move = (change: number) => {
-    setHint('');
+    stopSpeaking(); setHint('');
     sfx.tap(change > 0);
     save({ ...book, packed: packed + change });
   };
@@ -71,9 +80,9 @@ export function AirMail({ onExit }: { onExit: () => void }) {
     window.scrollTo(0, 0);
   };
   const item = packed !== 1 ? letter.item : letter.item === 'lenses' ? 'lens' : letter.item.slice(0, -1);
-  const completed = next === 3 ? 'All four places lit up! Try a night flight.'
+  const completed = next === 3 ? 'All four places lit up! Follow the stars or fly more mail.'
     : next === 7 ? 'You flew all eight letters! Fly them again whenever you like.' : '★ Mail delivered!';
-  const instruction = hint || 'Pack what they need. Tap a place to fly there.';
+  const instruction = hint || 'Pack what they need. Pick a place on the map.';
   const note = delivered ? letter.reply : letter.clue + ' ' + letter.need;
   return <main className="mail-run">
     <div className="row mail-head">
@@ -84,9 +93,12 @@ export function AirMail({ onExit }: { onExit: () => void }) {
     <div className="dispatch">
       <section className="air-paper stack mail-note" aria-label="Island letter">
         <h2 tabIndex={-1} ref={heading}>{delivered ? 'Delivered to the ' + places[letter.port].name + '!' : letter.title}</h2>
-        {delivered && <div className="vista arrival" data-scene={letter.port} aria-hidden><div className="horizon" /></div>}
+        {delivered && <div className="vista arrival" data-scene={letter.port} aria-hidden><div className="horizon" />
+          <span className="mail-wildlife" data-letter={next} />
+        </div>}
         <p key={next} className="note-text">{note}</p>
-        <SpeakBtn className="small" lines={[note, delivered ? completed : instruction]} k={'mail-' + next + '-' + delivered + hint} />
+        <FlightVoice lines={delivered ? [note, completed] : [note, instruction, ...ports.map(id => places[id].name)]}
+          id={'mail-' + next + '-' + delivered + hint} />
         {!delivered ? <>
           <div role="group" className="counter" aria-label={'Pack ' + letter.item}>
             <Btn aria-label="Take one out" isDisabled={packed === 0} onPress={() => move(-1)}>−</Btn>
@@ -97,10 +109,14 @@ export function AirMail({ onExit }: { onExit: () => void }) {
         </> : <Btn className="sun-btn" onPress={readNext}>{next === 3 ? 'Fly at night' : next === 7 ? 'Fly by day' : 'Next letter'} <span aria-hidden>➜</span></Btn>}
         <div role="status" className="mail-hint">{delivered ? completed : instruction}</div>
       </section>
-      <FlightScene stamps={stamps} trip={trip} night={next >= 4}>
-        {ports.map(id => <Btn key={id} data-port={id} className={'pin' + (here === id && (hint || delivered) ? ' selected' : '')}
-          isDisabled={delivered} onPress={() => fly(id)}>{places[id].name}</Btn>)}
-      </FlightScene>
+      <div className="stack mail-map">
+        {lit && <StarLink onPress={onStars} />}
+        <FlightScene stamps={stamps} trip={trip} onLand={delivered ? undefined : fly} night={next >= 4} onStars={lit ? onStars : undefined}>
+          {ports.map(id => <Btn key={id} data-port={id} className={'pin' + (here === id && (hint || delivered) ? ' selected' : '')}
+            isDisabled={delivered} onPress={() => fly(id)}>{places[id].name}</Btn>)}
+        </FlightScene>
+        {!lit && <p className="star-invite">Light up all 4 places to find a secret in the stars.</p>}
+      </div>
     </div>
     <Btn className="small" onPress={onExit}>← Back to my island</Btn>
   </main>;

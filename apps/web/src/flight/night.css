@@ -1,0 +1,165 @@
+/* The comet over the dome also has a full-size target, clear of all four landing pins. */
+.btn.star-link {
+  padding: .44rem .8rem; gap: .66rem; border: 2px solid #13365f;
+  background: linear-gradient(95deg,#11265fe0,#1e3169bd), url(./aurora.webp) 50% 19% / cover;
+  box-shadow: 0 3px 0 #071e41; color: #fffbe9; min-height: 54px; line-height: 1.18;
+}
+.btn.star-link[data-hovered] { background-color: #214e88; border-color: #ffbf3d; }
+.star-trail { width: 5rem; max-width: 24%; filter: drop-shadow(0 0 5px #ffcd60aa); }
+.star-link > span:last-child { color: #ffdc78; }
+.star-invite { color: var(--accent-deep); font-weight: 700; margin: 0; text-align: center; font-size: .9rem; }
+.night-run .mail-note h2 { font-size: 1.12rem; line-height: 1.36; }
+.night-run .mail-note { padding-top: 1.4rem; }
+.sky-help:not(:empty) { color: var(--accent-deep); font-weight: 700; border-top: 2px dashed var(--flight-edge); padding-top: .5rem; }
+.sky-help:empty { display: none; }
+.flight-sum { display: flex; justify-content: space-between; flex-wrap: wrap; color: var(--accent-deep); }
+.night-world { container-type: inline-size; }
+.night-frame {
+  position: relative; aspect-ratio: 16/9; isolation: isolate; border-radius: clamp(15px,3cqw,28px);
+  background: #10295b; overflow: hidden;
+  box-shadow: 0 0 0 3px var(--sky-ink), 0 5px 0 1px var(--sky-ink), 0 13px 24px #0d345f24;
+}
+.night-frame > .star-trail { position: absolute; width: 23%; top: 5%; left: 37%; }
+.chart-plane, .parked-plane, .leaping-pip, .pip-guide, .fog-bank { position: absolute; height: auto; pointer-events: none; }
+.chart-plane, .parked-plane { width: 19%; translate: -50% -50%; top: 19%; }
+.chart-plane { filter: drop-shadow(0 3px 4px #04184088); }
+.night-frame[data-plot="true"] .chart-plane { top: 41%; }
+.pip-guide { width: 15%; top: 3%; right: 6%; }
+.leaping-pip { width: 43%; left: 17%; bottom: 9%; filter: drop-shadow(0 5px 10px #07266e); }
+.sky-choices {
+  position: absolute; inset: 37% 9% 7%; display: grid; gap: 7%; grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: end;
+}
+.btn.sky-choice {
+  flex-direction: column; width: 100%; min-width: 0; height: auto; gap: 1.1cqw; padding: 1.9cqw;
+  color: #fffbe0; background: linear-gradient(150deg,#0d266ec7,#102354f7); border: 2px solid #a5e0ff;
+  line-height: 1.16; font-weight: 800; border-radius: clamp(12px,2.6cqw,28px); box-shadow: 0 4px 0 #052056;
+}
+.sky-choice svg { display: block; width: 26cqw; height: 18cqw; filter: drop-shadow(0 0 4px #ffc91fa1); }
+.btn.sky-choice:is([data-hovered],[data-focus-visible]) { border-color: #ffdd70; background: #16396f; }
+.night-world .btn[data-focus-visible] { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 8px #102545; }
+.sky-pal {
+  display: block; flex: none; width: 3.1rem; aspect-ratio: 1;
+  background: url(./pals.webp) var(--pal-x) center / 318% auto no-repeat;
+}
+.sky-pal[data-pal="arch"] { --pal-x: 0%; }
+.sky-pal[data-pal="tree"] { --pal-x: 50%; background-size: 267% auto; }
+.sky-pal[data-pal="shell"] { --pal-x: 100%; }
+.night-frame .sky-pal { position: absolute; width: 17%; top: 2%; right: 7%; filter: drop-shadow(0 4px 4px #03174787); }
+.night-frame[data-arrived="true"] .sky-pal { width: 25%; top: auto; bottom: 1%; right: 1%; }
+.fog-bank { width: 112%; bottom: -6%; left: -12%; display: none; }
+.lit-lamp { filter: drop-shadow(0 0 8px #ffac18) drop-shadow(0 0 4px #ffd034); }
+.friends, .flight-tools { display: grid; gap: .6rem; margin-top: 1.05rem; }
+.friends { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.friends .btn { font-weight: 800; padding: .45rem; gap: .25rem; line-height: 1.25; box-shadow: 0 3px 0 var(--sky-ink); }
+.friends small { display: block; color: var(--accent-deep); font-weight: 700; font-size: .8rem; }
+.flight-tools { grid-template-columns: 1fr 1fr; align-items: center; gap: 1rem; }
+.flight-tools .sky-help { grid-column: 1/-1; text-align: center; border: 0; padding: 0; line-height: 1.35; }
+.flight-tools .sky-help p { margin: 0; }
+.flight-tools .counter { padding: 4px; background: var(--paper); border: 2px solid var(--flight-edge); border-radius: 32px; }
+.flight-tools .counter > .btn { border-radius: 100%; min-width: 46px; width: 46px; min-height: 46px; }
+.flight-exits { gap: .6rem; flex-wrap: wrap; }
+.light-rail { position: absolute; inset: 73% 0 0; background: linear-gradient(#07154100,#071841 45%); }
+.light-rail input {
+  position: absolute; inset: -52% 0 0; background: none; width: calc(84% + 30px); margin: 0 auto; height: 152%;
+  min-height: 44px; cursor: pointer; appearance: none; touch-action: pan-y;
+}
+.light-rail input::-webkit-slider-thumb { appearance: none; width: 30px; height: 44px; background: transparent; }
+.light-rail input::-moz-range-thumb { width: 30px; height: 44px; background: transparent; border: 0; }
+.light-rail input:focus-visible { outline: 3px solid white; outline-offset: -3px; border-radius: 12px; }
+.light-numbers {
+  position: absolute; inset: 4% 3.8% 0; display: grid; grid-template-columns: repeat(11,1fr);
+  pointer-events: none; align-items: center; justify-items: center; color: white; font-size: clamp(.8rem,4.7cqw,1.35rem);
+  font-weight: 800; line-height: 1; letter-spacing: 0;
+}
+.light-numbers span { display: grid; place-items: center; width: 7.6cqw; aspect-ratio: 1; border-radius: 50%; }
+.light-numbers [data-start="true"] { box-shadow: inset 0 0 0 2px #ffda55; }
+.light-numbers [data-lit="true"] { background: #ffde68; color: #0a295a; }
+@container (width < 32rem) {
+  .friends .btn { flex-direction: column; font-size: .9rem; padding: .4rem .1rem; overflow-wrap: anywhere; }
+  .friends .sky-pal { width: min(20cqw,4rem); }
+  .friends small { font-size: .74rem; }
+  .sky-choices { inset-inline: 5%; gap: 5%; }
+  .btn.sky-choice { font-size: .95rem; }
+  .flight-tools { grid-template-columns: 1fr; gap: .55rem; }
+}
+@container (width < 16rem) {
+  .sky-choice svg { height: 13cqw; }
+  .btn.sky-choice { font-size: .84rem; padding: .2rem; }
+  .friends { grid-template-columns: 1fr; }
+  .friends .btn { flex-direction: row; }
+  .night-frame[data-plot="true"] { padding-bottom: 56px; box-sizing: content-box; }
+  .night-frame[data-plot="true"] .land { height: calc(100% - 56px); }
+  .night-frame[data-plot="true"] .chart-plane { top: 28%; }
+  .light-rail { top: auto; height: 56px; }
+  .light-rail input { top: -25cqw; height: calc(100% + 25cqw); }
+  .light-numbers { font-size: 5.4cqw; }
+}
+@media (max-width: 960px) {
+  .night-run .mail-note { display: flex; flex-flow: row wrap; gap: .42rem; padding: 1rem .8rem .65rem; }
+  .night-run .mail-note > :is(p,h2,.sky-help,strong) { width: 100%; }
+  .night-run .mail-note .btn { flex: 1 1 auto; }
+  .night-run .dispatch { gap: .8rem; }
+  .night-run .mail-head .stamp-count { font-size: .82rem; }
+  .night-run:has([data-arrived="true"],[data-map="true"]) .night-world { grid-row: 1; }
+}
+@media (min-width: 700px) and (max-height: 500px) {
+  .night-run { max-width: none; }
+  .night-run .dispatch { grid-template-columns: minmax(265px,1fr) minmax(0,1.42fr); }
+  .night-run .night-world { grid-column: 2; }
+}
+:root[data-theme="calm"] :is(.night-frame,.star-link,.sky-pal) { filter: saturate(.55); }
+:root[data-theme="dark"] .night-frame > img.land { filter: brightness(.8); }
+:root:not([data-motion="full"]) .replay-flight { display: none; }
+@media (forced-colors: active) {
+  .light-rail input { appearance: auto; }
+  .light-numbers [data-lit="true"] { outline: 2px solid Highlight; }
+}
+
+/* Keep ambient motion finite. Motion settings change live, including during a replay. */
+:root[data-motion="full"] {
+  .night-frame .star-trail { animation: connect-stars 1.2s ease-out both; }
+  .chart-plane { transition: left .38s ease, top .4s ease; animation: glide-in .9s ease-out; }
+  .sky-choice svg { animation: wave-in .42s ease-out both; }
+  .sky-choice[data-hovered] svg { scale: 1.04; transition: scale .22s; }
+  .sky-hop { animation: count-hop .38s ease-out both; }
+  .sky-pal { animation: wave-in .7s ease-out both; }
+  .night-frame[data-arrived="true"] .sky-pal { animation-delay: 1.2s; }
+  .leaping-pip { animation: breach 2.8s both; }
+  .fog-bank { display: block; }
+  .far-bank { animation: cloud-passage 2s ease-in-out both; }
+  .near-bank { animation: cloud-passage 1.45s ease-in-out both; scale: -1 1; }
+  .bay-beam { transform-origin: 170px 140px; animation: find-shore 3.4s ease-in-out both; }
+  .lit-lamp path { animation: sing-out 1s ease-out 3; }
+  .sky-spark {
+    position: absolute; width: 19%; height: 3px; border-radius: 100%; pointer-events: none;
+    background: linear-gradient(90deg,#ffffda,transparent); top: 5%; left: 85%;
+    animation: night-comet 1.35s .6s ease-out both;
+  }
+}
+@keyframes connect-stars { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-12%); } }
+@keyframes count-hop { from { opacity: 0; translate: 0 12px; } }
+@keyframes glide-in { from { translate: 45% -85%; } }
+@keyframes wave-in { from { translate: 0 70%; opacity: 0; rotate: 9deg; } 65% { translate: 0 -5%; rotate: -3deg; } }
+@keyframes breach {
+  0%,36% { translate: -38% 120%; rotate: -24deg; }
+  65% { translate: -14% -24%; rotate: 4deg; }
+  85% { translate: -3% 3%; rotate: -4deg; }
+}
+@keyframes cloud-passage { 0%,20% { translate: 0 0; } 100% { translate: -104% 28%; visibility: hidden; } }
+@keyframes find-shore { from { rotate: -32deg; } 68% { rotate: 24deg; } to { rotate: 0deg; } }
+@keyframes sing-out { 50% { translate: 0 -9px; } }
+@keyframes night-comet {
+  0% { opacity: 0; transform: rotate(-20deg); }
+  15% { opacity: .9; }
+  100% { transform: translate(-430%, 26cqw) rotate(-20deg); opacity: 0; }
+}
+
+.mail-wildlife {
+  display: block; position: absolute; height: 97%; aspect-ratio: 1; right: 8%; bottom: 2%;
+  background: url(./mailPals.webp) left center / 200% auto no-repeat;
+}
+.mail-wildlife:is([data-letter="0"],[data-letter="3"],[data-letter="6"]) { display: none; }
+.mail-wildlife:is([data-letter="2"],[data-letter="4"]) { background-position: right center; }
+.mail-wildlife[data-letter="5"] { background: url(./calf.webp) center / contain no-repeat; }
+:root[data-motion="full"] .mail-wildlife { animation: wave-in .72s .36s ease-out both; }

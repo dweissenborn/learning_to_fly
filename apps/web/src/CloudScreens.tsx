@@ -1,9 +1,10 @@
 // Screens for the family cloud copy: who is learning on a new device, and the grown-ups' cloud card.
 import { useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components';
 import { Boarding } from './flight/Boarding';
 import { Btn } from './ui';
-import { currentDb, db, forgetDb, learnerDbs, switchDb, type Settings } from './db';
+import { currentDb, db, forgetDb, learnerDbs, switchDb, useSettings, type Settings } from './db';
 import { cloudStatus, createAndLink, isFamily, link, listLearners, openLearner, startSomeoneNew, syncNow, useCloudStatus, useLink, type Learner } from './cloud';
 
 /** First screen on a device with no learner yet, when a family member is signed in: carry on as someone saved, or set up someone new. */
@@ -66,6 +67,7 @@ export function CloudCard({ name }: { name: string }) {
     {lk ? <>
       <p style={{ margin: 0 }}>{name}'s progress is saved on this device and in your family's cloud copy. It opens on any device where a family member signs in.</p>
       <p role="status" className="tagline">{line}</p>
+      <p className="tagline">This status is for {name} on this device. Learning records, saved notes and settings sync automatically. Unfinished games and flight stamps stay in this browser.</p>
       {s.state === 'signed-out' && <a className="btn primary" href={signIn}>Sign in again</a>}
       <div className="row"><Btn className="small" onPress={() => syncNow()}>Save now</Btn><Btn className="small" onPress={load}>Switch learner</Btn></div>
       {others && <div className="row">
@@ -92,24 +94,47 @@ export function CloudCard({ name }: { name: string }) {
  * "Save my progress", for him. Everything is already saved on this device as he goes; this asks the browser to keep it,
  * sends it to the family copy now when this device is linked, and says plainly where it is saved.
  */
-export function SaveProgress() {
+export function SaveProgress({ close }: { close?: () => void } = {}) {
   const [msg, setMsg] = useState('');
   const save = async () => {
     setMsg('Saving…');
     await navigator.storage?.persist?.().catch(() => false);
-    const linked = !!(await db.kv.get('cloud')) && isFamily(cloudStatus().me);
-    if (linked) await syncNow();
-    const state = linked ? cloudStatus().state : 'local';
+    const linked = !!(await db.kv.get('cloud'));
+    if (linked && isFamily(cloudStatus().me)) await syncNow();
+    const state = !linked ? 'local' : !isFamily(cloudStatus().me) ? 'signed-out'
+      : cloudStatus().state === 'ok' && await db.outbox.count() ? 'syncing' : cloudStatus().state;
     const at = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     setMsg(state === 'ok' ? `Saved at ${at}, on this device and in your family's copy.`
       : state === 'local' ? `Saved at ${at} on this device.`
+      : state === 'syncing' ? 'Saved on this device. Still sending changes to your family’s copy.'
+      : state === 'gone' ? 'Saved on this device. Ask a grown-up to check the family copy.'
       : state === 'signed-out' ? `Saved at ${at} on this device. A grown-up needs to sign in again to send it to your family's copy.`
-      : `Saved at ${at} on this device. It goes to your family's copy when you are back online.`);
+      : `Saved at ${at} on this device. The family copy was offline.`);
   };
   return <div className="stack" style={{ gap: '0.3rem' }}>
-    <Btn className="big" onPress={save}><span className="ico" aria-hidden>💾</span>Save my progress</Btn>
+    {close ? <div className="row save-actions">
+      <Btn className="primary small" onPress={save}>Save my progress</Btn>
+      <Btn className="small" onPress={close}>Done</Btn>
+    </div> : <Btn className="big" onPress={save}><span className="ico" aria-hidden>💾</span>Save my progress</Btn>}
     <p role="status" className="tagline" style={{ margin: 0 }}>{msg}</p>
   </div>;
+}
+
+function SaveLocation() {
+  const learner = useSettings()?.name;
+  const link = useLink();
+  const cloud = useCloudStatus();
+  const pending = useLiveQuery(() => db.outbox.count(), []);
+  const status = !cloud.checked || link === undefined ? 'Checking your family copy…'
+    : !link ? 'This device only. A grown-up can set up a family copy.'
+    : cloud.state === 'offline' || !navigator.onLine ? 'Offline. Your changes are here on this device.'
+    : !isFamily(cloud.me) || cloud.state === 'signed-out' ? 'A grown-up needs to sign in to update your family copy.'
+    : cloud.state === 'ok' && pending === 0 ? 'Family copy updated at ' + time(cloud.at) + '.'
+    : 'Your family copy is updating…';
+  return <>
+    <strong>{learner && <span className="save-learner">{learner}</span>}{status}</strong>
+    <p>Every answer is saved the moment you give it. Your place in a game stays on this device.</p>
+  </>;
 }
 
 /** His request (2026-10-26): a save menu in the top bar while he reads or tells about today, so he can save any time. */
@@ -118,8 +143,10 @@ export function SaveMenu() {
     <Btn className="quiet small save-btn"><span aria-hidden>💾</span><span className="lbl"> Save</span></Btn>
     <Popover placement="bottom end" className="save-menu">
       <Dialog aria-label="Save" className="stack">
-        <p style={{ margin: 0 }}>Every answer is saved the moment you give it. Tap to save everything now.</p>
-        <SaveProgress />
+        {({ close }) => <>
+          <SaveProgress close={close} />
+          <SaveLocation />
+        </>}
       </Dialog>
     </Popover>
   </DialogTrigger>;
