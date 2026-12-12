@@ -22,6 +22,17 @@ export const repo = {
   profiles: () => all("SELECT c.learner, c.name, c.created FROM c WHERE c.kind = 'profile'"),
   get: async (learner, id) => (await c().item(id, learner).read()).resource ?? null,
   put: (learner, docs) => batch(learner, docs.map((d) => ({ operationType: 'Upsert', resourceBody: d }))),
+  saveIfCurrent: async (doc, tag) => {
+    try {
+      if (tag) await c().item(doc.id, doc.learner).replace(doc, { accessCondition: { type: 'IfMatch', condition: tag } });
+      else await c().items.create(doc);
+      return true;
+    } catch (e) {
+      // A newer request created or replaced the same device's board first.
+      if (e.code === 409 || e.code === 412) return false;
+      throw e;
+    }
+  },
   changes: (learner, since) => all({ query: 'SELECT * FROM c WHERE c._ts >= @since', parameters: [{ name: '@since', value: since }] }, learner),
   remove: async (learner) => batch(learner, (await all('SELECT c.id FROM c', learner)).map(({ id }) => ({ operationType: 'Delete', id }))),
   drop: (learner, ids) => batch(learner, ids.map((id) => ({ operationType: 'Delete', id }))), // LTF-39: one module's documents

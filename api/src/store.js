@@ -9,6 +9,8 @@
 //   { id: 'settings:<module>', learner, kind: 'module', data: object }     LTF-39: one per module, last write wins
 // Events and notes from a module other than reading carry `module` in their data (missing means reading).
 
+import { isStoryQuest, questDocuments, saveQuest } from './quests.js';
+
 export const ROLE = 'family';
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MODULE = /^[a-z][a-z0-9-]{0,31}$/;
@@ -55,7 +57,8 @@ export async function sync(repo, body) {
   const learner = id(body?.learner, 'learner');
   const since = Number.isFinite(body?.since) ? body.since : 0;
   const events = list(body.events, 'events'), notes = list(body.notes, 'notes'), gone = list(body.gone, 'gone');
-  if (events.length + notes.length + gone.length > MAX) throw bad('too many changes in one request');
+  const quests = questDocuments(learner, list(body.quests, 'quests'), bad);
+  if (events.length + notes.length + gone.length + quests.length > MAX) throw bad('too many changes in one request');
   for (const e of events) id(e?.id, 'event id');
   for (const n of notes) id(n?.id, 'note id');
   for (const g of gone) id(g, 'note id');
@@ -78,12 +81,18 @@ export async function sync(repo, body) {
   }
   if (docs.length) await repo.put(learner, docs);
 
-  const out = { events: [], notes: [], gone: [], settings: null, modules: {}, since };
+  const questAcks = [];
+  for (const doc of quests) {
+    const { name, device, revision } = await saveQuest(repo, doc);
+    questAcks.push({ name, device, revision });
+  }
+  const out = { events: [], notes: [], gone: [], settings: null, modules: {}, quests: [], questAcks, since };
   for (const d of await repo.changes(learner, since)) {
     out.since = Math.max(out.since, d._ts);
     if (d.kind === 'event') out.events.push(d.data);
     else if (d.kind === 'note') d.data ? out.notes.push(d.data) : out.gone.push(d.id.slice(2));
     else if (d.kind === 'settings') out.settings = d.data;
+    else if (d.kind === 'quest') out.quests.push(d.data);
     else if (d.kind === 'module') out.modules[d.id.slice('settings:'.length)] = d.data;
   }
   return out;
@@ -93,7 +102,8 @@ export async function sync(repo, body) {
 export async function deleteModule(repo, learnerId, module) {
   const learner = id(learnerId, 'learner');
   if (typeof module !== 'string' || !MODULE.test(module) || module === 'reading') throw bad('bad module');
-  const ids = (await repo.changes(learner, 0)).filter((d) => d.id === `settings:${module}` || ((d.kind === 'event' || d.kind === 'note') && d.data?.module === module)).map((d) => d.id);
+  const ids = (await repo.changes(learner, 0)).filter((d) => d.id === `settings:${module}` ||
+    (module === 'story' && isStoryQuest(d)) || ((d.kind === 'event' || d.kind === 'note') && d.data?.module === module)).map((d) => d.id);
   if (ids.length) await repo.drop(learner, ids);
   return { deleted: module, documents: ids.length };
 }
