@@ -1,4 +1,4 @@
-# Ripple Island, Paper Moon Island and Little Flag Island
+# Ripple Island, Paper Moon Island, Little Flag Island and Seal Rocks
 
 ## The pond that wrote back
 
@@ -69,6 +69,21 @@ Each raft needs a flag at each end. Each dancing crab needs one. Tap a spot to p
 
 If he has drawn Speck’s wave, the [Leaf parade](../apps/web/src/flight/LittleFlag.tsx) gives him a clue. Visit Speck on Reef Island and open [**My sketchbook → Join the dots**](../apps/web/src/islands/AnimalStory.tsx). A berry rides on Mari’s boat above the seven dots. If he played the parade first, the berry appears when he reopens the drawing. **Back to the story** returns to the same question and count.
 
+## Seal Rocks
+
+On **Pond bridge** the dry Moon arch has eight hooks and four bats. Hang four more and choose **Send Skip a copy**. One paper moon stays with Loop and one lights Skip’s stage. Look for the bat on it. Any wave in the original show or in **My shows** still waits when he returns. **Fly the mail → Skip’s note** goes straight to the theatre with Skip’s own moon until he receives the copy. Both routes work without Story or Math enabled.
+
+Choose a pair to go first. The [four signed notes](../apps/web/src/flight/sealStory.ts) give the two pairs different jobs. Read one aloud or tap it to hear it again. When the grown-up has enabled Who’s who help, **Who are they?** names the animals on request. Choose Suns or Stars to match the selected pair’s wish. Change the note to keep the same pair and hear a different request.
+
+| [Row](../apps/web/src/flight/sealSave.ts) | Suns | Stars | A ticket that counts only one group as the whole |
+| --- | --- | --- | --- |
+| A | 4/5 | 1/5 | 1/4 |
+| B | 3/8 | 5/8 | 3/5 |
+
+All windows in a row are equal. Count the requested group, then count every window. A ticket for the other group lights those windows. A ticket with the wrong whole asks for a recount. **Show me how** uses a separate example with two stars among three windows. Nothing is timed. See [the reading and fraction rationale](why-it-works.md#skips-moon-show).
+
+The [stage](../apps/web/src/flight/sealArt.ts) follows the director. The seals slide across the suns or sneeze a fish into the air under the stars. The gulls settle into a sunny nest or form a heart with their wings. **My acts** keeps the first performance of each pairing. Use **Back to my turn** to return to the current letter, row, ticket and help. Motion off shows the same outcome. The game keeps the theatre and Paper Moon in separate albums in the linked family copy and private game file.
+
 ## What to look for together
 
 [Reading a message and acting on it](backlog.md#ltf-12-understand-the-message-then-act-on-it) are separate opportunities. [“Only” on a sign](backlog.md#ltf-10-some-only-and-all-in-signs-and-steps) protects the paper. [Counting the hops](why-it-works.md#the-night-flight-to-whalesong-island) and [matching hooks to numbers](backlog.md#ltf-42-story-or-plain-numbers) give arithmetic a [purpose in the game](game-design.md#why-these-choices).
@@ -79,6 +94,10 @@ Let him pick the route with his usual supports. If he likes, swap roles for one 
 - Leaf changes from dry to wet on Sea bridge. Moon stays dry, so choosing Moon twice tells us little about reading the sign. The count changes from 4 to 5. Can he find the new group?
 - After a parade with two rafts, offer [five paper flags](why-it-works.md#five-flags-on-little-flag-island) and drawings of two rafts and three crabs. “Can all three crabs dance and one raft sail?” Watch for a pair and three singles before offering a model. If he started with three crabs, ask for both rafts instead.
 
+- Keep the seals and Row A. Change from the seals’ note to the gulls’ note. The same seals now want stars. Let him point to the words that helped. Try Row B with that same request, keeping the whole row in view.
+
+For an optional turn away from the screen, offer seven equal paper flags for Dot’s band. Alternate stripes and spots with a second stripe in the middle. Use the order stripes, spots, stripes, stripes, spots, stripes, spots. A note from Dot and the frogs reads “Skip and the pup waved. They want stripes. We want spots.” Ask “Which flags should I wave for Skip and the pup? How many out of all the flags?” He can point or ask to hear it again. Wave the flags he picks. This changes the whole to seven with four scattered stripes, without a set of tickets to choose from.
+
 An automatic reading, a hint and a voluntary reread give different information. Leave it open when unsure. [Interest varies](why-it-works.md#interests). Keep observations private and stop when he wants. A completed route cannot establish that a skill transferred.
 
 ## Checks for the next build
@@ -87,10 +106,11 @@ An automatic reading, a hint and a voluntary reread give different information. 
 - Overshoot a pad. Leave for a lesson. Return and count from the actual landing.
 - Leave for Today with a group in the boat. Reload, return through a different invitation and replay an earlier show. Check that the bridge, arch and group survived.
 - Leave one end of a raft bare. Return through the other entrance and check that the same flags are still in place.
+- Send a paper moon from a replay with one ring. Return to the same ring and the same unfinished group. Reopen an unfinished fraction on another device after the family copy acknowledges it.
 
-## Future proposal · A letter from Seal Rocks
+## Earlier idea for another visit · Moon clips
 
-After the Pond bridge moon show, **Send Skip a copy** takes a paper moon to Seal Rocks. **Fly the mail → Skip’s note** also works on a first visit. Ranger Jo supplies the moons on that route. Save this trip separately. Return to the same parcel or show and keep every Gull Island sketch.
+This earlier proposal about clips and reflections remains an idea for another visit. Keep the four performances, unfinished tickets and every Gull Island sketch if it is tried.
 
 > I’m Skip the seal. The pups want a night sky! Clip only the paper moons. One clip per moon.
 

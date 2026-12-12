@@ -13,9 +13,13 @@ import { Recovery } from './Recovery';
 import { recoverArcade } from './arcade/book';
 import { recoverRipple } from './flight/rippleBook';
 import { recoverFlags } from './flight/flagBook';
+import { recoverSeal } from './flight/SealRocks';
 import { recoverMoon } from './flight/moonBook';
 import { recoverAnswers } from './db';
+import { MODULES } from './modules';
+import { registerQuestFields } from './questSync';
 
+registerQuestFields(MODULES);
 const recovering = new URLSearchParams(location.search).has('recover');
 if (!recovering) {
   recoverAnswers();
@@ -23,6 +27,7 @@ if (!recovering) {
   void recoverRipple();
   void recoverMoon();
   void recoverFlags();
+  void recoverSeal();
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Safe>
   {recovering ? <Recovery /> : <GearProvider><App /></GearProvider>}

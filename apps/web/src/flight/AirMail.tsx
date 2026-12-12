@@ -7,6 +7,7 @@ import { FlightVoice } from './FlightVoice';
 import { NightFlight, StarLink } from './NightFlight';
 import { RippleLink } from './RippleIsland';
 import { MoonLink } from './PaperMoon';
+import { SealLink } from './SealRocks';
 import { FlagLink } from './FlagLink';
 
 type Letter = {
@@ -51,8 +52,8 @@ export function IslandStarLink({ onPress }: { onPress: () => void }) {
   return book.stamps.includes('math') ? <StarLink onPress={onPress} /> : null;
 }
 
-export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, onFlag, stars, pictures }: {
-  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; onMoon: () => void; onFlag: () => void; stars: boolean; pictures: boolean;
+export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, onFlag, onSeal, stars, pictures }: {
+  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; onMoon: () => void; onFlag: () => void; onSeal: () => void; stars: boolean; pictures: boolean;
 }) {
   const [book, save] = useBookmarkState('mail', blank);
   const { packed, here, delivered, stamps, next } = book;
@@ -103,6 +104,7 @@ export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, onFlag, sta
         <RippleLink onPress={onRipple} />
         <MoonLink onPress={onMoon} />
         <FlagLink onPress={onFlag} />
+        <SealLink onPress={onSeal} />
       </div>
     </div>
     <div className="dispatch">

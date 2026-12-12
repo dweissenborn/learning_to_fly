@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DB } from './db';
-import { MODULES } from './modules';
+import type { ModuleManifest } from './host';
 import { combine, isVoyage, project, questNames, type Board } from './questBoards';
 import { refreshQuestPages } from './Bookmark';
 
@@ -18,8 +18,12 @@ type Ledger = {
 };
 export const questKey = 'quest-sync';
 const keys = questNames.map(name=>'bookmark:'+name);
-const story = (key:string, a:unknown, b?:unknown, shelf?:unknown) =>
-  MODULES.find(m=>m.questFields)?.questFields?.(key,a,b,shelf);
+// The extensions import SaveMenu from the host. Resolve their save hook
+// at startup, after all manifests have loaded, to avoid an import cycle.
+let story:ModuleManifest['questFields'];
+export function registerQuestFields(modules:readonly ModuleManifest[]) {
+  story = modules.find(m=>m.questFields)?.questFields;
+}
 const serial = (value:unknown) => JSON.stringify(value);
 const newLedger = (learner:string): Ledger => ({
   learner, device:crypto.randomUUID(), seq:0, ready:false, saved:{}, received:{}, waiting:[],

@@ -34,17 +34,18 @@ import { World } from './islands/World';
 import { AirMail, IslandStarLink } from './flight/AirMail';
 import { RippleIsland, RippleLink } from './flight/RippleIsland';
 import { LittleFlag } from './flight/LittleFlag';
+import { SealRocks } from './flight/SealRocks';
 import { PaperMoon, type Origin } from './flight/PaperMoon';
 import type { SceneId } from './flight/rippleBook';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple' | 'moon' | 'flag';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple' | 'moon' | 'flag' | 'seal';
 
 interface Route {
   screen: Screen; island?: string; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
   why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
   game?: Game; arcadeFrom?: string; rewardId?: string;
-  whale?: boolean; shellReplay?: number;
+  visitFromMoon?: 'seal' | 'flag'; moonReplay?: { show:'pond-moon' | 'sea-shell'; wave:number };
   pondFrom?: 'home' | 'mail' | 'stars'; pondScene?: SceneId; origin?: Origin;
 }
 const home: Route = { screen: 'home' };
@@ -102,7 +103,7 @@ export function App() {
     const from = previous.current;
     previous.current = screen;
     if (screen === 'mail' && from !== 'ripple') {
-      const target = from === 'moon' ? '.moon-link' : from === 'flag' ? '.flag-link'
+      const target = from === 'moon' ? '.moon-link' : from === 'flag' ? '.flag-link' : from === 'seal' ? '.seal-link'
         : from === 'stars' ? '.star-link' : '.mail-head h1';
       document.querySelector<HTMLElement>(target)?.focus();
     }
@@ -215,16 +216,23 @@ export function App() {
         </ActivityEntry>
       </ActivitySky></Bonus.Provider></div>;
   }
-  if (screen === 'flag') return <div className="shell"><div className="activity-tools">{tools}</div>
-    <LittleFlag source={available.find(m => m.reefMail)?.reefMail} whale={!!route.whale}
-      onExit={() => route.whale ? go('moon',route) : go('mail')} />
-  </div>;
+  if (screen === 'flag' || screen === 'seal') {
+    const fromMoon = route.visitFromMoon === screen;
+    const back = () => fromMoon ? go('moon',route) : go('mail');
+    return <div className="shell"><div className="activity-tools">{tools}</div>
+      {screen === 'seal' ? <SealRocks sent={fromMoon} onExit={back} onMail={() => go('mail')} />
+        : <LittleFlag source={available.find(m => m.reefMail)?.reefMail} whale={fromMoon} onExit={back} />}
+    </div>;
+  }
   if (screen === 'moon') return <div className="shell"><div className="activity-tools">{tools}</div>
-    <PaperMoon origin={route.origin} initialReplay={route.shellReplay} focusWhale={previous.current === 'flag'}
-      onWhale={shellReplay => {
-        // Also return to the same wave if the whale came from the album.
-        history.replaceState({ ...history.state, route: { ...route, shellReplay } },'');
-        go('flag',{ ...route, whale:true, shellReplay });
+    <PaperMoon origin={route.origin} initialReplay={route.moonReplay}
+      focusTrip={previous.current === 'flag' || previous.current === 'seal' ? previous.current : undefined}
+      onTrip={(trip,wave) => {
+        // Preserve the exact encore on both the return link and browser Back.
+        const show = trip === 'seal' ? 'pond-moon' : 'sea-shell';
+        const visit:Route = { ...route, visitFromMoon:trip, moonReplay:wave === undefined ? undefined : {show,wave} };
+        history.replaceState({ ...history.state, route:visit },'');
+        go(trip,visit);
       }} onExit={() => route.origin ?
       go('ripple', { pondFrom:route.pondFrom, pondScene:route.pondScene }) : go('mail')} />
   </div>;
@@ -241,7 +249,7 @@ export function App() {
           }}
           back={from === 'stars' ? 'Whalesong Island' : from === 'mail' ? 'Fly the mail' : 'my island'} /> :
           <AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')}
-            onMail={() => go('mail')} onMoon={() => go('moon')} onFlag={() => go('flag')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
+            onMail={() => go('mail')} onMoon={() => go('moon')} onFlag={() => go('flag')} onSeal={() => go('seal')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
       </Bookmark>
     </div>;
   }

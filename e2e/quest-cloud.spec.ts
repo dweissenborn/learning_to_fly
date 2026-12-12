@@ -169,16 +169,21 @@ test('a parade from another device waits for the island without moving flags und
   // A second tab left on Home must not apply the other device's parade to this live puzzle.
   const home = await page.context().newPage();
   await api.connect(home);
+  const ready = home.waitForResponse('**/api/sync');
   await home.goto('/');
+  await (await ready).finished();
   await expect(button(home, 'Fly the mail')).toBeVisible();
   await page.bringToFront();
   const incoming = { device: crypto.randomUUID(), revision: 1, name: 'flag', value: { page: '', ts: Date.now(),
     fields: { book: { trail: { step: 'flags', flags: ['pearl'] }, parades: ['speck'] } } } };
   await page.context().setOffline(true);
   await sync(api.repo, { learner: 'first', quests: [incoming] });
-  const pulls = [page, home].map(tab => tab.waitForResponse('**/api/sync'));
+  // Both tabs observe the same table. The idle tab need not make a second
+  // request. Ignore any delayed response sent before the other device's move.
+  const pulled = page.waitForResponse(async r => r.url().endsWith('/api/sync') && r.ok()
+    && (await r.json()).quests?.some((q:{device:string})=>q.device === incoming.device));
   await page.context().setOffline(false);
-  for (const response of await Promise.all(pulls)) expect((await response.json()).quests).toContainEqual(incoming);
+  expect(await (await pulled).json()).toMatchObject({ quests:expect.arrayContaining([incoming]) });
   await button(page, 'Count with me').click();
   await expect(button(page, 'Sun raft, left end')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await local())?.value.fields.book, untilSynced).toEqual({
@@ -188,4 +193,44 @@ test('a parade from another device waits for the island without moving flags und
   await expect(button(page, 'My parades · 1')).toBeVisible();
   await expect(button(page, 'Sun raft, left end')).toHaveAttribute('aria-pressed', 'true');
   await expect(button(page, 'Pearl the crab')).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a sent moon survives a fresh device, including an act, a wrong ticket and the player’s example', async ({ page, browser }) => {
+  const api = await startMail(page);
+  const press = async (p:Page, ...labels:string[]) => {
+    for (const label of labels) await button(p,label).click();
+  };
+  await press(page,'Loop’s note');
+  await page.getByRole('button',{name:/Moon.*dry/}).click();
+  await press(page,'Try 4 bats','Send Skip a copy','Seals','Suns','4 out of 5',
+    'Another note','Stars','Row B','3 out of 8','Show me how');
+  const shows = async () => (await api.copy('first')).quests.filter(q => q.name === 'seal').map(q => q.value.fields.book);
+  await expect.poll(shows,untilSynced).toMatchObject([{
+    trail: { sent:true, crew:'seals', mark:'star', row:'B', ticket:2, model:true },
+    acts:[{crew:'seals', mark:'sun', row:'A', sent:true}],
+  }]);
+  await press(page,'Save');
+  const menu = page.getByRole('dialog',{name:'Save'});
+  await expect(menu).toContainText('2 side quests backed up.');
+  await expect(menu).toContainText('Family copy updated');
+  const other = await browser.newPage();
+  try {
+    await api.connect(other);
+    await other.goto('/?recover=1');
+    await other.getByRole('button',{name:/^Tester .*Game 1/}).click();
+    await expect(other.getByText('Side quests in this family copy · 2')).toBeVisible();
+    await press(other,'Open saved game','Fly the mail','Skip’s note');
+    await expect(other.locator('.seal-stamp')).toContainText('Loop');
+    await expect(button(other,'3 out of 8')).toHaveAttribute('aria-pressed','true');
+    await expect(button(other,'Hide example')).toBeVisible();
+    await expect(button(other,'My acts · 1')).toBeVisible();
+    await press(other,'5 out of 8');
+    await expect(button(other,'My acts · 2')).toBeVisible();
+    await expect.poll(async () => (await shows()).map(b=>b.acts.length).sort(),untilSynced).toEqual([1,2]);
+    await press(other,'Back to Fly the mail','Loop’s note');
+    await expect(button(other,'Send Skip a copy')).toBeVisible();
+    // New moves on a second device leave the playing tablet untouched.
+    await press(page,'Done');
+    await expect(button(page,'3 out of 8')).toHaveAttribute('aria-pressed','true');
+  } finally { await other.close(); }
 });
