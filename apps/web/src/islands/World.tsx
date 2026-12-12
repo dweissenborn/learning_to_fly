@@ -72,6 +72,7 @@ export function World(props: WorldProps) {
   const layer = useRef<HTMLDivElement>(null);
   const note = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const wasBuilding = useRef(builds);
   const startingRoute = useRef(false);
   // Only reset the painting on an island change. Keep the activity buttons
   // mounted, or their initial focus pulls him away from the island switcher.
@@ -96,9 +97,10 @@ export function World(props: WorldProps) {
     layer.current?.scrollIntoView({ block: 'start' });
   }, [page, !!placing]);
   useLayoutEffect(() => {
-    if (!builds || !list.current) return;
-    // Reveal the route button without pushing the island controls off a short screen.
-    list.current.scrollIntoView({ block: 'nearest' });
+    // Reveal the route only when opening My builds. On return the island
+    // restores focus to the arcade or animal that opened the side trip.
+    if (builds && !wasBuilding.current) list.current?.scrollIntoView({ block: 'nearest' });
+    wasBuilding.current = builds;
   }, [builds]);
   const focus = (p: Plot) => {
     const [x,y] = p.spot;
@@ -151,7 +153,7 @@ export function World(props: WorldProps) {
         {onFriend && <SpeakBtn className="small" lines={[progress,selected.name,selected.region,caption ?? ''].filter(Boolean)} k={'visit-' + selected.id} label="" />}
         {onFriend && <Btn className="small" aria-label="Close place" onPress={() => {
           stopSpeaking();
-          layer.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+          layer.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
           setActive(undefined);
         }}>×</Btn>}
       </div>}

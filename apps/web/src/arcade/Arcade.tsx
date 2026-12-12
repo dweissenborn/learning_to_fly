@@ -121,13 +121,13 @@ function Menu({ id, book, select }: { id: string; book: GameBook; select: (run: 
   </>;
 }
 
-type ArcadeProps = { id: string; game?: Game; onExit: () => void; back: string };
+type ArcadeProps = { id: string; game?: Game; onSelect: (game?: Game) => void; onExit: () => void; back: string };
 export function Arcade(props: ArcadeProps) {
   const book = useArcade(props.id);
   return book ? <Play {...props} book={book} /> : null;
 }
 
-function Play({ id, game, onExit, back, book }: ArcadeProps & { book: GameBook }) {
+function Play({ id, game, onSelect, onExit, back, book }: ArcadeProps & { book: GameBook }) {
   const [run, setRun] = useState(() => game ? book.games[game] ?? startRun(id,game) : undefined);
   const [saveFailed, setSaveFailed] = useState(false);
   const [hint, setHint] = useState(false);
@@ -140,10 +140,9 @@ function Play({ id, game, onExit, back, book }: ArcadeProps & { book: GameBook }
   const won = run?.won;
   useLayoutEffect(() => {
     title.current?.focus({ preventScroll:true });
-    // Bring the animal and controller together on short screens. The header
-    // and activities stay just a scroll away.
+    // Start at the menu or game on short screens. Activities are just above.
     const main = title.current?.closest('main');
-    if (run && main && innerHeight < 700) window.scrollTo(0,main.getBoundingClientRect().top+scrollY);
+    if (main && innerHeight < 700) window.scrollTo(0,main.getBoundingClientRect().top+scrollY);
     else window.scrollTo(0,0);
   }, [run?.game, run?.round, won]);
   useLayoutEffect(() => {
@@ -162,6 +161,7 @@ function Play({ id, game, onExit, back, book }: ArcadeProps & { book: GameBook }
   }
   function select(next?: Run) {
     stopSpeaking();
+    onSelect(next?.game);
     setHint(false); setMotion(undefined); say('');
     // A look around a game must not create an empty save that masks a backup.
     if (next && next.round > (book.games[next.game]?.round ?? 0)) save(next);

@@ -7,8 +7,8 @@ const book = (contents:object) => wrap({book:contents});
 
 describe('the family side quest copy', () => {
   it('keeps the list closed to lessons, free writing, settings and made-up islands', () => {
-    expect(questNames.length).toBe(21);
-    expect(new Set(questNames).size).toBe(21);
+    expect(questNames.length).toBe(25);
+    expect(new Set(questNames).size).toBe(25);
     for (const name of ['settings','today','lesson','reading-answer','arcade-reef-old','animal-test','story-answer','__proto__'])
       expect(project(name,sealAlbum.start)).toBeUndefined();
     expect(project('seal',{...sealAlbum.start,fields:{...sealAlbum.start.fields, draft:'free writing'}})).toBeUndefined();

@@ -9,7 +9,13 @@ describe.each(harbours)('%s delivery', id => {
     const { a,b,total } = order(id,round);
     for (const time of [0, .6, 1.2, 2, 2.5]) {
       let items = 0;
-      themes[id].delivery(pen as Pen,time,total,() => { items++; });
+      themes[id].delivery(pen as Pen,time,total,(x,y,scale=1) => {
+        items++;
+        if (time===2.5) {
+          const edge = 6*scale;
+          expect(x>=edge && x<=256-edge && y>=edge && y<=144-edge).toBe(true);
+        }
+      });
       expect(items).toBe(a+b);
     }
   });

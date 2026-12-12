@@ -312,6 +312,10 @@ export function App() {
     };
     return <div className="shell"><div className="activity-tools">{tools}</div>
       <Arcade key={id} id={id} game={route.game} onExit={back}
+        onSelect={game => {
+          // Returning from a lesson should reopen the trail or the menu he chose.
+          history.replaceState({ ...history.state, route: { ...route, game } }, '');
+        }}
         back={from === 'animal' ? encounters[id].friend.split(' ')[0] + '’s story' : from ? 'my reward' : ISLANDS[id].name} />
     </div>;
   }

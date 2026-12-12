@@ -13,11 +13,14 @@ type Move = Ack & { value:Board };
 export type QuestPull = { quests?: Move[]; questAcks?: Ack[] };
 type Receipt = { serial:string; revision:number; pending:boolean };
 type Ledger = {
-  learner:string; device:string; seq:number; ready:boolean;
+  learner:string; device:string; seq:number; ready:boolean; catalog?:string;
   saved:Record<string,Receipt>; received:Record<string,number>; waiting:Move[];
 };
 export const questKey = 'quest-sync';
 const keys = new Set(questNames.map(name=>'bookmark:'+name));
+// A previous game may have safely skipped an unknown board and still advanced
+// the family cursor. On first supporting that board, fetch its earlier turns.
+const catalog = [...questNames].sort().join(',');
 // The extensions import SaveMenu from the host. Resolve their save hook
 // at startup, after all manifests have loaded, to avoid an import cycle.
 let story:ModuleManifest['questFields'];
@@ -88,16 +91,17 @@ export function prepareQuests(learner:string) {
       quests.push({ device:ledger.device, name, revision:item.revision, value });
     }
     if (changed) await db.kv.put({key:questKey,value:ledger});
-    return { quests, full:!ledger.ready, device:ledger.device };
+    return { quests, full:!ledger.ready || ledger.catalog !== catalog, device:ledger.device };
   });
 }
 
 const moveKey = (m:Ack) => m.device + ':' + m.name;
 // Retain other devices' changes before advancing the server cursor. If the
 // player is midway through a game we can safely leave those changes here.
-function receive(ledger:Ledger, pull:QuestPull) {
+function receive(ledger:Ledger, pull:QuestPull, full:boolean) {
   if (!Array.isArray(pull.quests)) return;
   ledger.ready = true;
+  if (full) ledger.catalog = catalog;
   const waiting = new Map(ledger.waiting.map(m=>[moveKey(m),m]));
   for (const move of pull.quests) {
     if (!move || !questNames.includes(move.name) || typeof move.device !== 'string' ||
@@ -125,7 +129,7 @@ export async function acceptQuests(learner:string, batch:Awaited<ReturnType<type
       item.pending = false;
     else confirmed = false;
   }
-  receive(ledger,pull);
+  receive(ledger,pull,batch.full);
   if (before !== serial(ledger)) await db.kv.put({key:questKey,value:ledger});
   return confirmed;
 }
@@ -230,6 +234,6 @@ export function useQuestReturn(home:boolean, learner:string | undefined, ready:b
 // learners. A restored device has a new writer ID and uploads nothing on open.
 export async function restoreQuests(base:DB, learner:string, pull:QuestPull) {
   const ledger = newLedger(learner);
-  receive(ledger,pull);
+  receive(ledger,pull,true);
   await settle(base,ledger,new Map(),new Set());
 }

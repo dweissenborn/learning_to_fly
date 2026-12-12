@@ -280,3 +280,49 @@ test('a sent moon survives a fresh device, including an act, a wrong ticket and 
     await expect(button(page,'3 out of 8')).toHaveAttribute('aria-pressed','true');
   } finally { await other.close(); }
 });
+
+test('a linked installation catches up on previously unknown arcades once, without resetting its old games', async ({page}) => {
+  const api = family();
+  const known = await oldGame(page);
+  await api.add('first');
+  const latest = ['cape','fossil','rail','star'].map(id=>'arcade-'+id);
+  const before = await sync(api.repo, { learner:'first', quests: latest.map((name,i) => ({
+    device:'3636f500-f433-448c-ae10-574b04f4a331', revision:1+i, name,
+    value:{page:'',ts:90+i,fields:{book:{games:{tower:{game:'tower',x:2,y:1,step:0,facing:1,
+      secret:false,found:[],won:false,round:0}},patches:['jump'],stars:[]}}},
+  })) });
+  const since = before.since+1;
+  await page.evaluate(async cursor => {
+    const base = await new Promise<IDBDatabase>(ok => {
+      const r=indexedDB.open('wayfinder');
+      r.onsuccess = () => ok(r.result);
+    });
+    const tx = base.transaction('kv','readwrite'), kv = tx.objectStore('kv');
+    kv.put({key:'cloud',value:{learner:'first',since:cursor}});
+    kv.put({key:'quest-sync',value:{learner:'first',device:crypto.randomUUID(),seq:0,
+      ready:true,saved:{},received:{},waiting:[]}});
+    await new Promise<void>(ok => { tx.oncomplete=()=>ok(); });
+    base.close();
+  },since);
+  await api.connect(page);
+  await page.reload();
+  await page.bringToFront();
+  await expect.poll(() => page.evaluate(async names=>{
+    const base = await new Promise<IDBDatabase>(ok => {
+      const r=indexedDB.open('wayfinder');
+      r.onsuccess = () => ok(r.result);
+    });
+    const kv = base.transaction('kv').objectStore('kv');
+    const floors = await Promise.all(names.map(name=>new Promise<number|undefined>(ok=>{
+      const r=kv.get('bookmark:'+name);
+      r.onsuccess=()=>ok(r.result?.value.fields.book.games.tower.y);
+    })));
+    base.close();
+    return floors;
+  }, latest),untilSynced).toEqual([1,1,1,1]);
+  expect((await api.copy('first')).quests.map(q=>q.name).sort()).toEqual([...known,...latest].sort());
+  expect(api.requests.filter(r=>JSON.parse(r).since===0)).toHaveLength(1);
+  const next = page.waitForRequest(r=>r.url().endsWith('/api/sync'));
+  await page.reload();
+  expect((await next).postDataJSON().since).toBeGreaterThanOrEqual(since);
+});

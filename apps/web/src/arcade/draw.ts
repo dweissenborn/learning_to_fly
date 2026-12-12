@@ -5,8 +5,9 @@ import { gull } from './gull';
 import { reef } from './reef';
 import { airfield } from './airfield';
 import { australia } from './australia';
+import { cape, fossil, rail, star } from './wildHarbours';
 
-export const themes: Record<string, Theme> = { home, gull, reef, airfield, australia };
+export const themes: Record<string, Theme> = { home, gull, reef, airfield, australia, cape, fossil, rail, star };
 const ink = '#19213f', paper = '#fff6cf', sun = '#ffcc46', honey = '#df7138', ice = '#60f6df';
 const colors = { k:ink, w:paper, y:sun, o:honey, b:'#e5574e', p:'#ff9291', r:'#913952', g:'#57ce70', e:'#247872', l:'#c5ff80', a:ice };
 const icons: Record<string, string[]> = {

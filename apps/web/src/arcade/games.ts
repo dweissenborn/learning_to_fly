@@ -8,7 +8,9 @@ export const games: Record<Game, { title: string; call: string; badge: string }>
   tower: { title: 'Treetop Lift', call: 'Read the signs. Climb to the bell.', badge: 'Bell' },
   jump: { title: 'Cloud Hop', call: 'Jump between number islands.', badge: 'Kite' },
 };
-export const harbours = ['home', 'gull', 'reef', 'airfield', 'australia'];
+const original = ['home', 'gull', 'reef', 'airfield', 'australia'];
+const branches = ['cape', 'fossil', 'rail', 'star'];
+export const harbours = [...original, ...branches];
 export const playable = (id: string) => harbours.includes(id);
 
 export type Point = { x: number; y: number };
@@ -73,6 +75,10 @@ const mazes = [
   ['2..5....P', '.#.####..', '.*..4..#3', '#.#.#..#.', 'S.1.#....'],
   ['.13....#P', '.#.###.#.', '.#..*#..4', '5..#...#.', 'S#2..#...'],
   ['..1.#..2P', '.##...##.', '5.*.#4...', '.##.#.##.', 'S..3.....'],
+  ['.2...#*#P', '.#.#.#.#.', '1#4..3.#5', '.#.###.#.', 'S........'],
+  ['5..#..3#P', '.#.#.###.', '.1...2..4', '###.###.#', 'S.......*'],
+  ['.1.....#P', '.###.#.#.', '.5..*#..3', '.#.#.###.', 'S.2...4..'],
+  ['*2.....4P', '.#.###.##', '...5.3...', '.#.#.#.#.', 'S..1.....'],
 ];
 const orders = {
   home: { item: 'shells', spare: 'leaves', use: 'Milo strings a shell chime. Listen to the tide!' },
@@ -80,11 +86,21 @@ const orders = {
   reef: { item: 'shells', spare: 'berries', use: 'Speck fits the shells into a tiny staircase out of the pool.' },
   airfield: { item: 'leaves', spare: 'berries', use: 'Tuft folds the leaves into little gliders. Up they go!' },
   australia: { item: 'leaves', spare: 'shells', use: 'Gumnut tucks the leaves into a soft pillow. One sleepy smile!' },
+  cape: { item: 'leaves', spare: 'berries', use: 'Flick ties the leaves to a kite. Its tail swishes like a fox’s tail!' },
+  fossil: { item: 'shells', spare: 'leaves', use: 'Zig presses the shells into clay. A trail of curls!' },
+  rail: { item: 'berries', spare: 'shells', use: 'Rusty packs the berries on his acorn train. Next stop, the picnic!' },
+  star: { item: 'leaves', spare: 'berries', use: 'Fern spreads the leaves like a wing. A fan for a warm night!' },
 } as const;
-const index = (id: string, round: number) => (harbours.indexOf(id) + round) % mazes.length;
+// Saved cells and jumps depend on the original five-map rotation. The
+// four branches have a separate rotation so no existing course shifts.
+function index(id: string, round: number) {
+  const i = original.indexOf(id);
+  return i >= 0 ? (i + round) % original.length
+    : original.length + (branches.indexOf(id) + round) % branches.length;
+}
 export function order(id: string, round: number) {
   const i = index(id, round);
-  const pairs = [[2,1], [1,1], [2,2], [3,2], [3,1]];
+  const pairs = [[2,1], [1,1], [2,2], [3,2], [3,1], [1,2], [2,2], [2,3], [1,1]];
   const [a,b] = pairs[i];
   return { ...orders[id as keyof typeof orders], a, b, total: a + b, rows: mazes[i] };
 }
@@ -164,9 +180,10 @@ function climb(run: Run, id: string, x: number, up: boolean): Turn {
 
 const trails = [
   [1,3,6,5], [2,5,7,9], [3,1,4,7], [4,6,9,7], [5,8,6,9],
+  [6,9,7,10], [8,5,3,4], [7,4,5,2], [9,7,4,6],
 ];
 export const trail = (id: string, round: number) => trails[index(id,round)];
-export const hidden = (id: string, round: number) => [4,6,5,8,7][index(id,round)];
+export const hidden = (id: string, round: number) => [4,6,5,8,7,8,6,6,8][index(id,round)];
 
 function leap(run: Run, id: string, by: number): Turn {
   const x = run.x + by;

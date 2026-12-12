@@ -54,6 +54,8 @@ const endings: Record<string, Game[]> = {
   home: ['maze','tower','jump','maze'], gull: ['tower','maze','maze','jump'],
   reef: ['maze','jump','tower','maze'], airfield: ['jump','jump','maze','tower'],
   australia: ['tower','jump','maze','tower'],
+  cape: ['jump','maze','tower','jump'], fossil: ['maze','tower','jump','tower'],
+  rail: ['tower','jump','maze','tower'], star: ['jump','maze','tower','jump'],
 };
 export function BonusGame({ id, page, game, rewardId }: { id: string; page?: number; game?: Game; rewardId?: string }) {
   const launch = useContext(Bonus);

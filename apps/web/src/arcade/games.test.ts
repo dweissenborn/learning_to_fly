@@ -1,8 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { cell, cleared, harbours, hidden, instruction, ladders, move, order, pathTo, recordMove, startRun, trail, validBook, type Move, type Point, type Run } from './games';
 
-// Play a whole rotation and the first returning course on each island.
-const rounds = Array.from({ length: harbours.length + 1 }, (_, i) => i);
+// Play through both the five-map and four-map rotations, including a return.
+const rounds = [0,1,2,3,4,5];
+it('keeps the original five islands on their old routes, even after another lap', () => {
+  const original = ['home','gull','reef','airfield','australia'];
+  for (const [i,id] of original.entries()) {
+    // All five reached the first Home layout in different rounds.
+    const round = 10 - i;
+    const maze = { ...startRun(id,'maze',round), x:3, y:4, found:[0,39] };
+    expect(validBook(id,{ games:{maze}, stars:[], patches:[] })).toBe(true);
+    expect(order(id,round).rows).toEqual(order('home',0).rows);
+    expect(trail(id,round)).toEqual([1,3,6,5]);
+    expect(hidden(id,round)).toBe(4);
+  }
+});
+it.each(['cape','fossil','rail','star'])('%s keeps the star off the delivery hints', id => {
+  let run = startRun(id,'maze');
+  expect(move(run,id,{x:8,y:0}).next.secret).toBe(false);
+  for (let i = 0; i <= order(id,0).total && !run.won; i++) {
+    run = move(run,id,instruction(run,id).path!.at(-1)!).next;
+  }
+  expect(run).toMatchObject({ won:true, secret:false });
+});
+it('gives each island a different opening maze and flight with four reading clues', () => {
+  expect(harbours).toEqual(['home','gull','reef','airfield','australia','cape','fossil','rail','star']);
+  const walls = harbours.map(id => order(id,0).rows.join('').replace(/[^#]/g,'.'));
+  expect(new Set(walls).size).toBe(harbours.length);
+  expect(new Set(harbours.map(id => trail(id,0).join(','))).size).toBe(harbours.length);
+  for (const id of harbours) {
+    const clues = [0,1,2,3].map(round => ladders(id,round,1).clue);
+    expect(new Set(clues).size).toBe(4);
+    const flight = trail(id,0);
+    const gaps = flight.slice(1).map((to,i) => Math.abs(to-flight[i]));
+    expect(new Set(gaps).size).toBeGreaterThan(1);
+  }
+});
 it('rejects incomplete games without treating them as empty places to resume', () => {
   const book = { games:{}, stars:[], patches:[] };
   expect(validBook('home', { games:{}, stars:[] })).toBe(false);
