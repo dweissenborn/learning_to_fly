@@ -1,6 +1,6 @@
 # Working on Learning to Fly
 
-Start by reading the repository documentation. The short path through the game is [README](README.md), [the evidence behind the teaching](docs/why-it-works.md), [the game design guide](docs/game-design.md), and [the decision history](docs/backlog.md). Check the relevant module, content and evaluation notes before editing. A backlog proposal may still be a proposal. Verify current behaviour in code and by playing.
+Start by reading the repository documentation. The short path through the game is [README](README.md), [the evidence behind the teaching](docs/why-it-works.md), [the game design guide](docs/game-design.md), and [the decision history](docs/backlog.md). For new island stories, also read [the connected letters and branching routes](docs/ripple-island.md). Check the relevant module, content and evaluation notes before editing. A backlog proposal may still be a proposal. Verify current behaviour in code and by playing.
 
 ## The player
 

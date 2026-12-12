@@ -1,0 +1,208 @@
+/* A side trip from the island, the post run or Pip's cove. */
+.journey-doors { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.btn.ripple-link {
+  display: inline-flex; min-height: 48px; padding: .25em .9em; gap: .55em; line-height: 1.15;
+  background: linear-gradient(#107665,#05544e); color: white; border: 2px solid #06423e;
+  box-shadow: inset 0 2px #ffffff36, 0 3px #032f38, var(--shadow);
+}
+.btn.ripple-link[data-hovered] { background: #104c50; }
+.dot-icon { flex: none; width: 2.25em; height: 2em; }
+.journey-doors .btn { min-width: 0; padding: .35rem; font-size: 1rem; gap: .25em; line-height: 1.14; }
+.journey-doors .ripple-link > span { display: none; }
+.journey-doors .ripple-link .dot-icon { width: 2em; }
+:root:is([data-size="3"],[data-size="4"]) .journey-doors { grid-template-columns: 1fr; }
+@media (max-width: 365px) {
+  .journey-doors .btn { font-size: .9rem; }
+  .journey-doors .journey .ico { display: none; }
+}
+
+.ripple { min-width: 0; align-self: start; overflow-wrap: anywhere; }
+.pond-top { margin-block: .55rem .8rem; gap: .5rem; }
+.pond-top h1 { font-size: 1.54rem; }
+.ripple :is(p,h1,h2) { margin: 0; }
+.ripple h2 { font-size: 1.27rem; line-height: 1.18; }
+.ripple h2:focus { outline: none; }
+.pond-trip {
+  display: grid; align-items: start; grid-template-columns: minmax(344px,1fr) minmax(0,1.9fr);
+  gap: clamp(16px, 1.7vw, 28px);
+}
+.pond-letter { gap: .6rem; padding: 1.42rem 1rem .9rem; line-height: var(--lh); }
+.pond-clues { display: grid; gap: .4rem; }
+.pond-clues > div { display: grid; padding: .4rem .72rem; border-radius: 14px; background: var(--accent-soft); }
+.pond-clues > div + div { background: var(--nar-soft); }
+.pond-clues b { font-size: .9rem; color: var(--accent-deep); }
+.pond-clues > div + div b { color: var(--nar-deep); }
+.pond-help { color: var(--accent-deep); border-top: 2px dashed var(--flight-edge); padding-top: .42rem; scroll-margin-bottom: 10px; }
+.pond-help:empty { display: none; }
+.pond-help strong, .pond-sum { display: block; color: var(--good-deep); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.pond-ask { font-weight: bold; }
+.pond-tools { gap: .4rem; }
+.pond-tools .btn { flex: 1 auto; padding-inline: .56em; }
+.pond-coast { display: grid; gap: .85rem; min-width: 0; }
+.pond-guide, .btn.pond-jump { display: none; }
+.pond-guide { text-align: center; line-height: 1.24; font-weight: 700; color: var(--accent-deep); }
+.pond-guide strong { display: block; }
+.pond-trip [data-speaking="true"] {
+  outline: .16rem solid var(--ink); outline-offset: .08rem; background: #ffe37d; color: #192840;
+}
+.pond-trip [data-speaking="true"] b { color: inherit; }
+.ripple-water {
+  container-type: inline-size; position: relative; isolation: isolate; padding-bottom: clamp(10px,1vw,16px);
+  border-radius: clamp(15px,2.5vw,30px); background: #043b5e url(./ripple.webp) top center / 100% auto no-repeat;
+  box-shadow: 0 0 0 3px #12304c, 0 5px 0 1px #102d46, 0 14px 30px #12243c2b;
+}
+.pond-stage { display: block; width: 100%; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.paper-boats {
+  position: relative; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.45cqw;
+  margin-top: -29.7cqw; padding: 0 1.7cqw; align-items: stretch;
+}
+.paper-boats[data-pictures="false"] { margin-top: -16cqw; }
+.paper-boats .btn.skiff {
+  display: flex; flex-direction: column; gap: .35rem; padding: 0; border: none; border-radius: 18px;
+  min-width: 0; background: transparent; box-shadow: none; color: var(--ink);
+}
+.skiff svg { width: 82%; filter: drop-shadow(0 .28rem .15rem #03384599); }
+.skiff span {
+  display: flex; align-items: center; justify-content: center; flex: 1 auto; width: 100%; min-height: 48px;
+  line-height: 1.25; padding: .45rem .3rem; background: var(--surface);
+  border: 2px solid #153450; border-radius: 17px; box-shadow: inset 0 -3px 0 #1253713f;
+}
+.skiff[data-hovered] span, .skiff[aria-pressed="true"] span { background: var(--accent-soft); color: var(--accent-deep); border-color: var(--accent); }
+.ripple-water .btn[data-focus-visible] { outline: 3px solid white; outline-offset: 2px; box-shadow: 0 0 0 8px #153450; }
+.pad-row { position: relative; margin-top: -11.5cqw; display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); }
+.pad-row > span, .pad-row button > span {
+  min-width: 0; display: grid; place-content: center; justify-self: center; width: min(92%, 3.3rem); padding: 0;
+  border-radius: 35%; min-height: 48px; border: 2px solid #79d0c4; font-size: 1.2rem; font-weight: 800;
+  color: white; background: #0a3e57; line-height: 1.2; font-variant-numeric: tabular-nums;
+}
+/* Each button spans its painted leaf and number, including for touch input. */
+.pad-row:has(button) { margin-top: -18.5cqw; }
+.pad-row .btn {
+  min-width: 0; min-height: 0; padding: 7cqw 0 0; background: transparent; border: none; box-shadow: none; border-radius: 12px;
+}
+.pad-row button > span { background: #fcfff2; color: #0a3342; border-color: #18334b; box-shadow: 0 .18rem #032d47; }
+.pad-row .btn:is([data-hovered],[data-lit="true"]) > span { background: #fff4a3; }
+.pad-row > span[aria-current], .pad-row button[aria-current] > span { background: #ffc648; border-color: #77420a; color: #192840; }
+.pond-destinations, .pond-cards { display: grid; gap: .6rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.pond-destinations .btn {
+  flex-direction: column; align-items: center; line-height: 1.27; gap: .08rem; padding: .45rem;
+  border: 2px solid var(--nar-deep); color: var(--nar-deep); background: var(--nar-soft); border-radius: var(--radius);
+}
+.pond-destinations .btn + .btn { color: var(--accent-deep); background: var(--accent-soft); border-color: var(--accent); }
+.pond-place strong { font-size: 1.08rem; }
+.pond-place span { font-weight: 500; }
+.pond-concert, .pond-replies { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
+.pond-replies { margin-top: 1rem; padding-block: .8rem; border-top: 2px dashed var(--flight-edge); }
+.pond-replies h2 { font-size: 1.1rem; margin-right: .4em; }
+.pond-notes { display: flex; flex: 1; justify-content: center; align-items: end; min-width: 138px; gap: 4px; }
+.pond-notes > span { flex: 1; max-width: 2.3rem; background: var(--accent); border-radius: 9px 9px 4px 4px; }
+.pond-notes > span[data-on="true"] { background: #ffba20; outline: 2px solid var(--ink); }
+.pond-cards { grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.pond-cards .pond-card { display: flex; flex-direction: column; padding: .5rem; gap: .35rem; border-radius: var(--radius); }
+.pond-card > span { align-self: stretch; height: 5.6rem; border-radius: 12px; background: url(./ripple.webp) 51% 34% / 182% auto; }
+.pond-card > span[data-shore="cave"] { background-position: 99% 30%; }
+html:has(.ripple) { scroll-padding-bottom: 10px; }
+@container (width < 26rem) {
+  .skiff span { font-size: .86rem; padding: .38rem .15rem; border-radius: 12px; }
+  .pad-row > span, .pad-row button > span { min-height: 44px; font-size: 1rem; }
+}
+@container (width < 16rem) {
+  .paper-boats { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .paper-boats .btn.skiff { flex-direction: row; }
+  .skiff svg { width: 27%; }
+  .skiff span { font-size: .93rem; }
+}
+@media (max-width: 900px) {
+  .ripple { width: min(100%,720px); margin-inline: auto; }
+  .pond-trip { grid-template-columns: minmax(0,1fr); }
+  .pond-top { gap: .35rem; margin-block: .45rem .6rem; }
+  .pond-top h1 { font-size: 1.14rem; }
+  .pond-top .btn { font-size: .84rem; padding-inline: .45rem; min-height: 44px; }
+  .pond-letter { gap: .4rem; padding: 1rem .7rem .6rem; }
+  .pond-letter h2 { font-size: 1.12rem; }
+  .pond-clues > div { padding: .27rem .5rem; display: block; }
+  .pond-clues b { display: block; }
+  .pond-guide { display: block; }
+  .pond-coast { gap: .53rem; }
+  .ripple-water { padding-bottom: .55rem; }
+}
+@media (max-width: 679px), (max-width: 900px) and (min-height: 451px) {
+  .pond-trip[data-step="arrive"] .pond-coast { grid-row: 1; }
+  .btn.pond-jump { display: inline-flex; margin-top: .34rem; width: 100%; }
+}
+@media (min-width: 380px) and (max-width: 900px) and (min-height: 800px) {
+  :root:not([data-size="3"],[data-size="4"]) .btn.pond-jump { display: none; }
+  :root:not([data-size="3"],[data-size="4"]) .pond-guide { display: none; }
+}
+@media (max-width: 679px) and (max-height: 450px) {
+  .pond-coast { width: min(100%, max(288px, (100svh - 126px) / .4475)); justify-self: center; }
+  .pond-guide { font-size: .9rem; }
+}
+@media (max-height: 720px) and (min-width: 901px) {
+  .pond-top { margin-block: .3rem .55rem; }
+  .pond-top h1 { font-size: 1.34rem; }
+  .pond-trip { grid-template-columns: minmax(0,1fr) clamp(46%, calc((100svh - 320px) / .4475), 62%); }
+  .pond-coast { gap: .65rem; }
+  .pond-letter { gap: .44rem; padding: 1.1rem .85rem .7rem; }
+  .pond-clues > div { padding-block: .25rem; }
+  .pond-replies { margin-top: .65rem; padding-top: .45rem; }
+}
+@media (max-height: 450px) and (min-width: 680px) and (max-width: 900px) {
+  .pond-trip { grid-template-columns: minmax(0,1.05fr) minmax(0,1.3fr); }
+}
+@media (min-width: 901px), (max-height: 450px) and (min-width: 680px) {
+  .pond-coast { position: sticky; top: 4rem; }
+}
+@media (max-height: 540px) and (min-width: 680px) {
+  .pond-coast { top: 8px; }
+  .pond-guide { font-size: .9rem; }
+}
+@media (max-height: 540px), (max-width: 460px) {
+  .shell:has(.ripple) > .activity-tools { position: static; }
+  html:has(.ripple) { scroll-padding-top: 0; }
+}
+:root[data-theme="calm"] .ripple-water { filter: saturate(.66); }
+:root[data-theme="contrast"] .ripple-water { background-color: #162849; background-image: none; }
+:root[data-theme="contrast"] .pond-stage { background: linear-gradient(#0c2345 45%,#123956 45%); }
+@media (forced-colors: active) {
+  .skiff span, .pad-row > span, .pad-row button > span { border: 2px solid ButtonText; }
+  .pad-row .pad-number[aria-current] { outline: 3px solid Highlight; }
+  .pond-notes > span { border: 2px solid ButtonText; }
+}
+
+/* One short motion per choice. The last pose also works as a still. */
+.falls { opacity: 0; }
+.frog-eye, .frog-hand, .pond-tail, .drum-tap { transform-box: fill-box; transform-origin: center; }
+.frog-hand { transform-origin: top; }
+.drum-tap, .pond-tail { transform-origin: bottom; }
+:root[data-motion="full"] .frog-eye { animation: dot-blink 2.7s; }
+:root[data-motion="full"] .frog-hand { animation: dot-wave .58s 3; }
+:root[data-motion="full"] .falls { animation: fall-drop .74s 4; }
+:root[data-motion="full"] .pond-glint { animation: glimmer 1.35s 2; }
+:root[data-motion="full"] .skiff svg { animation: boat-entry 1.25s ease-out; }
+:root[data-motion="full"] .skiff:nth-child(2) svg { animation-delay: .14s; }
+:root[data-motion="full"] .skiff:nth-child(3) svg { animation-delay: .27s; }
+:root[data-motion="full"] .pond-pal { animation: frog-pop .64s .55s 3 backwards; }
+:root[data-motion="full"] .pond-splash { animation: landing-ring .68s ease-out var(--travel,0s) backwards; }
+:root[data-motion="full"] .pond-show { animation: reply .17s ease-out var(--travel,0s) backwards; }
+:root[data-motion="full"] .call-ring { animation: landing-ring .94s .55s 3; }
+:root[data-motion="full"] .drum-tap { animation: drum-tap .59s .55s 4; }
+:root[data-motion="full"] .drum-pebble { animation: frog-pop .59s .58s 4; }
+:root[data-motion="full"] .pond-note { animation: note-rise 1.4s ease-out 2; }
+:root[data-motion="full"] .pond-light { animation: light-lift 1.9s ease-out backwards; }
+:root[data-motion="full"] .pond-tail { animation: tail-wave .8s 3; }
+:root[data-motion="full"] .pond-jet { animation: note-rise 1.4s .4s 2; }
+:root[data-motion="full"] .song-boat { animation: send-song 1.45s ease-in-out var(--travel,0s) backwards; }
+@keyframes reply { from { opacity: 0; } }
+@keyframes dot-blink { 0%,36%,44%,88%,97%,100% { transform: scaleY(1); } 40%,92% { transform: scaleY(.12); } }
+@keyframes dot-wave { 50% { transform: rotate(-72deg); } }
+@keyframes fall-drop { from { transform: translate(-10px,-16px); opacity: 0; } 50% { opacity: .8; } to { transform: translate(14px,31px); opacity: 0; } }
+@keyframes glimmer { 50% { opacity: .13; transform: translateX(17px); } }
+@keyframes boat-entry { 0% { transform: translateY(-8%) scale(.82); } 72% { transform: translateY(3%); } }
+@keyframes frog-pop { 50% { transform: translateY(-22px); } }
+@keyframes landing-ring { from { transform: scale(.4); opacity: 0; } 45% { opacity: 1; } to { transform: scale(1.32); opacity: .35; } }
+@keyframes drum-tap { 50% { transform: rotate(41deg) translateY(13px); } }
+@keyframes note-rise { 0% { opacity: .16; transform: translateY(24px); } 64% { transform: translateY(-20px); } }
+@keyframes light-lift { from { transform: translateY(82px); opacity: .1; } }
+@keyframes tail-wave { 54% { transform: rotate(-14deg); } }
+@keyframes send-song { 0% { transform: translate(370px,42px); } }

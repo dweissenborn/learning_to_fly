@@ -111,9 +111,7 @@ export function World(props: WorldProps) {
   const showList = builds && !placing && plots.length > 0;
   const caption = selected ? reactions[selected.piece]?.[1] : undefined;
   const progress = touring ? 'Stop ' + (at+1) + ' of ' + stops.length : '';
-  return <>
-    <Bookmark name="airmail" key={id}>
-      <IslandFlights landscape={id === 'home' ? undefined : scenes[id]} description={description} destination={selected ? active?.to : undefined}
+  const scene = <IslandFlights key={id} landscape={id === 'home' ? undefined : scenes[id]} description={description} destination={selected ? active?.to : undefined}
         onFriend={onFriend} onStars={onStars}>
         <Landscape id={id} />
         <div ref={layer} className="build-layer" role="group" aria-label={island.name + ' places'}>
@@ -135,8 +133,9 @@ export function World(props: WorldProps) {
             aria-label={'Put it here: ' + name + ', spot ' + (tile.r+1) + '-' + (tile.c+1)}>{i+1}</button>)}
         </div>
         {onFriend && <Bookmark name={'animal-' + id}><Invitation id={id} onPress={onFriend} /></Bookmark>}
-      </IslandFlights>
-    </Bookmark>
+      </IslandFlights>;
+  return <>
+    {onStars ? scene : <Bookmark name="airmail" key={id}>{scene}</Bookmark>}
     {placing ? <div className="site-list">
       {options.map(({tile,name},i) => <Btn className="small" key={i} onPress={() => placing.onPlace(tile.c,tile.r)}>{i+1} · {name}</Btn>)}
       {sites.length > 4 && <Btn className="small" onPress={() => setPage(options.at(-1) === sites.at(-1) ? 0 : page+1)}>Other spots ↻</Btn>}

@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { LogEvent, Topic } from '@wayfinder/schema';
 import { derive, JOURNEY_START, type GateOverride, type JourneyAnchor } from '@wayfinder/engine';
 import { cartridges, harbours, validBook, type Game, type GameBook } from './arcade/games';
+import { mergeRipple, rippleKey, validRipple } from './flight/rippleSave';
 
 export type GuideId = 'bolt' | 'rook' | 'moss';
 export interface Settings {
@@ -150,6 +151,11 @@ export const db = new DB();
 // different tab has since switched the device to another learner.
 export const flightCheckpoint = 'ltf.flight.' + db.name;
 export const arcadeCheckpoint = (id: string, game: Game) => `ltf.arcade.${db.name}.${id}.${game}`;
+export const ripplePrefix = `ltf.ripple.${db.name}.`;
+export function rippleCheckpoints() {
+  try { return Object.keys(localStorage).filter(key => key.startsWith(ripplePrefix)); }
+  catch { return []; }
+}
 
 const mark = (keys: string[]) => db.outbox.bulkPut(keys.map((key) => ({ key, v: crypto.randomUUID() })));
 type NewEvent = LogEvent extends infer E ? (E extends LogEvent ? Omit<E, 'id' | 'ts'> : never) : never;
@@ -242,6 +248,7 @@ function portable(row: GameRow) {
   if (!row) return false;
   const { key, value } = row;
   if (typeof key !== 'string' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (key === rippleKey) return validRipple(value);
   if (key.startsWith('bookmark:')) {
     const b = value as { page: string; ts: number; fields: { book?: unknown } };
     if (key.startsWith('bookmark:arcade-') && !validBook(key.slice('bookmark:arcade-'.length), b.fields?.book)) return false;
@@ -317,6 +324,11 @@ function unusedBoard(row: GameRow) {
 // Stamps and sketch pages are collections. Bringing back a missing page must
 // leave the current ending (last page), active clue and packed mail alone.
 function restoreCollections(local: GameRow, file: GameRow) {
+  if (local.key === rippleKey && validRipple(file.value)) {
+    const value = validRipple(local.value) ? mergeRipple(local.value, file.value) : file.value;
+    if (value !== local.value) return { key: rippleKey, value };
+    return;
+  }
   const arcade = local.key.startsWith('bookmark:arcade-');
   if (!arcade && local.key !== 'bookmark:airmail' && !local.key.startsWith('bookmark:animal-')) return;
   type Page = { ts: number; fields: { book?: Record<string, unknown>; mail?: Record<string, unknown>; stars?: Record<string, unknown>; tune?: string[] } };
@@ -424,6 +436,7 @@ export const wipeAll = async () => {
     await db.events.clear(); await db.notes.clear(); await db.kv.clear(); await db.outbox.clear(); await db.photos.clear();
   });
   for (const key of answerKeys) store.remove(answerCheckpoint(key));
+  for (const key of rippleCheckpoints()) store.remove(key);
   try {
     localStorage.removeItem(flightCheckpoint);
     for (const id of harbours) for (const game of cartridges) localStorage.removeItem(arcadeCheckpoint(id,game));

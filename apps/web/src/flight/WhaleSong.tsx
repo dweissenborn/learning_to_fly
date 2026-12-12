@@ -7,8 +7,8 @@ import { Animal, IslandView } from './NightSky';
 import { type Leg, stops } from './starChart';
 import calf from './calf.webp';
 
-type Singer = 'pip' | 'mum' | typeof stops[number];
-const choir = {
+export type Singer = 'pip' | 'mum' | typeof stops[number];
+export const choir = {
   mum: { name: 'Mum', x: 516, y: 345, pitch: 262 },
   pip: { name: 'Pip', x: 630, y: 413, pitch: 523 },
   arch: { name: 'Otter', x: 171, y: 206, pitch: 330 },

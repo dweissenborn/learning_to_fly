@@ -5,6 +5,7 @@ import { Btn } from '../ui';
 import { FlightScene, places, ports, start, type Port, type Trip } from './FlightScene';
 import { FlightVoice } from './FlightVoice';
 import { NightFlight, StarLink } from './NightFlight';
+import { RippleLink } from './RippleIsland';
 
 type Letter = {
   port: Port; title: string; item: string; clue: string; need: string; total: number; reply: string;
@@ -38,16 +39,18 @@ export function IslandFlights({ children, onStars, onFriend, landscape, descript
 }) {
   const book = useBookmarkRef('mail', blank).current;
   const lit = book.stamps.includes('math');
-  return <>
-    <FlightScene stamps={landscape ? [] : book.stamps} night={!landscape && book.next >= 4} explore
-      onStars={lit && !landscape ? onStars : undefined} landscape={landscape} description={description}
-      destination={destination} onFriend={onFriend}>{children}</FlightScene>
-    {lit && onStars && <StarLink onPress={onStars} />}
-  </>;
+  return <FlightScene stamps={landscape ? [] : book.stamps} night={!landscape && book.next >= 4} explore
+    onStars={lit && !landscape ? onStars : undefined} landscape={landscape} description={description}
+    destination={destination} onFriend={onFriend}>{children}</FlightScene>;
 }
 
-export function AirMail({ onExit, onMail, onStars, stars, pictures }: {
-  onExit: () => void; onMail: () => void; onStars: () => void; stars: boolean; pictures: boolean;
+export function IslandStarLink({ onPress }: { onPress: () => void }) {
+  const book = useBookmarkRef('mail', blank).current;
+  return book.stamps.includes('math') ? <StarLink onPress={onPress} /> : null;
+}
+
+export function AirMail({ onExit, onMail, onStars, onRipple, stars, pictures }: {
+  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; stars: boolean; pictures: boolean;
 }) {
   const [book, save] = useBookmarkState('mail', blank);
   const { packed, here, delivered, stamps, next } = book;
@@ -55,7 +58,7 @@ export function AirMail({ onExit, onMail, onStars, stars, pictures }: {
   const [hint, setHint] = useBookmarkState('hint', '');
   const heading = useRef<HTMLHeadingElement>(null);
   const lit = stamps.includes('math');
-  if (stars && lit) return <NightFlight onMail={onMail} pictures={pictures} />;
+  if (stars && lit) return <NightFlight onMail={onMail} onRipple={onRipple} pictures={pictures} />;
   const letter = letters[next];
   const move = (change: number) => {
     stopSpeaking(); setHint('');
@@ -94,6 +97,7 @@ export function AirMail({ onExit, onMail, onStars, stars, pictures }: {
       <h1>{next >= 4 ? 'Night flight' : 'Fly the mail'}</h1>
       <span className="spacer" />
       <span className="stamp-count">★ {stamps.length} of 4 places</span>
+      <RippleLink onPress={onRipple} />
     </div>
     <div className="dispatch">
       <section className="air-paper stack mail-note" aria-label="Island letter">

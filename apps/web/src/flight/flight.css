@@ -83,6 +83,9 @@
 }
 .dispatch > * { min-width: 0; }
 .logbook { gap: .8rem; padding-block: 5px; }
+@media (min-width: 901px) and (max-height: 720px) {
+  .island-shell .dispatch .logbook { align-self: start; gap: .44rem; padding-block: 0; }
+}
 .logbook .guide-row { align-items: center; gap: .6rem; }
 .logbook .bubble { font-size: 1rem; line-height: 1.4; padding: .85rem 1rem; }
 .logbook .row { justify-content: center; }

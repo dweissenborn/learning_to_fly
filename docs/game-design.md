@@ -25,6 +25,8 @@ Read [why it works](why-it-works.md) for teaching evidence, uncertainty and asse
 
 The paintings are the persistent home. Commit an earned build once. Keep its old tile and ID. A numbered flight visits builds in order. A gold marker means he placed it. A green marker means a quest opened it. The five familiar animals should remain recognisable in a sketch, a large painting and a tiny sprite.
 
+For a new story, draw the path from each decision to the next letter. In [Ripple Island](ripple-island.md) two clues narrow the choice of boat, then either shore is a valid plan. The same tap changes the story, the animation and the next calculation. Record the actual landing before animating. Keep the album separate from the active trip. A replay must leave the next question exactly where he put it. A story proposal still needs a playable check on short screens with speech and large type.
+
 The arcade is a short side trip. Use original characters, layouts, music and drawings. Capture the feel of 8/16-bit play through crisp silhouettes, limited palettes, expressive poses, readable tile edges, simple inputs and immediate sound. Use ordinary readable type for clues. Leave the first move to him. Let ambient motion settle within a few seconds. In reduced motion, show the entire result as a still.
 
 | Kind of play | What he can work out | Fair recovery |

@@ -5,6 +5,7 @@ import { Btn } from '../ui';
 import { chart, landmarks, names, routeOf, stops, type Leg, type Sign } from './starChart';
 import { Animal, NightSky, SkyChoice, StarTrail } from './NightSky';
 import { WhaleSong } from './WhaleSong';
+import { RippleLink } from './RippleIsland';
 import { FlightVoice } from './FlightVoice';
 import './night.css';
 
@@ -37,7 +38,7 @@ export function NumberRail({ light, from, move, label = 'Landing light' }: {
 }
 
 const friends = { arch: 'Otter', tree: 'Moth', shell: 'Puffin' };
-export function NightFlight({ onMail, pictures }: { onMail: () => void; pictures: boolean }) {
+export function NightFlight({ onMail, onRipple, pictures }: { onMail: () => void; onRipple: () => void; pictures: boolean }) {
   const [book, save] = useBookmarkState('stars', first);
   const [singing, setSinging] = useState(false);
   const [replay, setReplay] = useState(0);
@@ -122,6 +123,7 @@ export function NightFlight({ onMail, pictures }: { onMail: () => void; pictures
           <Btn className="small replay-flight" onPress={() => { stopSpeaking(); setReplay(n => n + 1); }}>Replay flight</Btn>
         </>}
         {island && <Btn className="sun-btn" onPress={() => setSinging(true)}>Sing with Pip</Btn>}
+        {island && <RippleLink onPress={onRipple} />}
         {island && <Btn className="small" onPress={() => visit(drafts.mist ? 'mist' : 'song')}>{drafts.song || drafts.mist ? 'Continue Pip’s flight' : 'Find Pip again'}</Btn>}
       </section>
       <div className="night-world">

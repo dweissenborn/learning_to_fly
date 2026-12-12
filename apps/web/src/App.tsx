@@ -31,15 +31,17 @@ import { Arcade } from './arcade/Arcade';
 import { playable, type Game } from './arcade/games';
 import { encounters } from './islands/atlas';
 import { World } from './islands/World';
-import { AirMail } from './flight/AirMail';
+import { AirMail, IslandStarLink } from './flight/AirMail';
+import { RippleIsland, RippleLink } from './flight/RippleIsland';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple';
 
 interface Route {
   screen: Screen; island?: string; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
   why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
   game?: Game; arcadeFrom?: string; rewardId?: string;
+  pondFrom?: 'home' | 'mail' | 'stars';
 }
 const home: Route = { screen: 'home' };
 
@@ -95,6 +97,20 @@ export function App() {
     // Return keyboard players to the side trip they left, including browser Back.
     const from = previous.current;
     previous.current = screen;
+    if (from === 'ripple' && ['home','stars','mail'].includes(screen)) {
+      // Let a returning flight finish positioning its heading first.
+      const id = requestAnimationFrame(() => {
+        const link = document.querySelector<HTMLButtonElement>('.ripple-link');
+        link?.focus();
+        link?.scrollIntoView({ block: 'nearest' });
+      });
+      return () => cancelAnimationFrame(id);
+    }
+    if (screen === 'home' && ['session','today','module'].includes(from)) {
+      // The last subject receives focus without scrolling. At high zoom it can
+      // be below the fold, so reveal it only on a return from a lesson.
+      document.activeElement?.closest('.ports .pin')?.scrollIntoView({ block: 'nearest' });
+    }
     if (screen === 'home' && (from === 'arcade' || from === 'animal')) {
       document.querySelector<HTMLButtonElement>(from === 'arcade' ? '.isle-tools .pixel-link' : '.picker .invitation')?.focus();
     }
@@ -187,7 +203,17 @@ export function App() {
         </ActivityEntry>
       </ActivitySky></Bonus.Provider></div>;
   }
-  if (screen === 'mail' || screen === 'stars') return <div className="shell"><div className="activity-tools">{tools}</div><Bookmark name="airmail"><AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')} onMail={() => go('mail')} onExit={() => go('home')} /></Bookmark></div>;
+  if (screen === 'mail' || screen === 'stars' || screen === 'ripple') {
+    const from = route.pondFrom ?? 'home';
+    return <div className="shell"><div className="activity-tools">{tools}</div>
+      <Bookmark name="airmail">
+        {screen === 'ripple' ? <RippleIsland pictures={settings.pictures} onExit={() => go(from)}
+          back={from === 'stars' ? 'Whalesong Island' : from === 'mail' ? 'Fly the mail' : 'my island'} /> :
+          <AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')}
+            onMail={() => go('mail')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
+      </Bookmark>
+    </div>;
+  }
   if (screen === 'lounge') return <div className="shell"><div className="activity-tools">{tools}</div><Lounge settings={settings} events={events} why={route.why ?? 'break'} waits={route.waits}
     onBack={() => openActivity(route.breakFrom ?? 'reading')} onJourney={() => go('map', { ...route, mapFrom: 'lounge' })} onHome={() => go('home')} /></div>;
   if (screen === 'map') return <div className="shell"><div className="activity-tools">{tools}</div><JourneyMap settings={settings} progress={progress} backLabel={route.mapFrom ? 'Back to the lounge' : undefined}
@@ -287,7 +313,7 @@ export function App() {
             <ArcadeLink id={isle} onPlay={() => play(isle)} />
           </div>
         </div>
-        <div className="dispatch">
+        <Bookmark name="airmail"><div className="dispatch">
           <div className="picker stack">
             <h2 id="pick-h" className="sr-only">What would you like to do?</h2>
             <World paths={paths} placed={placed} lit={lit} here={here} peaksOpen={g.available || g.opened}
@@ -311,10 +337,14 @@ export function App() {
             <div className="guide-row"><Guide id={settings.guide} size={68} mood="happy" /><div className="bubble">{view.current ? say : 'You’re visiting ' + view.def.name + '. '
               + (placed.length ? 'Tap something you built to see what happens. ' : '') + encounters[isle].call}</div></div>
             <Btn className="sun-btn" onPress={() => go('mail')}><img className="mail-plane" src={pilot} alt="" />Fly the mail <span aria-hidden>➜</span></Btn>
-            <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
+            <div className="journey-doors">
+              <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
+              <RippleLink onPress={() => go('ripple')} />
+            </div>
+            <IslandStarLink onPress={() => go('stars')} />
             {view.current && jn.next && !jn.fork && <LegDots now={jn} />}
           </div>
-        </div>
+        </div></Bookmark>
       </div>
       <div className="stack">
         <p className="muted" style={{ textAlign: 'center', margin: 0 }}>
