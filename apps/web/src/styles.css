@@ -338,11 +338,12 @@ main { padding-bottom: 1rem; min-width: 0; }
   .v-signs { grid-template-columns: minmax(0, 1fr); }
   .v-label .lrow { flex-direction: column; }
   .scene { gap: .55rem; padding: .6rem; }
-  .scene .sobj { flex-basis: 100%; max-width: none; padding: .4rem; grid-template-columns: auto 1fr; align-items: center; min-height: 64px; }
+  .scene .sobj { flex-basis: 100%; max-width: none; padding: .4rem; grid-template-columns: minmax(0,1fr); align-items: center; min-height: 64px; }
+  .scene .sobj:has(.semoji) { grid-template-columns: auto minmax(0,1fr); }
   .scene-sequence .sobj { padding-right: 36px; }
   .sobj .stepn { top: 50%; transform: translateY(-50%); }
   .sobj .semoji { font-size: 2rem; }
-  .scene .sobj:has(.sign-face) { flex-basis: 100%; grid-template-columns: minmax(0,1fr); gap: .15rem; }
+  .scene .sobj:has(.sign-face) { gap: .15rem; }
   .sign-board { display: block; min-height: 0; }
   .sign-board [aria-hidden] { font-size: 1em; margin-right: .25em; }
 }

@@ -101,6 +101,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
   const [idx, setIdx] = useState(resume?.idx ?? 0);
   const [watchStep, setWatchStep] = useState(resume?.watchStep ?? 0);
   const [helpTick, setHelpTick] = useState(0);
+  const [answered, setAnswered] = useState(false);
   const [wordDone, setWordDone] = useState(resume?.wordDone ?? false);
   const [done, setDone] = useState<{ item: Item; phase: Step; r: Result }[]>(resume?.done ?? []);
   const sid = useMemo(() => resume?.sid ?? crypto.randomUUID(), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -137,7 +138,8 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
   const begun = useRef(resume ? Date.now() - resume.elapsed : 0); // time away does not count toward the set length
 
   const lists: Partial<Record<Step, Item[]>> = plan ? { warmup: plan.warmup, together: plan.together, yourturn: [...plan.yourturn, ...plan.express] } : mode === 'checkup' ? { checkup: checkItems } : { gatecheck: checkItems };
-  const current = lists[step]?.[idx];
+  const word = step === 'warmup' && idx === 0 && !wordDone ? plan?.word : undefined;
+  const current = word ? undefined : lists[step]?.[idx];
 
   const choose = (c: Choice) => {
     const ctx = { pool, seen: progress.seen, interests, allowThemes: settings.hardThemes, hidden: new Set(settings.hidden), rng: mulberry32(Date.now() % 2147483647), tapped: tappedWords(events) };
@@ -232,12 +234,14 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
   };
 
   // Read-to-me reads whatever is on screen.
-  const readLines = current ? [...passageText(itemPassage(current).passage), current.prompt]
+  const readLines = word ? [`A word for today: ${word.word}.`, word.sentence, ...word.options]
+    : current ? [...passageText(itemPassage(current).passage), current.prompt]
     : step === 'plan' ? planSpeech(steps, off).lines
     : step === 'choose' ? [STEP_META.choose.say, ...options.map(c => c.kind === 'checkup' ? 'Check-up flight'
       : c.kind === 'gatecheck' ? 'Peak check' : STRAND[c.strand].region + '. ' + STRAND[c.strand].intro)]
     : step === 'watch' && plan?.model ? [plan.model.steps[watchStep].say] : [STEP_META[step].say];
-  const helpOn = !!current && (step === 'warmup' || step === 'together' || step === 'yourturn');
+  // Asking between an independent answer and Next must not change its score.
+  const helpOn = !!current && !answered && (step === 'warmup' || step === 'together' || step === 'yourturn');
   const hintMode: HintMode = step === 'together' ? 'auto' : step === 'gatecheck' || step === 'checkup' ? 'none' : 'request';
   const phaseItems = lists[step]?.length ?? 0;
   const withinStep = step === 'watch' && plan?.model ? watchStep / plan.model.steps.length : idx / Math.max(1, phaseItems);
@@ -265,7 +269,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
     </header>
 
     <main id="main" ref={readingPage}>
-      {idle && (current || step === 'watch') && <div className="guide-row nudge appear toast" role="status">
+      {idle && (helpOn || step === 'watch') && <div className="guide-row nudge appear toast" role="status">
         <Guide id={guide} mood="think" size={48} />
         <div className="bubble">{step === 'watch'
           ? <>Already know this one? Tap <b>Got it, skip</b>.</>
@@ -305,8 +309,8 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
             : <Btn className="primary big" autoFocus onPress={() => nextPhase('watch')}>Now we do it together →</Btn>}
         </NextSlot>
       </div>}
-      {step === 'warmup' && idx === 0 && plan?.word && !wordDone && <Bookmark name="reading-word" page={sid}><WordCard sid={sid} card={plan.word} guide={guide} onDone={() => setWordDone(true)} /></Bookmark>}
-      {current && !(step === 'warmup' && idx === 0 && plan?.word && !wordDone) && <div className="stack">
+      {word && <Bookmark name="reading-word" page={sid}><WordCard sid={sid} card={word} guide={guide} onDone={() => setWordDone(true)} /></Bookmark>}
+      {current && <div className="stack">
         {idx === 0 && plan && (step === 'together' || step === 'yourturn') && (plan.skipWatch || plan.skipTogether) && (step === 'yourturn' || !plan.skipTogether) &&
           <div className="feedback good appear"><Guide id={guide} mood="happy" size={44} /><span>{
             plan.skipTogether ? 'You already know how to do this, so we skip ahead. More of your own instead.' : 'You already know how to do this, so we skip the example today.'
@@ -318,7 +322,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
         </div>
         <Bookmark name="reading-answer" page={sid + step + idx + current.id}><ItemView key={current.id} item={current} mode={hintMode} guide={guide} hintDelay={settings.hintDelay} clueAtOnce={clueAtOnce} pictures={sup.pictures} helpTick={helpTick}
           whosWho={{ setting: settings.whosWho ?? 'auto', n4Mastered: progress.skills.N4.everMastered, names: !!settings.namesLevel1 }}
-          autoRead={sup.readAloud} praiseIndex={done.length} onDone={(r) => onDone(current, r)} /></Bookmark>
+          autoRead={sup.readAloud} praiseIndex={done.length} onAnswered={setAnswered} onDone={(r) => onDone(current, r)} /></Bookmark>
       </div>}
       {step === 'finish' && <Finish sid={sid} plan={plan} done={done} settings={settings} events={events} progress={progress} before={before} onExit={onExit} />}
     </main>

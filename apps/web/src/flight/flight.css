@@ -310,11 +310,23 @@
    question and its feedback still have room to be read together. */
 @media (min-width: 641px), (max-height: 760px) {
   :root:is([data-size="3"],[data-size="4"]) .reading-shell:has(.lesson) > :is(.activity-tools,.bottombar) { position: static; }
+  html:is([data-size="3"],[data-size="4"]):has(.reading-shell .lesson) { scroll-padding-top: 0; }
 }
-@media (min-width: 900px) and (min-height: 580px) {
+@media (min-width: 641px) and (max-width: 1024px) {
+  :root:is([data-size="3"],[data-size="4"]) .reading-shell:has(.lesson) > .bottombar { gap: .25rem; }
+  :root:is([data-size="3"],[data-size="4"]) .reading-shell:has(.lesson) > .bottombar .btn { padding-inline: .35rem; }
+  :root:is([data-size="3"],[data-size="4"]) .reading-shell:has(.lesson) > .bottombar .ico { display: none; }
+}
+/* Keep the way back to the answers beside Help, even on short laptops.
+   Phones with a scrolling main already have a separate footer row. */
+@media (min-height: 360px) {
+  .reading-shell:has(.lesson) > .bottombar:has(#bar-next .btn) { position: sticky; }
+}
+@media (min-width: 900px) and (min-height: 500px) {
   .reading-shell.shell:has(.lesson) > .bottombar { position: sticky; }
 }
-html:has(.reading-shell .lesson) { scroll-padding-bottom: 5.5rem; }
+.reading-shell .lesson :is(.prompt, .hl) { scroll-margin-block-start: .55rem; }
+html:has(.reading-shell .lesson) { scroll-padding-block: 66px 5.5rem; }
 
 /* Keep text and controls still. Move the object he just changed. */
 .shell:has(> .activity-tools) :is(.tcard,.ccard,.kp-key) { box-shadow: 0 3px 0 var(--flight-edge), var(--shadow); }
@@ -322,7 +334,7 @@ html:has(.reading-shell .lesson) { scroll-padding-bottom: 5.5rem; }
 .shell:has(> .activity-tools) .primary.big,
 .onboarding .btn.primary.big { border: 2px solid var(--accent-deep); box-shadow: inset 0 2px 0 #ffffff3d,0 4px 0 var(--accent-deep); }
 :root[data-motion="full"] :is(.feedback .guide, .onboarding [aria-pressed="true"] .guide,
-  .tcard.on .temoji, .tile.on .temoji, .schedule .now .dot, .kp-box[data-selected] .kp-empty) {
+  .tcard.on .temoji, .tile.on .temoji, .sobj.right .semoji, .schedule .now .dot, .kp-box[data-selected] .kp-empty) {
   animation: hop-in .48s ease-out; transform-origin: bottom;
 }
 @keyframes hop-in {

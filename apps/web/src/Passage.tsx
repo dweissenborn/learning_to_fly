@@ -5,6 +5,7 @@ import { useReading } from './media';
 import { passageText } from './content';
 import { log } from './db';
 import { Btn, SpeakBtn } from './ui';
+import { LessonPicture } from './LessonPicture';
 import { withNames } from './whoswho';
 
 export type Mark = 'hl' | 'picked' | 'tried' | 'right' | 'hinted';
@@ -51,7 +52,7 @@ export function Passage({ passage: p, marks = {}, wordMarks = {}, tap, focus, pi
   const cls = (m?: Mark) => (m === 'hinted' ? 'hl' : m ?? '');
   return <article className={`passage ${tap ? 'tappable' : ''} ${listenOnly ? 'listen-only' : ''}`} aria-label={p.title}>
     <div className="passage-head">
-      {pictures && p.picture && <span className="passage-symbol" aria-hidden>{p.picture}</span>}
+      {pictures && p.picture && <span className="passage-symbol" aria-hidden><LessonPicture label={p.title} emoji={p.picture} /></span>}
       <h3>{listenOnly ? 'Listen' : p.title}</h3>
       <SpeakBtn lines={passageText({ ...p, sentences })} k={speakKey ?? p.id} label={listenOnly ? 'Hear it again' : 'Read to me'} className="small" />
     </div>
@@ -150,7 +151,14 @@ function ReadingTable({ children }: { children: ReactNode }) {
   }, []);
   const slide = (direction: number) => {
     const el = area.current!;
-    el.scrollBy(direction * el.clientWidth * .75, 0);
+    // Start with the first cut-off column. Fixed page lengths can skip a
+    // station entirely at large print sizes. Pan within an oversized column.
+    const view = el.getBoundingClientRect();
+    const columns = Array.from(el.querySelectorAll('th'), th => th.getBoundingClientRect());
+    const next = direction > 0 ? columns.find(c => c.right > view.right + 1)
+      : columns.reverse().find(c => c.left < view.left - 1);
+    const step = next && (direction > 0 ? next.left - view.left : view.right - next.right);
+    el.scrollBy(direction * (step && step > 1 ? step : el.clientWidth * .75), 0);
   };
   return <>
     {(left || right) && <div className="column-controls">

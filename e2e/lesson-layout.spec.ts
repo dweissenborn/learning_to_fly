@@ -21,8 +21,9 @@ test('Cleaning the Flute keeps the title readable and both steps on their chosen
   await expect(passage.getByRole('button', { name: 'Read to me' })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const scene = page.getByRole('group', { name: 'Scene' });
-  const sponge = scene.getByRole('button', { name: 'Cleaning rod and cloth' });
+  const rod = scene.getByRole('button', { name: 'Cleaning rod and cloth' });
   const fluteCase = scene.getByRole('button', { name: 'Flute case' });
+  await expect(scene.locator('.semoji svg')).toHaveCount(3);
   const sizes = isMobile ? [page.viewportSize()!] : [{ width: 1366, height: 680 }, { width: 1280, height: 680 }, { width: 1093, height: 614 }];
   for (const size of sizes) {
     await page.setViewportSize(size);
@@ -38,15 +39,18 @@ test('Cleaning the Flute keeps the title readable and both steps on their chosen
   }
 
   const press = (button: Locator) => hasTouch ? button.tap() : button.click();
-  await press(sponge);
-  await checkBadge(sponge, 1);
-  await expect(sponge.locator('.stepn')).toBeInViewport({ ratio: 1 });
+  await press(rod);
+  await checkBadge(rod, 1);
+  await expect(rod.locator('.stepn')).toBeInViewport({ ratio: 1 });
   await press(page.getByRole('button', { name: 'Help', exact: true }));
   await visibleFeedback(page, 'lit up');
+  await setSettings(page, { pictures: false });
   await page.reload();
   await page.getByRole('button', { name: /Start reading/ }).click();
   await page.getByRole('button', { name: /Carry on where I was/ }).click();
-  await checkBadge(sponge, 1);
+  await checkBadge(rod, 1);
+  await expect(scene.locator('.semoji')).toHaveCount(0);
+  await visibleFeedback(page, 'lit up');
   await press(fluteCase);
   await checkBadge(fluteCase, 2);
   await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
@@ -54,6 +58,8 @@ test('Cleaning the Flute keeps the title readable and both steps on their chosen
 
 test('the library exit is the middle door in the picture, speech, clue and choices', async ({ page }) => {
   await onboard(page);
+  // The words on a sign are the actual question, even with picture support off.
+  await setSettings(page, { pictures: false });
   await resumeWarmup(page, 'f1-i00');
   const passage = page.getByRole('article', { name: 'Doors at the Library' });
   const order = [/STAFF ONLY/, /EXIT/, /RESTROOMS/];

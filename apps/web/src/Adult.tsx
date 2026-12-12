@@ -1,5 +1,5 @@
 // The grown-ups' area: what to practise and when to step in (R7), plus the controls the plan reserves for an adult.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { Item, LogEvent, SkillId, Strand } from '@wayfinder/schema';
 import { ALL_SKILLS, checkupResults, dayKey, delayEffect, errorPatterns, flightPeak, flightPoints, focusSkill, formatEffect, FRESH_LOW, freshness, gate, GEAR, gearState, guessing, hintNeed, ideasUse, insights, interestEffect, journeyPosition, levelFor, placementSupports, reasonRecord, recountTrend, sessionActivity, skillsOf, statusOf, STEP_LABEL, strandOf, tagAccuracy, trend, type Insight, type Progress, type StepName, PICTURE_COST, RULES, retellEffect, supportEffect, weekly } from '@wayfinder/engine';
@@ -725,6 +725,7 @@ function DataTab({ name, fresh, onReport }: { name: string; fresh: boolean; onRe
   const [confirm, setConfirm] = useState('');
   const linked = useLink();
   const [file, setFile] = useState<File>();
+  const picker = useRef<HTMLInputElement>(null);
   const [usePreferences, setUsePreferences] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const download = async (game: boolean) => {
@@ -746,7 +747,7 @@ function DataTab({ name, fresh, onReport }: { name: string; fresh: boolean; onRe
       <Btn className="primary" onPress={() => download(true)}>Download game backup</Btn>
       <Btn onPress={() => download(false)}>Export learning records (JSON)</Btn>
       {linked !== undefined && <label className="field"><span className="label">Import a Learning to Fly file</span>
-        <input type="file" accept="application/json" disabled={restoring} onChange={e => { setFile(e.target.files?.[0]); setUsePreferences(fresh && linked === null); setMsg(''); }} /></label>}
+        <input ref={picker} type="file" accept="application/json" disabled={restoring} onChange={e => { setFile(e.target.files?.[0]); setUsePreferences(fresh && linked === null); setMsg(''); }} /></label>}
       {file && <>
         <p className="tagline">Check that this file belongs to {name}. A game backup fills missing records, builds, stamps, sketches and arcade patches. It keeps this learner’s active games. Older learning record files can replace matching notes.</p>
         <label className="row"><input type="checkbox" checked={usePreferences} onChange={e => setUsePreferences(e.target.checked)} />
@@ -760,10 +761,12 @@ function DataTab({ name, fresh, onReport }: { name: string; fresh: boolean; onRe
             if (data.version === 2) {
               setMsg('Restored missing progress. ' + kept + ' existing game or activity settings kept.' +
                 (skipped ? ' Skipped ' + skipped + ' expired or unreadable ' + (skipped === 1 ? 'entry.' : 'entries.') + ' Keep the original file.' : ''));
-              setFile(undefined);
               // The running game holds bookmarks in memory. Read the committed copy before returning.
               await reloadBookmarks();
             } else setMsg('Imported.');
+            // Browsers skip the change event when the same file is picked again.
+            if (picker.current) picker.current.value = '';
+            setFile(undefined);
           } catch (err) { setMsg((err as Error).message); }
           finally { setRestoring(false); }
         }}>Import for {name}</Btn>

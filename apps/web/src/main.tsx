@@ -11,9 +11,13 @@ import { App, Safe } from './App';
 import { GearProvider } from './gear';
 import { Recovery } from './Recovery';
 import { recoverArcade } from './arcade/book';
+import { recoverAnswers } from './db';
 
 const recovering = new URLSearchParams(location.search).has('recover');
-if (!recovering) void recoverArcade();
+if (!recovering) {
+  recoverAnswers();
+  void recoverArcade();
+}
 createRoot(document.getElementById('root')!).render(<StrictMode><Safe>
   {recovering ? <Recovery /> : <GearProvider><App /></GearProvider>}
 </Safe></StrictMode>);

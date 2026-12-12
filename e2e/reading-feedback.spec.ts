@@ -7,6 +7,41 @@ function press(button: Locator, touch: boolean) {
   return touch ? button.tap() : button.click();
 }
 
+// Playwright auto-scrolls before a tap. Test that the child can find the
+// button, or the first line of the clue, before Playwright helps.
+async function inReach(target: Locator) {
+  await expect.poll(() => target.evaluate(el => {
+    const first = el.getClientRects()[0];
+    if (!first) return false;
+    const x = Math.max(0, first.left) + (Math.min(innerWidth, first.right) - Math.max(0, first.left)) / 2;
+    return el.contains(document.elementFromPoint(x, first.top + first.height / 2));
+  })).toBe(true);
+}
+
+test('a long passage and a ticket have a direct route from Help to the clue and back', async ({ page, hasTouch }) => {
+  await page.setViewportSize(hasTouch ? { width: 390, height: 844 } : { width: 1093, height: 544 });
+  await onboard(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  for (const [id, answer] of [['n4-i144', 'the skater from Gull Point'], ['f4-i102', /^Train at 3:30 PM/]] as const) {
+    await resumeWarmup(page, id);
+    await press(button('Help'), hasTouch);
+    await visibleFeedback(page, 'lit up');
+    await inReach(button('See the clue'));
+    await press(button('See the clue'), hasTouch);
+    await inReach(page.locator('.passage .hl').first());
+    await inReach(button('Back to answers'));
+    if (hasTouch) await button('Back to answers').tap();
+    else await page.keyboard.press('Enter');
+    await inReach(button(answer));
+    await expect(page.locator('.feedback')).toContainText('lit up');
+    await press(button(answer), hasTouch);
+    await expect(button('Next')).toBeFocused();
+    await inReach(button('Next'));
+    await press(button('Next'), hasTouch);
+    await expect(page.getByText('Warm up · 5 of 6')).toBeVisible();
+  }
+});
+
 test('Maya shows the retry clue and the explanation above the toolbar', async ({ page, hasTouch }) => {
   await onboard(page);
   await setSettings(page, { pictures: true });
@@ -64,6 +99,25 @@ test('the phone timetable reveals the last shuttle stop and returns to the first
   await press(left, hasTouch);
   await expect(left).toBeDisabled();
   await expect(table.getByRole('columnheader', { name: 'Shuttle' })).toBeInViewport({ ratio: 1 });
+});
+
+test('large print on a narrow phone keeps every shuttle stop and its time reachable', async ({ page, hasTouch }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await onboard(page);
+  await setSettings(page, { size: 4, font: 'lexend', spacing: 'wide' });
+  await resumeWarmup(page, 'f3-i161');
+  await press(page.getByRole('button', { name: 'Help' }), hasTouch);
+  await press(page.getByRole('button', { name: 'See the clue' }), hasTouch);
+  const table = page.getByRole('table', { name: 'Park Shuttle: Summer Weekends' });
+  const headings = table.getByRole('columnheader');
+  const times = table.getByRole('row').nth(1).getByRole('cell');
+  await expect(headings).toHaveCount(5);
+  for (const [i, heading] of (await headings.all()).entries()) {
+    const cutOff = await heading.evaluate(el => el.getBoundingClientRect().right > el.closest('.table-wrap')!.getBoundingClientRect().right + 1);
+    if (cutOff) await press(page.getByRole('button', { name: 'Show columns to the right' }), hasTouch);
+    await expect(heading).toBeInViewport({ ratio: 0.99 });
+    await expect(times.nth(i)).toBeInViewport({ ratio: 0.99 });
+  }
 });
 
 test('the club email address stays inside the passage at the largest reading size', async ({ page }) => {

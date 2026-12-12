@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { db, expiredBookmark, flightCheckpoint } from './db';
+import { db, expiredBookmark, flightCheckpoint, writeBookmark } from './db';
 
 interface Page { page: string; fields: Record<string, unknown>; ts: number }
 interface Store { fields: Page['fields']; save: () => void; forget: () => void }
@@ -11,7 +11,7 @@ const pages = new Map<string, Page>();
 const writers = new Map<string, Store>();
 // IndexedDB commits can be interrupted by closing the tab on the very last frame.
 // Keep only the pending flight board until its write completes. Arcade moves
-// have a separate checkpoint in arcade/book.ts. Lessons stay in IndexedDB.
+// and lesson choices have separate checkpoints in arcade/book.ts and db.ts.
 const mailKey = 'bookmark:airmail';
 let refreshMail: (() => void) | undefined;
 function receiveFlight(raw: string | null) {
@@ -94,7 +94,7 @@ function OpenPage({ name, page, children }: { name: string; page: string; childr
         pages.set(key, value);
         saved = value;
         if (key === mailKey) void writeFlight(value);
-        else void db.kv.put({ key, value });
+        else void writeBookmark(key, value);
       });
     }, forget() {
       forgotten = true;

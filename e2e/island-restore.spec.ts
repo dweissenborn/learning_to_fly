@@ -69,6 +69,21 @@ test('a v2 island backup keeps the original builds and quest progress on restore
   expect(saved.events.filter((e: { action: string }) => e.action === 'finish')).toHaveLength(33);
 });
 
+test('the same download can be selected again without leaving the import screen', async ({ page }) => {
+  await onboard(page);
+  await data(page);
+  const picker = page.getByLabel('Import a Learning to Fly file');
+  for (const [kind, message] of [['Download game backup', /Restored missing progress/], ['Export learning records (JSON)', 'Imported.']] as const) {
+    const [file] = await Promise.all([page.waitForEvent('download'), click(page, kind)]);
+    for (let i = 0; i < 2; i++) {
+      await picker.setInputFiles(await file.path());
+      await click(page, 'Import for Tester');
+      await expect(page.getByText(message)).toBeVisible();
+      await expect(picker).toHaveValue('');
+    }
+  }
+});
+
 test('overlapping games bring back missing sketches, stamps and a different fork without moving the learner', async ({ page }) => {
   const { backup } = islandSave();
   const bookmark = (name: string, fields: object) => ({ key: 'bookmark:' + name, value: { page: '', ts: Date.now(), fields } });

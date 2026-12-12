@@ -115,6 +115,7 @@ export interface Note {
 const store = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window: one learner only */ } },
+  remove: (k: string) => { try { localStorage.removeItem(k); } catch { /* storage disabled */ } },
 };
 export const currentDb = () => store.get('ltf.db') ?? 'wayfinder';
 /** Which local database holds each cloud learner. */
@@ -249,11 +250,49 @@ function portable(row: GameRow) {
   return key === 'flight' || /^(settings|reward):[a-z0-9-]+$/.test(key);
 }
 // IndexedDB keeps sets of tried answers and locked tiles as Sets. Plain JSON loses them.
+const saveSets = (_k: string, v: unknown) => v instanceof Set ? { $ltfSet: [...v] } : v;
+const readSets = (_k: string, v: unknown) =>
+  v && typeof v === 'object' && '$ltfSet' in v && Array.isArray(v.$ltfSet) && Object.keys(v).length === 1 ? new Set(v.$ltfSet) : v;
 export async function backupFile(game: boolean) {
-  return JSON.stringify(await exportAll(game), (_k, v) => v instanceof Set ? { $ltfSet: [...v] } : v, 2);
+  return JSON.stringify(await exportAll(game), saveSets, 2);
 }
 export function readBackup(file: string): Backup {
-  return JSON.parse(file, (_k, v) => v && Array.isArray(v.$ltfSet) && Object.keys(v).length === 1 ? new Set(v.$ltfSet) : v);
+  return JSON.parse(file, readSets);
+}
+
+const answerKeys = ['bookmark:reading-answer', 'bookmark:math-answer'];
+const answerCheckpoint = (key: string) => `ltf.pending.${db.name}.${key}`;
+type AnswerPage = { page: string; ts: number; fields: Record<string, unknown> };
+
+// A reload can interrupt IndexedDB after he sees his choice. Keep only the
+// pending controls for this learner. Private writing stays in IndexedDB.
+export async function writeBookmark(key: string, value: AnswerPage) {
+  if (!answerKeys.includes(key)) return db.kv.put({ key, value });
+  const pending = answerCheckpoint(key);
+  const { 'ItemView.note': _note, ...fields } = value.fields;
+  const raw = JSON.stringify({ ...value, fields }, saveSets);
+  store.set(pending, raw);
+  await db.kv.put({ key, value });
+  if (store.get(pending) === raw) store.remove(pending);
+}
+
+export function recoverAnswers() {
+  for (const key of answerKeys) {
+    const pending = answerCheckpoint(key);
+    const raw = store.get(pending);
+    if (!raw) continue;
+    void db.transaction('rw', db.kv, async () => {
+      if (store.get(pending) !== raw) return;
+      let value: AnswerPage;
+      try { value = JSON.parse(raw, readSets); } catch { return; }
+      if (!portable({ key, value })) return;
+      const saved = (await db.kv.get(key))?.value as AnswerPage | undefined;
+      if (saved && (saved.ts >= value.ts || saved.page !== value.page)) return;
+      await db.kv.put({ key, value: { ...value, fields: { ...saved?.fields, ...value.fields } } });
+    }).then(() => {
+      if (store.get(pending) === raw) store.remove(pending);
+    }).catch(() => { /* Retry next launch if IndexedDB is temporarily unavailable. */ });
+  }
 }
 
 export function exportAll(includeGame = false) {
@@ -384,6 +423,7 @@ export const wipeAll = async () => {
   await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox, db.photos], async () => {
     await db.events.clear(); await db.notes.clear(); await db.kv.clear(); await db.outbox.clear(); await db.photos.clear();
   });
+  for (const key of answerKeys) store.remove(answerCheckpoint(key));
   try {
     localStorage.removeItem(flightCheckpoint);
     for (const id of harbours) for (const game of cartridges) localStorage.removeItem(arcadeCheckpoint(id,game));

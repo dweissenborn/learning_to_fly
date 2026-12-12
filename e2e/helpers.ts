@@ -85,6 +85,29 @@ export async function resumeWarmup(page: Page, id: string) {
   await expect(page.getByText('Warm up · 4 of 6')).toBeVisible();
 }
 
+export async function holdBookmarkWrites(page: Page) {
+  // Hold the bookmark store until the document goes away. This reproduces
+  // a reload on the last frame without depending on the speed of the disk.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('wayfinder');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('kv','readwrite');
+      const kv = tx.objectStore('kv');
+      const end = performance.now() + 10000;
+      function hold() {
+        kv.get('settings').onsuccess = () => {
+          if (performance.now() < end) hold();
+          resolve();
+        };
+      }
+      hold();
+      tx.oncomplete = () => db.close();
+    };
+  }));
+}
+
 export async function visibleFeedback(page: Page, text: string) {
   const feedback = page.locator('.feedback');
   await expect(feedback).toContainText(text);

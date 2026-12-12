@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { axe, onboard, quiet, setSettings } from './helpers';
+import { axe, holdBookmarkWrites, onboard, quiet, setSettings } from './helpers';
 
 test.beforeEach(quiet);
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -115,29 +115,6 @@ test('hop in both directions, count from a safe landing and resume the same trai
   await press('Back to Home Island');
   await expect(button(page,'Pixel arcade')).toContainText('1 / 3');
 });
-
-async function holdBookmarkWrites(page: Page) {
-  // Hold the bookmark store until the document goes away. This reproduces
-  // a reload on the last frame without depending on the speed of the disk.
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open('wayfinder');
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const db = open.result;
-      const tx = db.transaction('kv','readwrite');
-      const kv = tx.objectStore('kv');
-      const end = performance.now() + 10000;
-      function hold() {
-        kv.get('settings').onsuccess = () => {
-          if (performance.now() < end) hold();
-          resolve();
-        };
-      }
-      hold();
-      tx.oncomplete = () => db.close();
-    };
-  }));
-}
 
 test('closing during a pending first move keeps the landing for this learner', async ({ page, hasTouch }) => {
   await onboard(page);

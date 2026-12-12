@@ -2,7 +2,7 @@ import { useTimeOnQuestion, useBookmarkRef, useBookmarkState } from './Bookmark'
 // One item in any of the seven formats. Every format works by tapping alone; dragging is an extra.
 // A wrong answer never shows a cross. It opens the clue for one more try; a second wrong answer shows the answer, explained
 // (LTF-38: tapping through every choice no longer ends in a success, and only a first-tap right answer looks like one).
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, DropIndicator, GridList, GridListItem, isTextDropItem, useDragAndDrop, type DropItem, type DropTarget, type Key } from 'react-aria-components';
 import type { Item } from '@wayfinder/schema';
@@ -11,6 +11,7 @@ import { Passage, SignFace, norm, type Mark } from './Passage';
 import { Btn, SpeakBtn, shuffled } from './ui';
 import { sfx, speak, stopSpeaking } from './media';
 import { Guide } from './art';
+import { LessonPicture } from './LessonPicture';
 import { whosWhoOn, type WhosWho } from './whoswho';
 import type { GuideId } from './db';
 
@@ -50,6 +51,8 @@ export interface ItemViewProps {
   /** LTF-61: telling a story back from memory, so its text is not shown. */
   noPassage?: boolean;
   praiseIndex?: number;
+  /** The answer is settled, even if the learner has not pressed Next. */
+  onAnswered?: (answered: boolean) => void;
   onDone?: (r: Result) => void;
   /** Show the clue straight away instead of after the usual wait (LTF-01). */
   clueAtOnce?: boolean;
@@ -69,11 +72,12 @@ export function ItemView(props: ItemViewProps) {
   return <Question key={props.item.id} {...props} />;
 }
 
-function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick = 0, demo, autoRead, listenOnly, noPassage, praiseIndex = 0, onDone, clueAtOnce, whosWho }: ItemViewProps) {
+function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick = 0, demo, autoRead, listenOnly, noPassage, praiseIndex = 0, onAnswered, onDone, clueAtOnce, whosWho }: ItemViewProps) {
   const { passage, sourceRows } = itemPassage(item);
   const [hint, setHint] = useBookmarkState('ItemView.hint', 0);
   const [tries, setTries] = useBookmarkState('ItemView.tries', 0);
   const [solved, setSolved] = useBookmarkState<null | 'right' | 'helped' | 'shown' | 'answered'>('ItemView.solved', null);
+  useLayoutEffect(() => onAnswered?.(!!solved), [onAnswered, solved]);
   const [poke, setPoke] = useState(0); // any interaction restarts the hint timer
   const [rubric, setRubric] = useBookmarkState<number | undefined>('ItemView.rubric');
   const [note, setNote] = useBookmarkState('ItemView.note', '');
@@ -92,10 +96,13 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
 
   // Help button.
   const lastTick = useRef(helpTick);
+  const lesson = useRef<HTMLDivElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
-  const revealFeedback = useRef(false);
+  const revealFeedback = useRef(hint > 0 && (mode === 'request' || tries > 0));
+  const [atClue, setAtClue] = useState(false);
   useEffect(() => {
     if (helpTick !== lastTick.current && !solved && (mode === 'auto' || mode === 'request')) {
+      setAtClue(false);
       if (hint === 3) feedback.current?.querySelector('.feedback')?.scrollIntoView({ block: 'nearest' });
       else {
         revealFeedback.current = true;
@@ -125,6 +132,7 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
 
   /** `left`: choices still untried after this tap, where a format knows. One left is no real second try, so it shows the answer. */
   const submit = (right: boolean, left?: number) => {
+    setAtClue(false);
     revealFeedback.current = true;
     const t = tries + 1;
     setTries(t);
@@ -183,8 +191,26 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
     : `Here is the answer. ${item.explain}`;
 
   const showPassage = !noPassage && (item.format !== 'scene' || passage.sentences.length > 0 || !!passage.visual);
+  // Keep the original passage and controls mounted. Revisiting the same
+  // highlight must not spend another hint or tell him which choice to make.
+  const jump = () => {
+    const root = lesson.current;
+    const target = root?.querySelector(atClue ? '.prompt' : '.passage .hl');
+    if (!root || !target) return;
+    // Keep the headings with a timetable row and the question with the
+    // first answer when they fit. Never change which columns he picked.
+    const heading = target.matches('tr') && root.querySelector('.column-controls, .table-wrap');
+    (heading || target).scrollIntoView({ block: 'start', inline: 'nearest' });
+    if (heading) target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (atClue && !highlight) {
+      root.querySelector('.opt:enabled, .sobj:enabled, .order-pool [role="row"], .smchoice:enabled')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    setAtClue(!atClue);
+  };
+  const jumpLabel = atClue ? (highlight ? 'Back to question' : 'Back to answers') : 'See the clue';
   const prompt = <div className="prompt"><SpeakBtn lines={[item.prompt]} k={'q-' + item.id} label="" className="small iconbtn speak" /><span>{item.prompt}</span></div>;
-  return <div className="lesson">
+  return <div className="lesson" ref={lesson}>
     <div className={`lesson-grid ${showPassage ? 'two' : ''} ${highlight ? 'find-text' : ''}`}>
       {highlight && prompt}
       {showPassage && <Passage passage={passage} marks={sourceRows ? sourceRows.map(i => marks[i]) : marks} wordMarks={words} focus={item.focus} pictures={pictures} listenOnly={listenOnly}
@@ -213,6 +239,12 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
             <textarea id={'note-' + item.id} className="express-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </div>}
         </div>
+        {!isDemo && !solved && showPassage && showEvidence.length > 0 && <NextSlot>
+          <Btn className="primary clue-jump" aria-label={jumpLabel} onPress={jump}>
+            <span className="wide-label">{jumpLabel}</span>
+            <span className="short-label">{atClue ? (highlight ? 'Question' : 'Answers') : 'Clue'}</span>
+          </Btn>
+        </NextSlot>}
         {solved && <NextSlot><Btn className="primary big appear" autoFocus onPress={next}>Next <span aria-hidden>→</span></Btn></NextSlot>}
       </div>
     </div>
@@ -221,7 +253,9 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
 
 /** The "go on" button always sits in the same place: the bottom bar, when the screen has one. */
 export function NextSlot({ children }: { children: ReactNode }) {
-  const slot = document.getElementById('bar-next');
+  const [slot, setSlot] = useState(() => document.getElementById('bar-next'));
+  // On Carry on the footer can be mounting alongside the restored button.
+  useLayoutEffect(() => setSlot(document.getElementById('bar-next')), []);
   return slot ? createPortal(children, slot) : <>{children}</>;
 }
 
@@ -245,7 +279,7 @@ function Tap({ item, hint, solved, shown, submit, demo, reveal, pictures, none }
       const cls = ['opt', tried.has(i) && 'tried', right && 'right', hint >= 3 && i === ans && (!solved || shown) && 'hinted', faded === i && 'faded', none && pick === i && 'picked'].filter(Boolean).join(' ');
       return <Button key={i} className={cls} isDisabled={demo || solved || tried.has(i) || faded === i}
         onPress={() => { setPick(i); if (i === ans) submit(true); else { if (!none) setTried((t) => new Set(t).add(i)); submit(false, order.length - tried.size - 1); } }}>
-        {pictures && item.pictures?.[i] && <span className="pic" aria-hidden>{item.pictures[i]}</span>}
+        {pictures && item.pictures?.[i] && <span className="pic" aria-hidden><LessonPicture label={item.options![i]} emoji={item.pictures[i]} /></span>}
         <span>{item.options![i]}</span>
       </Button>;
     })}
@@ -253,7 +287,7 @@ function Tap({ item, hint, solved, shown, submit, demo, reveal, pictures, none }
 }
 
 // ---------------------------------------------------------------- scene
-function Scene({ item, hint, solved, shown, submit, demo, reveal, none }: FormatProps) {
+function Scene({ item, hint, solved, shown, submit, demo, reveal, none, pictures }: FormatProps) {
   const seq = ([] as number[]).concat(item.answer as number | number[]);
   const [k, setK] = useBookmarkState('Scene.k', 0);
   const [tried, setTried] = useBookmarkState<Set<number>>('Scene.tried', new Set());
@@ -271,8 +305,8 @@ function Scene({ item, hint, solved, shown, submit, demo, reveal, none }: Format
         aria-description={step >= 0 && seq.length > 1 ? `Step ${step + 1} of ${seq.length}` : undefined}
         aria-label={o.sign ? `${o.label}, sign says ${o.sign.text}` : o.label}>
         {step >= 0 && seq.length > 1 && <span className="stepn" aria-hidden>{step + 1}</span>}
-        {o.sign ? <SignFace s={o.sign} /> : <span className="semoji" aria-hidden>{o.emoji ?? '⬜'}</span>}
-        <span>{o.sign && o.emoji && <span aria-hidden>{o.emoji} </span>}{o.label}</span>
+        {o.sign ? <SignFace s={o.sign} /> : pictures && o.emoji && <span className="semoji" aria-hidden><LessonPicture label={o.label} emoji={o.emoji} /></span>}
+        <span>{pictures && o.sign && o.emoji && <span aria-hidden>{o.emoji} </span>}{o.label}</span>
       </Button>;
     })}
   </div>;
@@ -294,6 +328,17 @@ function useListDnD(type: string, onDrop: (keys: string[], target?: DropTarget) 
   }).dragAndDropHooks;
 }
 
+// The bookmark already contains any step the guide placed. Reopening it
+// must never spend the same hint again or replace the learner's next move.
+function useHintStep(hint: number, place: () => void) {
+  const previous = useRef(hint);
+  useLayoutEffect(() => {
+    if (hint === previous.current) return;
+    previous.current = hint;
+    place();
+  }, [hint, place]);
+}
+
 // ---------------------------------------------------------------- order
 function Order({ item, hint, solved, submit, demo, reveal, poke }: FormatProps) {
   const steps = item.steps!;
@@ -303,11 +348,11 @@ function Order({ item, hint, solved, submit, demo, reveal, poke }: FormatProps) 
   }, [item.id, steps]);
   const [placed, setPlaced] = useBookmarkState<number[]>('Order.placed', []);
   const [locked, setLocked] = useBookmarkState<Set<number>>('Order.locked', new Set());
-  useEffect(() => {
+  useHintStep(hint, () => {
     if (solved || demo) return;
     if (hint === 2 && placed[0] !== 0) { setPlaced([0]); setLocked(new Set([0])); }
     if (hint === 3) { setPlaced(steps.map((_, i) => i)); setLocked(new Set(steps.map((_, i) => i))); }
-  }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   const shown = reveal || solved ? steps.map((_, i) => i) : placed;
   const poolIds = reveal || solved ? [] : initial.filter((i) => !placed.includes(i));
@@ -357,27 +402,28 @@ function Order({ item, hint, solved, submit, demo, reveal, poke }: FormatProps) 
 function Slots({ item, hint, solved, submit, demo, reveal, poke, none, finishExpress }: FormatProps) {
   const slots = item.slots!;
   const express = item.tier === 'express';
-  const [choice, setChoice] = useBookmarkState<(number | undefined)[]>('Slots.choice', []);
+  // Empty positions in a downloaded JSON array come back as null.
+  const [choice, setChoice] = useBookmarkState<(number | null | undefined)[]>('Slots.choice', []);
   const [locked, setLocked] = useBookmarkState<Set<number>>('Slots.locked', new Set());
   const [tried, setTried] = useBookmarkState<Set<string>>('Slots.tried', new Set());
-  useEffect(() => {
+  useHintStep(hint, () => {
     if (solved || demo || express) return;
     if (hint === 2) {
       const s = slots.findIndex((_, i) => !locked.has(i));
       if (s >= 0) { setChoice((c) => { const n = [...c]; n[s] = slots[s].answer![0]; return n; }); setLocked((l) => new Set(l).add(s)); }
     }
     if (hint === 3) { setChoice(slots.map((s) => s.answer![0])); setLocked(new Set(slots.map((_, i) => i))); }
-  }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   const shown = reveal && !express ? slots.map((s) => s.answer![0]) : choice;
-  const ready = slots.every((s, i) => s.optional || choice[i] !== undefined);
+  const ready = slots.every((s, i) => s.optional || choice[i] != null);
   const pickOpt = (s: number, o: number) => {
     if (locked.has(s) || solved || demo || tried.has(`${s}:${o}`)) return;
     poke();
     setChoice((c) => { const n = [...c]; n[s] = n[s] === o ? undefined : o; return n; });
   };
   const check = () => {
-    if (express) return finishExpress(new Set(slots.filter((s, i) => s.rubric && choice[i] !== undefined).map((s) => s.rubric)).size);
+    if (express) return finishExpress(new Set(slots.filter((s, i) => s.rubric && choice[i] != null).map((s) => s.rubric)).size);
     const wrong = slots.map((s, i) => !s.answer!.includes(choice[i]!)).map((w, i) => (w ? i : -1)).filter((i) => i >= 0);
     if (wrong.length && !none) {
       setTried((t) => { const n = new Set(t); wrong.forEach((i) => n.add(`${i}:${choice[i]}`)); return n; });
@@ -400,7 +446,7 @@ function Slots({ item, hint, solved, submit, demo, reveal, poke, none, finishExp
         if (!m) return <span key={k}>{part}</span>;
         const s = Number(m[1]);
         const v = shown[s];
-        return <span key={k} className="blank">{v === undefined ? (slots[s].optional ? '(optional)' : '______') : slots[s].options[v]}</span>;
+        return <span key={k} className="blank">{v == null ? (slots[s].optional ? '(optional)' : '______') : slots[s].options[v]}</span>;
       })}
     </p>}
     <div className="storymap">
@@ -417,10 +463,10 @@ function Slots({ item, hint, solved, submit, demo, reveal, poke, none, finishExp
 }
 
 // ---------------------------------------------------------------- sort
-function Sort({ item, hint, solved, submit, demo, reveal, poke, none }: FormatProps) {
+function Sort({ item, hint, solved, submit, demo, reveal, poke, none, pictures }: FormatProps) {
   const cards = item.cards!;
   const order = useMemo(() => shuffled(cards, item.id), [item.id, cards]);
-  const [bin, setBin] = useBookmarkState<(number | undefined)[]>('Sort.bin', []);
+  const [bin, setBin] = useBookmarkState<(number | null | undefined)[]>('Sort.bin', []);
   const [sel, setSel] = useBookmarkState<number | null>('Sort.sel', null);
   const [locked, setLocked] = useBookmarkState<Set<number>>('Sort.locked', new Set());
   const board = useRef<HTMLDivElement>(null);
@@ -429,19 +475,23 @@ function Sort({ item, hint, solved, submit, demo, reveal, poke, none }: FormatPr
     if (previous.current === sel) return;
     previous.current = sel;
     const frame = requestAnimationFrame(() => {
-      const target = sel !== null ? '.sort-targets' : bin.filter(b => b !== undefined).length === cards.length ? '.primary' : '.order-pool .scard';
+      const target = sel !== null ? '.sort-targets' : bin.filter(b => b != null).length === cards.length ? '.primary' : '.order-pool .scard';
       board.current?.querySelector(target)?.scrollIntoView({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
   }, [sel, bin, cards.length]);
-  useEffect(() => {
+  useHintStep(hint, () => {
     if (solved || demo) return;
     if (hint === 2) {
       const c = order.find((i) => !locked.has(i));
-      if (c !== undefined) { setBin((b) => { const n = [...b]; n[c] = cards[c].bin; return n; }); setLocked((l) => new Set(l).add(c)); }
+      if (c !== undefined) {
+        setBin((b) => { const n = [...b]; n[c] = cards[c].bin; return n; });
+        setLocked((l) => new Set(l).add(c));
+        if (sel === c) setSel(null);
+      }
     }
     if (hint === 3) { setBin(cards.map((c) => c.bin)); setLocked(new Set(cards.map((_, i) => i))); }
-  }, [hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   const shown = reveal || solved ? cards.map((c) => c.bin) : bin;
   const put = (ids: number[], b: number | undefined) => { poke(); setBin((cur) => { const n = [...cur]; ids.filter((i) => !locked.has(i)).forEach((i) => (n[i] = b)); return n; }); setSel(null); };
@@ -455,12 +505,12 @@ function Sort({ item, hint, solved, submit, demo, reveal, poke, none }: FormatPr
   };
   const live = !demo && !solved;
   const card = (i: number) => <GridListItem key={i} id={i} textValue={cards[i].text} className={`scard ${sel === i ? 'on' : ''} ${locked.has(i) || solved || reveal ? 'right' : ''}`}>
-    {cards[i].emoji && <span aria-hidden style={{ fontSize: '1.4rem' }}>{cards[i].emoji}</span>}{cards[i].text}
+    {pictures && cards[i].emoji && <span aria-hidden style={{ fontSize: '1.4rem' }}>{cards[i].emoji}</span>}{cards[i].text}
   </GridListItem>;
   const tapCard = (k: Key) => { const i = Number(k); if (!locked.has(i)) setSel(sel === i ? null : i); };
   return <div className="stack" ref={board}>
     {live && <p className="muted" style={{ margin: 0 }}>Tap a card, then choose a box. You can also drag the cards.</p>}
-    <CardList label="Cards to sort" className="gl order-pool" ids={order.filter((i) => shown[i] === undefined)} live={live} render={card} onAction={tapCard}
+    <CardList label="Cards to sort" className="gl order-pool" ids={order.filter((i) => shown[i] == null)} live={live} render={card} onAction={tapCard}
       onDrop={(keys) => put(keys.map(Number), undefined)} empty="All cards are sorted." />
     {live && sel !== null && <div className="sort-targets stack" role="group" aria-labelledby={`sort-${item.id}`}>
       <strong id={`sort-${item.id}`}>Where does “{cards[sel].text}” go?</strong>
@@ -472,7 +522,7 @@ function Sort({ item, hint, solved, submit, demo, reveal, poke, none }: FormatPr
       <h4>{name}</h4>
       <CardList label={name} className="gl" ids={order.filter((i) => shown[i] === b)} live={live} render={card} onAction={tapCard} onDrop={(keys) => put(keys.map(Number), b)} empty="Empty" />
     </section>)}</div>
-    {live && <Btn className="primary" isDisabled={shown.filter((x) => x !== undefined).length < cards.length} onPress={check}>Check</Btn>}
+    {live && <Btn className="primary" isDisabled={shown.filter((x) => x != null).length < cards.length} onPress={check}>Check</Btn>}
   </div>;
 }
 
