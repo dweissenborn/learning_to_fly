@@ -59,7 +59,7 @@ export const chart: Record<Leg, Clue> = {
   },
 };
 
-export function routeOf({ from, hops }: Clue) {
+export function routeOf({ from, hops }: Pick<Clue, 'from' | 'hops'>) {
   let light = from;
   const steps = [light];
   const model = ['Start at ' + from + '.'];

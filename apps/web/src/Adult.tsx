@@ -56,7 +56,7 @@ export function Adult({ settings, events, progress, onExit, onRescout, onGrammar
       {tab === 'today' && <TodayAdmin settings={settings} events={events} />}
       {tab === 'content' && <><Library settings={settings} />{MODULES.filter((m) => m.Preview).map((m) => { const Preview = m.Preview!; return <Preview key={m.id} />; })}</>}
       {tab === 'settings' && <SettingsTab settings={settings} progress={progress} onRescout={onRescout} onGrammar={onGrammar} />}
-      {tab === 'data' && <DataTab name={settings.name} onReport={() => setReport(true)} />}
+      {tab === 'data' && <DataTab name={settings.name} fresh={!events.some(e => e.type === 'session' || e.type === 'world' || e.type === 'answer' || e.type === 'recount') && !Object.keys(settings.routes ?? {}).length && !settings.islandsSeen} onReport={() => setReport(true)} />}
     </main>
   </>;
 }
@@ -720,7 +720,7 @@ function SettingsTab({ settings, progress, onRescout, onGrammar }: { settings: S
   </div>;
 }
 
-function DataTab({ name, onReport }: { name: string; onReport: () => void }) {
+function DataTab({ name, fresh, onReport }: { name: string; fresh: boolean; onReport: () => void }) {
   const [msg, setMsg] = useState('');
   const [confirm, setConfirm] = useState('');
   const linked = useLink();
@@ -742,15 +742,16 @@ function DataTab({ name, onReport }: { name: string; onReport: () => void }) {
     </section>
     <section className="card stack">
       <h2>Export and import</h2>
-      <p className="tagline">Keep a private file for {name}. A game backup includes learning records, settings, notes, unfinished writing, flight stamps and saved games. Both files leave out photo cues, the grown-ups’ code and sign-in details.</p>
+      <p className="tagline">Keep a private file for {name}. A game backup includes learning records, island builds, the sketchbook, settings, notes, unfinished writing, flight stamps and saved games. Both files leave out photo cues, the grown-ups’ code and sign-in details.</p>
       <Btn className="primary" onPress={() => download(true)}>Download game backup</Btn>
       <Btn onPress={() => download(false)}>Export learning records (JSON)</Btn>
-      <label className="field"><span className="label">Import a Learning to Fly file</span>
-        <input type="file" accept="application/json" disabled={restoring} onChange={e => { setFile(e.target.files?.[0]); setUsePreferences(false); setMsg(''); }} /></label>
+      {linked !== undefined && <label className="field"><span className="label">Import a Learning to Fly file</span>
+        <input type="file" accept="application/json" disabled={restoring} onChange={e => { setFile(e.target.files?.[0]); setUsePreferences(fresh && linked === null); setMsg(''); }} /></label>}
       {file && <>
-        <p className="tagline">Check that this file belongs to {name}. A game backup fills missing records and places. It keeps this learner’s existing games. Older learning record files can replace matching notes.</p>
+        <p className="tagline">Check that this file belongs to {name}. A game backup fills missing records, builds, stamps and sketches. It keeps this learner’s existing games. Older learning record files can replace matching notes.</p>
         <label className="row"><input type="checkbox" checked={usePreferences} onChange={e => setUsePreferences(e.target.checked)} />
           Use the file’s settings and journey choices. Keep this learner’s name and grown-ups’ code.</label>
+        <p className="tagline">{usePreferences ? 'The file’s route and island arrivals will replace the ones on this device.' : 'Your current route will stay. You can still visit the builds in this file. To follow the file’s route and quest progress, select the box above.'}</p>
         <Btn isDisabled={restoring} onPress={async () => {
           setRestoring(true);
           try {

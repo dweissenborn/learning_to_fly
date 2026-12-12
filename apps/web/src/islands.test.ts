@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { drawLook, freeTiles, ISLANDS, islandOf, islandTiles, layoutOf, pieceById, placesOf, questState, settle, TILES } from './art';
+import { hasMiniature } from './islands/Miniature';
+import { freeTiles, ISLANDS, islandOf, islandTiles, layoutOf, pieceById, placesOf, questState, settle, TILES } from './art';
 import { DEFAULTS } from './db';
 import { islandArrival, islandView, islandsReached, journeyNow } from './journey';
 
@@ -12,7 +13,7 @@ describe('islands at each stop (LTF-36)', () => {
   it('every island has a quest, a place that waits for a lantern, and drawings for all of them', () => {
     for (const d of isles) {
       expect(d.later, d.id).toBeTruthy();
-      for (const look of [d.arrival ?? 'pier', ...placesOf(d).map((p) => p.look)]) expect(drawLook(look, false), `${d.id}: ${look}`).toBeTruthy();
+      for (const look of [d.arrival ?? 'pier', ...placesOf(d).map((p) => p.look)]) expect(hasMiniature(look), `${d.id}: ${look}`).toBeTruthy();
     }
   });
   it('the take-off is still Cloud Hill', () => {

@@ -12,13 +12,13 @@ export const places = {
 export type Port = keyof typeof places;
 export const ports = Object.keys(places) as Port[];
 type Point = { x: number; y: number };
-export type Trip = { from: Point; to: Point; delivered?: Port; parked?: boolean };
+export type Trip = { from: Point; to: Point; delivered?: Port; parked?: boolean; visit?: Point };
 export const start = { x: 130, y: 73 };
 
 function drawFlight(canvas: HTMLCanvasElement, pilot: HTMLImageElement, trip: Trip, elapsed: number) {
   const pen = canvas.getContext('2d');
   if (!pen) return;
-  const { from, to, delivered } = trip;
+  const { from, to, delivered, visit } = trip;
   pen.imageSmoothingQuality = 'high';
   pen.setTransform(canvas.width / 1000, 0, 0, canvas.height / 560, 0, 0);
   pen.clearRect(0, 0, 1000, 560);
@@ -44,7 +44,7 @@ function drawFlight(canvas: HTMLCanvasElement, pilot: HTMLImageElement, trip: Tr
   const bank = Math.sin(u * Math.PI * 2);
   const dir = dx + loop * Math.PI * Math.cos(Math.PI * u) > 0 ? -1 : 1;
   pen.save();
-  pen.translate(x, y + 63 + Math.sin(u * Math.PI) * 46);
+  pen.translate(x, y + (visit ? 36 : 63) + Math.sin(u * Math.PI) * 46);
   pen.fillStyle = '#05283a45';
   pen.beginPath(); pen.ellipse(0, 0, 52 - 20 * Math.sin(u * Math.PI), 10, 0, 0, 2 * Math.PI); pen.fill();
   pen.restore();
@@ -54,7 +54,7 @@ function drawFlight(canvas: HTMLCanvasElement, pilot: HTMLImageElement, trip: Tr
     pen.translate(x, y);
     pen.scale(dir, 1);
     pen.rotate(.2 * bank);
-    const scale = Math.min(1 + .36 * Math.sin(u * Math.PI), y / 68);
+    const scale = Math.min((visit ? .7 : 1) + .36 * Math.sin(u * Math.PI), y / 68);
     pen.scale(scale, scale);
     pen.drawImage(pilot, -95, -54, 190, 108);
     if (t < 1) {
@@ -66,6 +66,22 @@ function drawFlight(canvas: HTMLCanvasElement, pilot: HTMLImageElement, trip: Tr
     pen.restore();
   }
 
+  // The pilot drops a star at the exact building we visited.
+  if (visit && t === 1 && elapsed < 2620) {
+    const fall = Math.min(1, (elapsed - 1550) / 640);
+    pen.save();
+    pen.translate(x + (visit.x - x) * fall, y + (visit.y - 68 - y) * fall ** 2);
+    pen.globalAlpha = Math.min(1, (2620 - elapsed) / 430);
+    pen.rotate(fall * Math.PI * 2);
+    pen.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const angle = i * Math.PI / 5, radius = i % 2 ? 11 : 25;
+      pen.lineTo(radius * Math.sin(angle), -radius * Math.cos(angle));
+    }
+    pen.closePath();
+    pen.lineJoin = 'round'; pen.lineWidth = 4; pen.strokeStyle = '#653c11'; pen.fillStyle = '#ffde43';
+    pen.fill(); pen.stroke(); pen.restore();
+  }
   // A successful drop has momentum. The parcel falls, opens and scatters gold paper.
   if (delivered && t === 1 && elapsed < 3200) {
     const fall = Math.min(1, (elapsed - 1550) / 490);
@@ -109,7 +125,7 @@ function Flight({ trip }: { trip: Trip }) {
       const moving = !trip.parked && document.documentElement.dataset.motion === 'full';
       const ms = moving ? time - startTime : 3400;
       drawFlight(canvas, img, trip, ms);
-      if (ms < (trip.delivered ? 3250 : 1800)) frame = requestAnimationFrame(paint);
+      if (ms < (trip.delivered ? 3250 : trip.visit ? 2670 : 1800)) frame = requestAnimationFrame(paint);
     };
     const show = () => {
       if (disposed) return;
@@ -152,10 +168,16 @@ function Signals({ stamps }: { stamps: Port[] }) {
   </svg>;
 }
 
-export function FlightScene({ children, stamps, trip, night, explore, onStars, onLand }: {
+export function FlightScene({ children, stamps, trip, night, explore, onStars, onLand, landscape, description, onFriend, destination }: {
+  landscape?: string; description?: string; destination?: Point; onFriend?: () => void;
   children: ReactNode; stamps: Port[]; trip?: Trip; night: boolean; explore?: boolean; onStars?: () => void; onLand?: (port: Port) => void;
 }) {
-  const [detour, setDetour] = useState<Trip>({ from: { x: 846, y: 142 }, to: start });
+  const [detour, setDetour] = useState<Trip>({ from: { x: 846, y: 142 }, to: landscape ? { x: 510, y: 47 } : start });
+  useEffect(() => {
+    if (destination) setDetour(last => ({
+      from: last.to, to: { x: Math.max(82, destination.x), y: Math.max(48, destination.y - 120) }, visit: destination,
+    }));
+  }, [destination]);
   return <div className="sky-chart">
     <div data-explore={explore} className={night ? 'seascape night' : 'seascape'} onClick={e => {
       // Decorative free flight, never a prerequisite for a delivery or lesson.
@@ -163,6 +185,7 @@ export function FlightScene({ children, stamps, trip, night, explore, onStars, o
       const rect = e.currentTarget.getBoundingClientRect();
       const x = 1000 * (e.clientX - rect.left) / rect.width, y = 560 * (e.clientY - rect.top) / rect.height;
       if (onStars && x >= 525 && x <= 755 && y < 87) return onStars();
+      if (onFriend && x > 630 && y > (landscape ? 102 : 260)) return onFriend();
       if (onLand) {
         // Tapping the painting works as well as pressing its labelled pin.
         if (x > 75 && x < 303 && y > 95 && y < 310) return onLand('reading');
@@ -173,9 +196,8 @@ export function FlightScene({ children, stamps, trip, night, explore, onStars, o
       if (!explore) return;
       setDetour({ from: detour.to, to: { x: Math.max(100, Math.min(900, x)), y: Math.max(60, Math.min(495, y)) } });
     }}>
-      <img className="land" src={island} alt="" />
-      <div className="beacon" aria-hidden />
-      <Signals stamps={stamps} />
+      <img className="land" src={landscape ?? island} alt={description ?? ''} fetchPriority="high" />
+      {!landscape && <><div className="beacon" aria-hidden /><Signals stamps={stamps} /></>}
       {stamps.map(id => {
         const [x,y] = places[id].flag;
         return <span key={id} className="post-star" data-new={id === trip?.delivered} role="img" aria-label={'Mail delivered to ' + places[id].name}
@@ -183,6 +205,6 @@ export function FlightScene({ children, stamps, trip, night, explore, onStars, o
       })}
       <Flight trip={trip ?? detour} />
     </div>
-    <div className="stops">{children}</div>
+    {explore ? children : <div className="stops">{children}</div>}
   </div>;
 }

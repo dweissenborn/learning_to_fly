@@ -344,33 +344,6 @@ main { padding-bottom: 1rem; min-width: 0; }
 /* ---------------------------------------------------------------- home and island */
 .home { display: grid; gap: 1.2rem; grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 980px) { .home { grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); } }
-.island-wrap { position: relative; border-radius: 28px; overflow: hidden; box-shadow: var(--shadow-lg); background: var(--sky, linear-gradient(oklch(85% 0.06 230), oklch(93% 0.03 210))); aspect-ratio: 16 / 11; }
-.island-wrap svg { width: 100%; height: 100%; display: block; }
-.island-label { position: absolute; font-size: 0.8rem; font-weight: 800; padding: 0.15rem 0.6rem; border-radius: 999px; background: oklch(100% 0 0 / 0.85); color: oklch(25% 0.02 255); pointer-events: none; white-space: nowrap; transform: translate(-50%, -50%); box-shadow: 0 2px 6px oklch(0% 0 0 / 0.15); }
-.tile-btn { cursor: pointer; outline: none; }
-.tile-btn:focus-visible polygon.top { stroke: var(--focus); stroke-width: 4; }
-.tile-spot { fill: oklch(100% 0 0 / 0.0); stroke: oklch(100% 0 0 / 0.95); stroke-width: 2; stroke-dasharray: 5 4; }
-.tile-btn:hover .tile-spot, .tile-btn:focus .tile-spot { fill: oklch(100% 0 0 / 0.45); }
-.wave { animation: wave 7s ease-in-out infinite; }
-@keyframes wave { 50% { opacity: 0.35; transform: translateX(6px); } }
-.cloud { animation: drift 90s linear infinite; }
-/* Hot-air balloons cross the island's sky and come round again; with motion reduced they stay put, in view. */
-.balloon { animation: balloon 120s linear infinite; }
-@keyframes balloon { 0% { transform: translateX(-380px); } 100% { transform: translateX(420px); } }
-@keyframes drift { from { transform: translateX(-200px); } to { transform: translateX(1300px); } }
-.flame { animation: flicker 1.6s ease-in-out infinite; transform-origin: bottom; transform-box: fill-box; }
-@keyframes flicker { 50% { transform: scaleY(0.85) scaleX(1.05); } }
-.spin { animation: spin 12s linear infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.mist { animation: mist 14s ease-in-out infinite; }
-@keyframes mist { 50% { opacity: 0.75; transform: translateX(10px); } }
-.sway { animation: sway 6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom left; }
-@keyframes sway { 50% { transform: rotate(3deg); } }
-.flyby { animation: flyby 45s linear infinite; }
-@keyframes flyby { from { transform: translateX(-160px); } to { transform: translateX(620px); } }
-:root[data-motion='reduced'] .flyby, :root[data-motion='off'] .flyby { transform: translateX(240px); }
-.newpiece { animation: rise 900ms cubic-bezier(.2, 1.4, .4, 1) both; transform-box: fill-box; transform-origin: bottom; }
-@keyframes rise { from { opacity: 0; transform: translateY(-30px) scale(0.6); } }
 .side { display: grid; gap: 1rem; }
 .hero-actions { display: grid; gap: 0.8rem; }
 .hero-actions .btn { justify-content: flex-start; }
@@ -395,7 +368,6 @@ main { padding-bottom: 1rem; min-width: 0; }
 .pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.9rem; }
 .piece { appearance: none; border: 3px solid var(--line); border-radius: 20px; background: var(--surface); padding: 0.8rem; display: grid; justify-items: center; gap: 0.3rem; cursor: pointer; font-weight: 800; }
 .piece[data-hovered], .piece.on { border-color: var(--accent); }
-.piece svg { width: 120px; height: 156px; }
 .done-badge { font-size: 4.5rem; line-height: 1; }
 .talk { border-left: 6px solid var(--accent); }
 .ican-new { background: var(--good-soft); color: var(--good-deep); border-radius: var(--radius); padding: 1rem 1.2rem; font-weight: 700; }
@@ -504,7 +476,6 @@ button.pbox { cursor: pointer; }
   .bottombar > .btn { min-width: 48px; min-height: 48px; padding: 0.4em; }
   #bar-next .btn { padding-inline: 0.9em; }
 }
-@media (max-width: 640px) { .island-label { font-size: 0.68rem; padding: 0.1rem 0.45rem; } }
 /* React Aria's modal wrapper takes the overlay's full width so dialogs can size themselves. */
 .overlay .react-aria-Modal { width: 100%; display: grid; justify-items: center; max-height: 100%; }
 

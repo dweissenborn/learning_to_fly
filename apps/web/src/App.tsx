@@ -5,9 +5,9 @@ import { Bookmark, loadBookmarks } from './Bookmark';
 import { Dialog, Heading, Modal, ModalOverlay, ToggleButton } from 'react-aria-components';
 import type { SkillId, Strand } from '@wayfinder/schema';
 import { choices, dayKey, flightPeak, flightPoints, focusSkill, gate, GEAR, gearState, pictureBalance, sessionsToday, skillsOf, stepOf, strandOf } from '@wayfinder/engine';
-import { applyRetention, currentDb, db, saveSettings, useAllModuleSettings, useEvents, useProgress, useSettings, type Settings } from './db';
+import { applyRetention, currentDb, db, saveJourneyMilestones, saveSettings, useAllModuleSettings, useEvents, useProgress, useSettings, type Settings } from './db';
 import { SKILL, STRAND } from './content';
-import { BrandMark, Guide, Island, islandOf, ISLANDS, pieceById } from './art';
+import { BrandMark, Guide, islandOf, ISLANDS, pieceById } from './art';
 import { Finish, type Reward, Session, litFrom, placedFrom } from './Session';
 import { Today } from './Today';
 import { Onboarding, ComfortPanel } from './Onboarding';
@@ -25,13 +25,16 @@ import { maybeSwitch, startUpdates } from './update';
 import { Lounge } from './Lounge';
 import { ActivitySky } from './flight/ActivitySky';
 import { FlightLogo } from './flight/Boarding';
-import { AirMail, IslandFlights } from './flight/AirMail';
+import { AnimalStory } from './islands/AnimalStory';
+import { encounters } from './islands/atlas';
+import { World } from './islands/World';
+import { AirMail } from './flight/AirMail';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal';
 
 interface Route {
-  screen: Screen; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
+  screen: Screen; island?: string; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
   why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
 }
 const home: Route = { screen: 'home' };
@@ -68,6 +71,15 @@ export class Safe extends Component<{ children: ReactNode }, { failed: boolean }
   }
 }
 
+// Preserve legacy route choices, keeper milestones and island arrivals.
+function milestones(s: Settings, p: ReturnType<typeof useProgress>) {
+  const n = finishedCount(p);
+  const fix = forkMigration(s, n);
+  const arc = arcStart({ ...s, ...fix }, n);
+  const ashore = islandArrival({ ...s, ...fix, ...arc }, n);
+  return fix || arc || ashore ? { ...fix, ...arc, ...ashore } : null;
+}
+
 export function App() {
   const settings = useSettings();
   const events = useEvents();
@@ -91,8 +103,11 @@ export function App() {
   const cloud = useCloudSync();
   const [newHere, setNewHere] = useState(false);
   const [asked, setAsked] = useState<string>(); // the one "What do you think?" card for this visit
-  const [visit, setVisit] = useState<string | null>(null); // LTF-36: an earlier island he is looking at
+  // Keep an earlier island during detours. Finishing a session takes him to the island where he earned his build.
+  const [visit, setVisit] = useState<{ id: string; finished: number } | null>(null);
+  const [builds, setBuilds] = useState(false);
   const rewards = useLiveQuery(() => db.kv.where('key').startsWith('reward:').primaryKeys(), [], [] as string[]);
+  const animalBooks = useLiveQuery(() => db.kv.where('key').startsWith('bookmark:animal-').primaryKeys(), [], [] as string[]);
   const own = useAllModuleSettings(); // each module's own settings (LTF-39)
   useApplySettings(settings);
   // New versions switch in only on the home screen with nothing open, even while the app is in the background (LTF-64).
@@ -101,13 +116,8 @@ export function App() {
   useEffect(() => { void startUpdates(() => safe.current); }, []);
   useEffect(() => { if (safe.current) maybeSwitch(); }, [screen, dialog, settings?.onboarded]);
   useEffect(() => { applyRetention(); }, []);
-  // LTF-20: once per fork, keep the old route for a learner who was already past it when the routes arrived.
   useEffect(() => {
-    if (!settings?.onboarded || !events) return;
-    const fix = forkMigration(settings, finishedCount(progress));
-    const arc = arcStart({ ...settings, ...fix }, finishedCount(progress)); // LTF-30
-    const ashore = islandArrival({ ...settings, ...fix, ...arc }, finishedCount(progress)); // LTF-36
-    if (fix || arc || ashore) void saveSettings({ ...fix, ...arc, ...ashore });
+    if (settings?.onboarded && events && milestones(settings, progress)) void saveJourneyMilestones(milestones);
   }, [settings, events, progress]);
   useEffect(() => {
     if (isFamily(cloud.me) && cloud.link === null && settings?.onboarded && settings.name) void autoSave(settings.name);
@@ -182,15 +192,32 @@ export function App() {
   const hello = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const jn = journeyNow(finishedCount(progress), settings);
   // LTF-36: the island he is on, or an earlier one he chose to look at.
-  const isles = islandsReached(jn);
-  const atIsle = islandOf(jn.here.id);
-  const isle = visit && isles.includes(visit) ? visit : atIsle;
+  // An imported game may have followed a different fork. Keep the current
+  // journey while allowing visits to every island with evidence of a stay.
   const allPlaced = placedFrom(events);
+  const past = [...Object.keys(settings.islandsSeen ?? {}), ...allPlaced.map(p => p.island),
+    ...animalBooks.map(key => key.slice('bookmark:animal-'.length))];
+  const reached = islandsReached(jn);
+  const isles = [...new Set([...reached, ...past.filter(id => Object.hasOwn(ISLANDS, id))])];
+  const atIsle = islandOf(jn.here.id);
+  const isle = visit && visit.finished === jn.finished && isles.includes(visit.id) ? visit.id : atIsle;
+  const previousJourney = !reached.includes(isle);
+  const visitIsland = (id: string) => {
+    stopSpeaking();
+    setVisit(id === atIsle ? null : { id, finished: jn.finished });
+  };
+  if (screen === 'animal' && route.island && isles.includes(route.island)) {
+    const id = route.island;
+    return <div className="shell"><div className="activity-tools">{tools}</div>
+      <Bookmark name={'animal-' + id}><AnimalStory id={id} onExit={() => { visitIsland(id); setBuilds(false); go('home'); }} /></Bookmark>
+    </div>;
+  }
   const builtOn = (id: string) => new Set(allPlaced.filter((p) => p.island === id).map((p) => p.piece));
   const view = islandView(isle, jn, settings, lit, builtOn(isle));
   const placed = allPlaced.filter((p) => p.island === isle);
-  const keepsakes = isle === 'home' ? isles.filter((id) => ISLANDS[id].keepsake).map((id) => ({ def: ISLANDS[id], done: questDone(islandView(id, jn, settings, lit, builtOn(id)).state) })) : [];
+  const keepsakes = isle === 'home' ? reached.filter((id) => ISLANDS[id].keepsake).map((id) => ({ def: ISLANDS[id], done: questDone(islandView(id, jn, settings, lit, builtOn(id)).state) })) : [];
   const lastPiece = placed.at(-1);
+  const newest = lastPiece && pieceById.get(lastPiece.piece)?.name.replace(/^the /i, '').toLowerCase();
   const story = jn.fork ? (jn.fork.kind === 'path' ? 'Captain Ada has two flight paths to Australia. Open My journey to choose one.'
     : jn.fork.kind === 'home' ? "Captain Ada's boat can take you to one more island on the way home. Open My journey to choose it." : `Sea routes leave ${jn.here.name}. Open My journey to choose which island to sail to.`)
     : jn.beat ? `${jn.beat.text}${jn.beat.cope ? ' ' + jn.beat.cope : ''}${jn.beat.choice && jn.beat.chosen === undefined ? ' Open My journey to choose a plan.' : ''}`
@@ -202,6 +229,7 @@ export function App() {
   return <div className="shell island-shell">
     <header className="topbar island-bar">
       <FlightLogo />
+      <h1>{hello}, {settings.name}!</h1>
       <span className="spacer" />
       <SaveMenu />
       <Btn className="quiet small" onPress={() => go('adult')}>Grown-ups</Btn>
@@ -209,38 +237,49 @@ export function App() {
     </header>
     <main className="home">
       <div className="basecamp stack">
-        <h1>{hello}, {settings.name}!</h1>
+        <div className="isle-heading">
+          <h2 className={isles.length > 1 ? 'sr-only' : undefined} aria-live="polite">{view.def.name}</h2>
+          {isles.length > 1 && <div className="isle-switch" role="group" aria-label="Your islands">{isles.map((id) =>
+            <ToggleButton key={id} className="btn small" isSelected={id === isle} onChange={() => visitIsland(id)}>{ISLANDS[id].name}</ToggleButton>)}</div>}
+          <div className="view-mode" role="group" aria-label="Island view">
+            <Btn className="small" aria-pressed={!builds} onPress={() => setBuilds(false)}>Explore</Btn>
+            <Btn className="small" aria-pressed={builds} aria-label="My builds" onPress={() => setBuilds(true)}>My builds{placed.length > 0 && ' · ' + placed.length}</Btn>
+          </div>
+        </div>
         <div className="dispatch">
-          <section className="picker stack" aria-labelledby="pick-h">
+          <div className="picker stack">
             <h2 id="pick-h" className="sr-only">What would you like to do?</h2>
-            <Bookmark name="airmail"><IslandFlights onStars={() => go('stars')}>
-              {available.map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.includes('reward:' + m.id);
-                return <Btn key={m.id} data-port={m.id} className={last && !full ? 'pin selected' : 'pin'}
-                  aria-label={m.title + (last && settings.lastModule ? ' · Last time' : '')}
-                  autoFocus={last && !full} isDisabled={full} onPress={() => openActivity(m.id)}>
-                  <span className="ico" aria-hidden>{m.icon}</span>
-                  <span>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}
-                    {last && settings.lastModule && <span className="pick-last">Last time</span>}</span>
-                </Btn>; })}
-            </IslandFlights></Bookmark>
-            {budgetUsed && <p className="tagline" style={{ margin: 0 }}>That's today's session done. You can tell about today, look at your journey, or rest. More tomorrow.</p>}
-          </section>
+            <World paths={paths} placed={placed} lit={lit} here={here} peaksOpen={g.available || g.opened}
+              island={view.def} state={view.state} builds={builds} previousJourney={previousJourney}
+              onFriend={() => go('animal', { island: isle })} onStars={() => go('stars')}>
+              <div className="ports" role="region" aria-labelledby="pick-h">
+                {available.map((m) => { const last = (settings.lastModule ?? 'reading') === m.id, full = !!m.sessions && !m.freeReading && budgetUsed && !rewards.includes('reward:' + m.id);
+                  return <Btn key={m.id} data-port={m.id} className={last && !full ? 'pin selected' : 'pin'}
+                    aria-label={m.title + (last && settings.lastModule ? ' · Last time' : '')}
+                    autoFocus={last && !full} isDisabled={full} onPress={() => openActivity(m.id)}>
+                    <span className="ico" aria-hidden>{m.icon}</span>
+                    <span>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}
+                      {last && settings.lastModule && <span className="pick-last">Last time</span>}</span>
+                  </Btn>; })}
+                {budgetUsed && <p className="tagline" style={{ margin: 0, flexBasis: '100%' }}>That's today's session done. You can tell about today, look at your journey, or rest. More tomorrow.</p>}
+              </div>
+            </World>
+          </div>
           <div className="stack logbook">
-            <div className="guide-row"><Guide id={settings.guide} size={68} mood="happy" /><div className="bubble">{say}</div></div>
+            {!view.current && <Btn className="small return-isle" onPress={() => visitIsland(atIsle)}>← Back to {ISLANDS[atIsle].name}</Btn>}
+            <div className="guide-row"><Guide id={settings.guide} size={68} mood="happy" /><div className="bubble">{view.current ? say : 'You’re visiting ' + view.def.name + '. '
+              + (placed.length ? 'Tap something you built to see what happens. ' : '') + encounters[isle].call}</div></div>
             <Btn className="sun-btn" onPress={() => go('mail')}><img className="mail-plane" src={pilot} alt="" />Fly the mail <span aria-hidden>➜</span></Btn>
             <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
-            {jn.next && !jn.fork && <LegDots now={jn} />}
+            {view.current && jn.next && !jn.fork && <LegDots now={jn} />}
           </div>
         </div>
       </div>
       <div className="stack">
-        {isles.length > 1 && <div className="isle-switch" role="group" aria-label="Your islands">{isles.map((id) =>
-          <ToggleButton key={id} className="btn small" isSelected={id === isle} onChange={() => setVisit(id === atIsle ? null : id)}>{ISLANDS[id].name}</ToggleButton>)}</div>}
-        <Island paths={paths} placed={placed} lit={lit} here={here} peaksOpen={g.available || g.opened} stage={jn.stop} island={view.def} state={view.state} />
         <p className="muted" style={{ textAlign: 'center', margin: 0 }}>
-          {placed.length ? `${isle === 'home' ? 'Your island' : view.def.name} has ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} you added. The newest is the ${pieceById.get(lastPiece!.piece)?.name.toLowerCase()}.` : `Finish a session to add your first thing to ${isle === 'home' ? 'the island' : view.def.name}.`}
+          {placed.length ? `${isle === 'home' ? 'Your island' : view.def.name} has ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} you added. ${newest ? `The newest is the ${newest}.` : ''}` : view.current ? `Finish a session to add your first thing to ${isle === 'home' ? 'the island' : view.def.name}.` : 'New builds go on ' + ISLANDS[atIsle].name + ', your current island.'}
         </p>
-        {view.def.steps.length > 0 && <IslandQuest def={view.def} state={view.state} current={view.current} />}
+        {view.def.steps.length > 0 && !previousJourney && <IslandQuest def={view.def} state={view.state} current={view.current} />}
         {keepsakes.length > 0 && <Keepsakes items={keepsakes} />}
       </div>
       <aside className="side">
@@ -301,6 +340,6 @@ function ActivityEntry({ id, enabled, limited, children, onExit, settings, event
     return () => { here = false; }; }, [id]);
   const [restDay] = useState(limited);
   if (reward === undefined) return null;
-  if (enabled && reward) return <Finish {...reward} events={events} progress={progress} settings={settings} onExit={onExit} />;
+  if (enabled && reward) return <Finish {...reward} resumed events={events} progress={progress} settings={settings} onExit={onExit} />;
   return restDay ? <main className="card stack"><h1>More practice tomorrow</h1><p>Your place is saved. You can tell about today or explore your island.</p><Btn onPress={onExit}>Back to my island</Btn></main> : children;
 }

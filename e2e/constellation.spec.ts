@@ -150,8 +150,10 @@ test('a game file restores a real Reading question and stars, preserving later w
   await btn(page, 'Forward one light').click();
   await btn(page, 'Reading').click();
   await btn(page, /Let's go/).click();
-  await page.locator('main .ccard').first().click();
+  await btn(page, /Harbor Town/).click();
   const prompt = await page.locator('.prompt > span').last().innerText();
+  await page.locator('main .opt, main .sobj, main .vrow[role="button"]').first().click();
+  const feedback = await page.locator('.lesson .feedback').innerText();
   await btn(page, 'My island').click();
   await data(page);
   const [download] = await Promise.all([page.waitForEvent('download'), btn(page, 'Download game backup').click()]);
@@ -162,6 +164,20 @@ test('a game file restores a real Reading question and stars, preserving later w
     const other = await copy.newPage();
     await quiet({ page: other });
     await onboard(other);
+    // A completed lesson can leave both its flight and its last answer behind.
+    await other.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const r = indexedDB.open('wayfinder'); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error);
+      });
+      const tx = db.transaction(['kv', 'events'], 'readwrite');
+      const session = { type: 'session', session: 'old' };
+      tx.objectStore('events').put({ ...session, id: 'old-start', action: 'start', ts: Date.now() - 60000, strand: 'functional', skill: 'F1' });
+      tx.objectStore('events').put({ ...session, id: 'old-finish', action: 'finish', ts: Date.now() - 1000 });
+      tx.objectStore('kv').put({ key: 'flight', value: { sid: 'old' } });
+      tx.objectStore('kv').put({ key: 'bookmark:reading-answer', value: { page: 'oldwarmup0', ts: Date.now(), fields: { 'Tap.pick': 0 } } });
+      await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onabort = () => reject(tx.error); });
+      db.close();
+    });
     const restore = async () => {
       await data(other);
       await other.getByLabel('Import a Learning to Fly file').setInputFiles(path);
@@ -176,6 +192,7 @@ test('a game file restores a real Reading question and stars, preserving later w
     await btn(other, 'Reading').click();
     await btn(other, /Carry on where I was/).click();
     await expect(other.locator('.prompt > span').last()).toHaveText(prompt);
+    await expect(other.locator('.lesson .feedback')).toHaveText(feedback, { useInnerText: true });
     await btn(other, 'My island').click();
     await restore();
     await btn(other, 'Continue night flight').click();

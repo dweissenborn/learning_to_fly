@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useBookmarkState } from '../Bookmark';
+import { useBookmarkRef, useBookmarkState } from '../Bookmark';
 import { sfx, stopSpeaking } from '../media';
 import { Btn } from '../ui';
 import { chart, landmarks, names, routeOf, stops, type Leg, type Sign } from './starChart';
@@ -16,12 +16,24 @@ type ChartBook = {
 const first: ChartBook = { leg: 'song', page: 'flight', finished: [], drafts: {} };
 
 export function StarLink({ onPress }: { onPress: () => void }) {
-  const [book] = useBookmarkState('stars', first);
+  const book = useBookmarkRef('stars', first).current;
   const label = book.page === 'island' ? 'Visit Whalesong Island'
     : book.leg === 'song' && !book.drafts.song && !book.finished.length ? 'Follow the stars' : 'Continue night flight';
   return <Btn className="star-link" onPress={onPress}>
     <StarTrail /><span>{label}</span><span aria-hidden>➜</span>
   </Btn>;
+}
+
+export function NumberRail({ light, from, move, label = 'Landing light' }: {
+  light: number; from: number; move: (n: number) => void; label?: string;
+}) {
+  return <div className="light-rail">
+    <input type="range" min="0" max="10" step="1" value={light} onChange={e => move(Number(e.target.value))}
+      aria-label={label} aria-valuetext={label === 'Landing light' ? 'Light ' + light : String(light)} />
+    <div className="light-numbers" aria-hidden>
+      {Array.from({ length: 11 }, (_, i) => <span key={i} data-start={i === from} data-lit={i === light}>{i}</span>)}
+    </div>
+  </div>;
 }
 
 const friends = { arch: 'Otter', tree: 'Moth', shell: 'Puffin' };
@@ -124,13 +136,7 @@ export function NightFlight({ onMail, pictures }: { onMail: () => void; pictures
           {reading && <div role="group" className="sky-choices" aria-label={clue.ask}>
             {clue.signs.map(sign => <SkyChoice key={sign} sign={sign} pictures={pictures} onPress={() => choose(sign)} />)}
           </div>}
-          {page === 'flight' && plotting && <div className="light-rail">
-            <input type="range" min="0" max="10" step="1" value={light} onChange={e => move(Number(e.target.value))}
-              aria-label="Landing light" aria-valuetext={'Light ' + light} />
-            <div className="light-numbers" aria-hidden>
-              {Array.from({ length: 11 }, (_, i) => <span key={i} data-start={i === clue.from} data-lit={i === light}>{i}</span>)}
-            </div>
-          </div>}
+          {page === 'flight' && plotting && <NumberRail light={light} from={clue.from} move={move} />}
         </NightSky>
         {island && <div className="friends" role="group" aria-label="Island friends">
           {stops.map(id => <Btn key={id} onPress={() => visit(id)}>

@@ -1,0 +1,63 @@
+:root[data-motion="full"] .field-note {
+  .shore-dot { animation-delay: var(--beat); }
+  .shore-line { stroke-dasharray: 1; animation: shore-line 2.76s .4s linear both; }
+  .shore-sail { transform-origin: 194px 56px; animation: shore-sail .9s 3.14s ease-out both; }
+  .shore-echo { transform-origin: 362px 39px; animation: shore-echo .3s 2.4s ease-in-out 7; }
+  .shore-ticks { animation: shore-ticks .3s 2.4s ease-in-out 7; }
+  .shore-lift { animation: shore-lift .7s var(--beat) ease-in-out both; }
+  .shore-claw { animation: shore-claw .7s var(--beat) ease-in-out both; }
+  .shore-run { animation: shore-run .9s var(--beat) ease-out both; }
+  .shore-track { animation: shore-track .32s ease-out both; }
+
+  .shore-tap { transform-origin: 40px 56px; animation: shore-tap .92s .3s ease-in-out 3; }
+  .shore-wave { transform-origin: 0 58px; animation: shore-wave .84s .35s ease-in-out 3; }
+  .shore-paw { transform-origin: 318px 153px; animation: shore-paw .95s 2.76s ease-out both; }
+  .shore-splash { animation: shore-splash .55s 3s ease-out both; }
+  .shore-wiggle { animation: shore-wiggle .85s var(--beat) ease-in-out both; }
+  .shore-thumb { transform-origin: 102px 153px; animation: shore-thumb .8s 3s ease-out both; }
+  .shore-swim { animation: shore-swim 1.74s var(--beat) ease-out both; }
+  .shore-tied { transform-origin: 169px 94px; animation: shore-tied 1.75s .4s ease-in-out 2; }
+}
+
+@keyframes shore-line { from { stroke-dashoffset: 1; } }
+@keyframes shore-sail {
+  from { opacity: 0; translate: -40px 26px; rotate: -16deg; }
+  65% { opacity: 1; translate: 4px -3px; rotate: 8deg; }
+}
+@keyframes shore-echo { 40% { rotate: 7deg; translate: 5px; } }
+@keyframes shore-ticks { 40% { translate: 5px -2px; } }
+@keyframes shore-lift { 0% { translate: 0 6px; } 55% { translate: 0 -5px; } }
+@keyframes shore-claw { 0% { rotate: 38deg; } 60% { rotate: -6deg; } }
+@keyframes shore-run {
+  from { translate: var(--stride) 0; opacity: 0; }
+  18% { translate: calc(var(--stride) * .76) -8px; opacity: 1; rotate: -5deg; }
+  36% { translate: calc(var(--stride) * .56) 0; }
+  53% { translate: calc(var(--stride) * .37) -7px; rotate: 4deg; }
+  69% { translate: calc(var(--stride) * .22) 0; }
+  85% { translate: calc(var(--stride) * .1) -4px; }
+}
+@keyframes shore-track { from { opacity: 0; translate: 0 -7px; } }
+
+@keyframes shore-tap {
+  22% { rotate: -8deg; translate: 0 -6px; }
+  44% { rotate: 4deg; translate: 0 3px; }
+  66% { rotate: -4deg; }
+}
+@keyframes shore-wave { 32% { rotate: 13deg; } 74% { rotate: -6deg; } }
+@keyframes shore-paw { from { rotate: 34deg; } 65% { rotate: -9deg; } }
+@keyframes shore-splash { from { opacity: 0; translate: -8px 45px; } }
+@keyframes shore-wiggle {
+  from { opacity: 0; translate: 0 9px; }
+  30% { opacity: 1; rotate: -16deg; translate: 0 -7px; }
+  65% { rotate: 13deg; }
+}
+@keyframes shore-thumb {
+  from { opacity: 0; scale: .3; translate: 16px 24px; }
+  60% { opacity: 1; rotate: -8deg; scale: 1.08; }
+}
+@keyframes shore-swim {
+  from { opacity: 0; translate: var(--stride) 6px; }
+  28% { opacity: 1; translate: calc(var(--stride) * .65) -8px; rotate: 9deg; }
+  62% { translate: calc(var(--stride) * .3) 6px; rotate: -7deg; }
+}
+@keyframes shore-tied { 30% { rotate: -4deg; } 70% { rotate: 2deg; } }

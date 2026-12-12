@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { Item, LogEvent, SkillId, Strand } from '@wayfinder/schema';
 import { pointsFor, minReadMs, flightPeak, ALL_SKILLS, checkupDue, choices, flightPoints, gate, isInterest, levelFor, levelPeak, mulberry32, planCheckup, planGateCheck, planSession, RULES, strandOf, testFlight, type Choice, type Progress, type SessionPlan, type StepName, type WordCard as WordCardT } from '@wayfinder/engine';
-import { addNote, db, log, saveSettings, type GuideId, type Settings } from './db';
+import { addNote, buildId, db, log, saveBuild, saveSettings, type GuideId, type Settings } from './db';
 import { pool, passageText, SKILL, STRAND } from './content';
 import { ItemView, NextSlot, type HintMode, type Result } from './ItemView';
-import { Guide, GUIDES, Island, islandOf, PiecePreview, PIECES, pieceById, freeTiles, type Placed } from './art';
+import { Guide, GUIDES, islandOf, PIECES, pieceById, freeTiles, type Placed } from './art';
+import { Miniature } from './islands/Miniature';
+import { World } from './islands/World';
 import { Btn, Lanterns, MoreGuide, SpeakBtn } from './ui';
 import { BeatCard, cap, finishedCount, journeyNow, KoalaCard, PostcardCard, reachedStops, islandView, questDone } from './journey';
 import { sfx, speak, stopSpeaking } from './media';
@@ -410,13 +412,13 @@ type FinishProps = {
   module?: string; talk?: string;
 };
 export type Reward = Pick<FinishProps, 'sid' | 'plan' | 'done' | 'before' | 'module' | 'talk'>;
-export function Finish(props: FinishProps) {
+export function Finish(props: FinishProps & { resumed?: boolean }) {
   const name = props.module ?? 'reading';
   const key = 'reward:' + name;
   const [reward] = useState<Reward>(() => ({
     sid: props.sid, plan: props.plan, module: props.module, talk: props.talk,
     done: props.done.map(d => ({ ...d, r: { ...d.r, note: undefined } })),
-    before: { ...props.before, finished: props.progress.sessions.filter(s => s.id !== props.sid && s.finished).length },
+    before: props.resumed ? props.before : { ...props.before, finished: props.progress.sessions.filter(s => s.id !== props.sid && s.finished).length },
   }));
   useEffect(() => { void db.kv.put({ key, value: reward }); }, [key, reward]);
   const leave = () => {
@@ -433,7 +435,7 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
     log({ type: 'session', session: sid, action: 'finish', ...(module ? { module } : {}) });
     sfx.finish();
   }, [sid]);
-  const [stage, setStage] = useBookmarkState<'pick' | 'place' | 'done'>('stage', 'pick');
+  const [savedStage, setStage] = useBookmarkState<'pick' | 'place' | 'done'>('stage', 'pick');
   // LTF-61 pilot: "Tell it back" after a story session, from memory (no text), with the story's scene every other session.
   const [retell] = useState(() => {
     if (!settings.retell || !plan || strandOf(plan.skill) !== 'narrative') return undefined;
@@ -445,9 +447,15 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
     return undefined;
   });
   const [retold, setRetold] = useBookmarkState('retold', !retell);
-  const [piece, setPiece] = useBookmarkState<string | null>('piece', null);
-  const [fresh, setFresh] = useState<string>();
+  const [choice, setPiece] = useBookmarkState<string | null>('piece', null);
+  const savingPiece = useRef(false);
+  const [placeFailed, setPlaceFailed] = useState(false);
   const placed = placedFrom(events);
+  // The committed reward wins even when he left before the board saved.
+  const earned = placed.find(p => p.id === buildId(sid));
+  const piece = earned?.piece ?? choice;
+  const stage = earned ? 'done' : savedStage;
+  const fresh = earned?.id;
   // The log updates a moment after the last answer, so a passed peak check is also read from this session's own answers.
   const checkPassed = !plan && done.length >= 5 && done.filter((d) => d.r.correct).length / done.length >= 0.8;
   const peaksOpen = progress.gateOpened || settings.gate === 'open' || checkPassed;
@@ -459,7 +467,7 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
     : now.trip && now.trip.stop > (prev.trip?.stop ?? 0) ? now.trip.here : null; // LTF-30, LTF-27
   useEffect(() => { if (now.arc && !prev.arc) void log({ type: 'activity', session: sid, kind: 'arc' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // LTF-36: what he builds today goes on the island he is on now (the new one, if he just arrived).
-  const isle = islandOf(now.here.id);
+  const isle = earned?.island ?? islandOf(now.here.id);
   const lit = litFrom(progress);
   const onIsle = placed.filter((p) => p.island === isle);
   // LTF-46: what this session did on the quest of the island it started on, and then what building did here.
@@ -476,11 +484,14 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
   const keepsake = before0.def.keepsake && !questDone(before0.state) ? before0.def.keepsake : undefined;
   const stepLine = (s: (typeof opensNow)[number]) => <div key={s.text} className="ican-new appear">🗝️ {s.text} {s.place ? `${s.place.name} is open on ${before0.def.name} now.` : 'Done.'}</div>;
   const koalaMet = prev.arrived && now.koala ? now.koala : null;
+  const shore = freeTiles(onIsle, peaksOpen, true, view.def, view.state);
+  const inland = freeTiles(onIsle, peaksOpen, false, view.def, view.state);
+  const spotsFor = (id: string) => pieceById.get(id)?.beach ? shore : inland;
+  const reached = new Set([...reachedStops(now.stop, settings, now.arc?.stop), ...(now.trip?.places ?? [])]);
+  const avail = PIECES.filter(p => (p.region !== 'philosophical' || peaksOpen) && (!p.stop || reached.has(p.stop)) && spotsFor(p.id).length);
   const [offers] = useBookmarkState('offers', () => {
     const rng = mulberry32([...sid].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7));
     const owned = new Set(onIsle.map((p) => p.piece));
-    const reached = new Set([...reachedStops(now.stop, settings, now.arc?.stop), ...(now.trip?.places ?? [])]);
-    const avail = PIECES.filter((p) => (p.region !== 'philosophical' || peaksOpen) && (!p.stop || reached.has(p.stop)));
     const out: string[] = arrivedStop?.souvenir ? [arrivedStop.souvenir] : [];
     const add = (list: typeof PIECES) => {
       const c = list.filter((p) => !out.includes(p.id)).map((p) => ({ p, k: (owned.has(p.id) ? 1 : 0) + rng() * 0.9 })).sort((a, b) => a.k - b.k)[0];
@@ -491,9 +502,16 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
     else add(avail.filter((p) => view.def.pieces.includes(p.id))); // LTF-36: something that belongs on this island
     add(avail.filter((p) => p.region === (plan?.strand ?? 'philosophical')));
     add(avail.filter((p) => p.topic && settings.interests.includes(p.topic as never)));
-    while (out.length < 3) add(avail);
+    while (out.length < 3 && avail.some(p => !out.includes(p.id))) add(avail);
     return out;
   });
+  // An older offer may be for a full beach, or another tab took the last
+  // spot. Always offer something that can actually be saved.
+  const choicesHere = offers.filter(id => spotsFor(id).length);
+  for (const p of avail) {
+    if (choicesHere.length >= 3) break;
+    if (!choicesHere.includes(p.id)) choicesHere.push(p.id);
+  }
 
   const newly = ALL_SKILLS.filter((s) => progress.skills[s].everMastered && !before.mastered.has(s));
   const levelNow = plan ? levelFor(progress.skills[plan.skill], pool) : 0;
@@ -514,42 +532,47 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
     used.length ? `Helpers you used today: ${used.join(' and ')}.` : '',
   ].filter(Boolean);
 
-  const place = (x: number, y: number) => {
-    log({ type: 'world', piece: piece!, x, y, ...(isle === 'home' ? {} : { island: isle }) });
-    sfx.place();
-    setFresh('pending');
-    setStage('done');
+  const place = async (x: number, y: number) => {
+    if (savingPiece.current) return;
+    savingPiece.current = true;
+    try {
+      await saveBuild(sid, { type: 'world', piece: piece!, x, y, ...(isle === 'home' ? {} : { island: isle }) });
+      sfx.place();
+      setStage('done');
+    } catch {
+      savingPiece.current = false;
+      setPlaceFailed(true);
+    }
   };
   const autoPlace = () => {
     const p = pieceById.get(piece!)!;
     const want = p.beach ? 'beach' : p.region === 'functional' ? 'town' : p.region === 'narrative' ? 'forest' : 'peaks';
-    const free = freeTiles(onIsle, peaksOpen, p.beach, view.def, view.state);
+    const free = spotsFor(p.id);
     const best = free.filter((t) => t.region === want).sort((a, b) => Math.abs(a.r - 5) + Math.abs(a.c - 5) - (Math.abs(b.r - 5) + Math.abs(b.c - 5)))[0] ?? free[0];
     if (best) place(best.c, best.r);
-    else setStage('done');
+    else setStage('pick');
   };
-  const lastWorld = [...events].reverse().find((e) => e.type === 'world');
-  useEffect(() => { if (fresh === 'pending' && lastWorld) setFresh(lastWorld.id); }, [fresh, lastWorld]);
   const talk = talkFor ?? (plan ? SKILL[plan.skill].talk : 'Ask: which of today\'s stories was the most interesting? Why?');
 
   if (retell && !retold) return <TellItBack {...retell} guide={settings.guide} onDone={(correct) => { if (correct !== undefined) void log({ type: 'activity', session: sid, kind: 'retell', item: retell.item.id, scene: retell.scene, correct }); setRetold(true); }} />;
 
-  if (stage === 'place') return <div className="stack">
-    <div className="guide-row"><Guide id={settings.guide} size={64} /><div className="bubble">Tap a dotted spot to put your {pieceById.get(piece!)?.name.toLowerCase()} there. Or I can choose a spot.</div></div>
+  if (stage === 'place' && piece && spotsFor(piece).length) return <div className="stack reward-view">
+    <div className="guide-row"><Guide id={settings.guide} size={64} /><div className="bubble">Pick a number to put your {pieceById.get(piece!)?.name.replace(/^the /i, '').toLowerCase()} there. Or I can choose a spot.</div></div>
     <Btn className="quiet small" onPress={onExit}>Finish without adding a piece</Btn>
-    <Island placed={onIsle} lit={lit} here={{}} peaksOpen={peaksOpen} placing={{ piece: piece!, onPlace: place }} stage={now.stop} island={view.def} state={view.state} />
+    {placeFailed && <p role="alert">That spot could not be saved. Try again.</p>}
+    <World placed={onIsle} lit={lit} here={{}} peaksOpen={peaksOpen} placing={{ piece: piece!, onPlace: place }} island={view.def} state={view.state} />
     <div className="row"><Btn onPress={() => setStage('pick')}>← Pick a different one</Btn><span className="spacer" /><Btn className="primary big" onPress={autoPlace}>Choose a spot for me</Btn></div>
   </div>;
 
-  if (stage === 'done') return <div className="stack">
+  if (stage === 'done') return <div className="stack reward-view">
     <div className="center stack card">
       <div className="done-badge" aria-hidden>🏁</div>
       <h1>All done for today.</h1>
-      {piece && <p>Your {pieceById.get(piece)?.name.toLowerCase()} is on {isle === 'home' ? 'the island' : view.def.name} now.</p>}
+      {piece && <p>Your {pieceById.get(piece)?.name.replace(/^the /i, '').toLowerCase()} is on {isle === 'home' ? 'the island' : view.def.name} now.</p>}
     </div>
     {builtDone.map(stepLine)}
     {keepsake && builtDone.length > 0 && questDone(view.state) && <div className="ican-new appear">{keepsake.icon} You finished the {view.def.name} quest. {cap(keepsake.name)} goes on your shelf on Home Island.</div>}
-    <Island placed={placedFrom(events).filter((p) => p.island === isle)} lit={lit} here={{}} peaksOpen={peaksOpen} fresh={fresh} stage={now.stop} island={view.def} state={view.state} />
+    <World placed={placedFrom(events).filter((p) => p.island === isle)} lit={lit} here={{}} peaksOpen={peaksOpen} fresh={fresh} island={view.def} state={view.state} />
     <BeatCard now={now} settings={settings} />
     <AgainTomorrow sid={sid} guide={settings.guide} />
     <div className="card talk">
@@ -560,7 +583,7 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
         <a className="btn small" href="/story-map.html" target="_blank" rel="noopener">🗺️ Print a paper story map</a> Some children do better on paper, so this stays an option.</p>}
       <MoreGuide open={settings.moreGuide !== false} />
     </div>
-    <Btn className="primary big" autoFocus onPress={onExit}>Back to my island</Btn>
+    <Btn className="primary big" autoFocus={!fresh} onPress={onExit}>Back to my island</Btn>
   </div>;
 
   return <div className="stack">
@@ -578,11 +601,11 @@ function RewardScreen({ sid, plan, done, settings, events, progress, before, onE
     {keepsake && questDone(afterSession.state) && <div className="ican-new appear">{keepsake.icon} You finished the {before0.def.name} quest. {cap(keepsake.name)} goes on your shelf on Home Island.</div>}
     {arrivedStop && <PostcardCard stop={arrivedStop} arrived />}
     {koalaMet && <KoalaCard koala={koalaMet} />}
-    <h2>Pick one new thing for your island</h2>
+    <h2>{choicesHere.length ? 'Pick one new thing for your island' : 'This island is full. Come and see what you built!'}</h2>
     <Btn className="quiet small" onPress={onExit}>Finish without adding a piece</Btn>
     <div className="pieces">
-      {offers.map((id) => <Button key={id} className={`piece ${piece === id ? 'on' : ''}`} onPress={() => { setPiece(id); setStage(freeTiles(onIsle, peaksOpen, pieceById.get(id)?.beach, view.def, view.state).length ? 'place' : 'done'); }}>
-        <PiecePreview id={id} />{pieceById.get(id)?.name}
+      {choicesHere.map((id) => <Button key={id} className={`piece ${piece === id ? 'on' : ''}`} onPress={() => { setPiece(id); setStage('place'); }}>
+        <Miniature piece={id} />{pieceById.get(id)?.name}
       </Button>)}
     </div>
     <p className="muted">{isle === 'home' ? 'Your island' : view.def.name} has {onIsle.length} {onIsle.length === 1 ? 'thing' : 'things'} on it.</p>

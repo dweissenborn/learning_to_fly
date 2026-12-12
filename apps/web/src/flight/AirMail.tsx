@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { useBookmarkState } from '../Bookmark';
+import { useBookmarkRef, useBookmarkState } from '../Bookmark';
 import { sfx, stopSpeaking } from '../media';
 import { Btn } from '../ui';
 import { FlightScene, places, ports, start, type Port, type Trip } from './FlightScene';
@@ -33,12 +33,16 @@ interface Logbook { next: number; packed: number; here?: Port; delivered: boolea
 const blank: Logbook = { next: 0, packed: 0, delivered: false, stamps: [] };
 
 // Shared with the island. Bookmarks are saved per learner on this device and never score a lesson.
-export function IslandFlights({ children, onStars }: { children: ReactNode; onStars: () => void }) {
-  const [book] = useBookmarkState('mail', blank);
+export function IslandFlights({ children, onStars, onFriend, landscape, description, destination }: {
+  children: ReactNode; onStars?: () => void; onFriend?: () => void; landscape?: string; description: string; destination?: Trip['to'];
+}) {
+  const book = useBookmarkRef('mail', blank).current;
   const lit = book.stamps.includes('math');
   return <>
-    <FlightScene stamps={book.stamps} night={book.next >= 4} explore onStars={lit ? onStars : undefined}>{children}</FlightScene>
-    {lit && <StarLink onPress={onStars} />}
+    <FlightScene stamps={landscape ? [] : book.stamps} night={!landscape && book.next >= 4} explore
+      onStars={lit && !landscape ? onStars : undefined} landscape={landscape} description={description}
+      destination={destination} onFriend={onFriend}>{children}</FlightScene>
+    {lit && onStars && <StarLink onPress={onStars} />}
   </>;
 }
 

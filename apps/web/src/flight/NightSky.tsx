@@ -63,7 +63,7 @@ function Lights({ finished }: { finished: Leg[] }) {
 }
 
 const xAt = (light: number) => 80 + 84 * light;
-function PathLights({ light, steps, model }: { light: number; steps: number[]; model: boolean }) {
+export function PathLights({ light, steps, model }: { light: number; steps: number[]; model: boolean }) {
   const start = steps[0];
   return <svg className="land" viewBox="0 0 1000 562.5" aria-hidden>
     <path d="M80 380H920" stroke="#0b2358" strokeWidth="19" strokeLinecap="round" />

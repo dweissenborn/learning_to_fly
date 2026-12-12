@@ -1,0 +1,67 @@
+:root[data-motion="full"] .field-note {
+  .gull-arrive { animation: gull-arrive .48s ease-out backwards; }
+  .gull-mirror { animation: gull-mirror 1.75s ease-in-out; }
+  .gull-ripples { stroke-dasharray: 1; animation: gull-ripples 2.35s 1.15s ease-out backwards; }
+  .gull-sneeze { animation: gull-sneeze 1.65s 2s ease-in-out; }
+  .gull-blink { animation: gull-blink .14s 2.54s backwards; }
+  .gull-squint { animation: gull-ink .13s 2.64s backwards; }
+  .gull-achoo { transform-origin: 337px 93px; animation: gull-ink .35s 2.76s ease-out backwards; }
+  .gull-drops { transform-origin: 340px 128px; animation: gull-ink .61s 2.81s ease-out backwards; }
+
+  /* Two leave the row, then one climbs back before the last reveal. */
+  .gull-return { animation: gull-return 2.24s .84s ease-in-out; }
+  .gull-row { animation: gull-row .7s 1.85s ease-in-out backwards; }
+  .gull-dive { animation: gull-dive .92s 1.24s ease-in backwards; }
+  .gull-fold { transform-origin: 200px 142px; animation: gull-fold .87s 3s ease-in-out backwards; }
+  .gull-peek { animation: gull-peek .92s 3.34s ease-out backwards; }
+  .gull-glint { transform-origin: 262px 147px; animation: gull-ink .45s 3.74s ease-out backwards; }
+  .gull-tab { animation: gull-tab .94s 1.21s ease-in-out backwards; }
+  .gull-slider { transform-origin: 292px 128px; animation: gull-slide 1.06s 1.21s ease-in-out backwards; }
+  .gull-splash { transform-origin: 285px 175px; animation: gull-ink .56s 1.91s ease-out backwards; }
+}
+
+@keyframes gull-arrive {
+  from { translate: 0 23px; opacity: 0; }
+  70% { translate: 0 -4px; }
+}
+@keyframes gull-mirror {
+  25% { translate: 0 -8px; transform: skewX(-10deg) scaleY(.9); }
+  55% { translate: 0 5px; transform: skewX(8deg) scaleY(1.07); }
+  80% { transform: skewX(-4deg); }
+}
+@keyframes gull-ripples {
+  from { stroke-dashoffset: 1; translate: -12px 0; }
+  65% { translate: 8px 4px; }
+}
+@keyframes gull-sneeze {
+  38% { translate: 0 -12px; rotate: 6deg; scale: .93 1.12; }
+  51% { translate: 0 11px; rotate: -7deg; scale: 1.03 .82; }
+  70% { translate: 0 -3px; rotate: 3deg; }
+}
+@keyframes gull-blink { from { opacity: 1; } }
+@keyframes gull-ink {
+  from { opacity: 0; scale: .15; }
+  76% { scale: 1.08; }
+}
+@keyframes gull-return {
+  10%, 87% { translate: 0 -8px; opacity: 1; }
+  28%, 64% { translate: -10px 95px; opacity: 0; }
+}
+@keyframes gull-row { from { translate: -35px 0; } }
+@keyframes gull-dive {
+  0%, 55% { opacity: 1; }
+  to { translate: -36px 95px; opacity: 0; }
+}
+@keyframes gull-fold {
+  from { scale: 1 -1.4; }
+  80% { scale: 1 1.09; }
+}
+@keyframes gull-peek {
+  from { translate: 0 24px; opacity: 0; }
+  60% { translate: 0 -5px; }
+}
+@keyframes gull-tab { from { translate: -55px -8px; } }
+@keyframes gull-slide {
+  from { transform: translate(-29px,-46px) rotate(-50deg) scale(.8); }
+  70% { transform: translate(2px,9px) rotate(10deg); }
+}

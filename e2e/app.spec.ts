@@ -33,18 +33,19 @@ async function answerRight(page: Page) {
   await (await choicesHere(page)).right.click();
 }
 
-async function seedFinished(page: Page, n: number) {
-  await page.evaluate(async (n) => {
+async function seedFinished(page: Page, n: number, pieces: { piece: string; x: number; y: number }[] = []) {
+  await page.evaluate(async ({ n, pieces }) => {
     const db = await new Promise<IDBDatabase>((res, rej) => { const r = indexedDB.open('wayfinder'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const tx = db.transaction('events', 'readwrite');
     const t0 = Date.now() - 20 * 86_400_000;
     for (let k = 0; k < n; k++) {
       tx.objectStore('events').put({ id: `seed-s${k}`, ts: t0 + k * 86_400_000, type: 'session', session: `seed-${k}`, action: 'start', strand: 'functional', skill: 'F1' });
       tx.objectStore('events').put({ id: `seed-f${k}`, ts: t0 + k * 86_400_000 + 60_000, type: 'session', session: `seed-${k}`, action: 'finish' });
+      if (pieces[k]) tx.objectStore('events').put({ id: `seed-w${k}`, ts: t0 + k * 86_400_000 + 61_000, type: 'world', ...pieces[k] });
     }
     await new Promise((r) => { tx.oncomplete = r; });
     db.close();
-  }, n);
+  }, { n, pieces });
   await page.reload();
 }
 
@@ -667,6 +668,73 @@ async function playToFinish(page: Page, until = page.getByRole('heading', { name
     if (await next.isVisible()) await next.click();
   }
 }
+
+test('the first view shows existing pieces and a pilot can revisit each in order', async ({ page, hasTouch }) => {
+  await onboard(page);
+  await setSettings(page, { kitSeen: 1 });
+  await seedFinished(page, 3, [
+    { piece: 'fountain', x: 4, y: 5 }, { piece: 'train', x: 5, y: 6 }, { piece: 'garden', x: 6, y: 6 },
+  ]);
+  const visit = (name: string) => page.getByRole('button', { name, exact: true });
+  const act = (name: string) => hasTouch ? visit(name).tap() : visit(name).click();
+  const map = page.getByRole('group', { name: 'Home Island places' });
+  await expect(visit('Explore')).toHaveAttribute('aria-pressed', 'true');
+  await expect(map.getByRole('button')).toHaveCount(3);
+  await act('My builds');
+  await act('Fly my route');
+  await expect(visit('Next stop')).toBeFocused();
+  for (const [i, piece] of ['fountain', 'train', 'garden'].entries()) {
+    const active = map.getByRole('button', { pressed: true });
+    await expect(active).toHaveAttribute('data-kind', piece);
+    await expect(active).toBeInViewport();
+    await expect(page.locator('.place-note')).toContainText('Stop ' + (i + 1) + ' of 3');
+    if (i === 1) await axe(page, 'build route');
+    await act(i < 2 ? 'Next stop' : 'First stop');
+  }
+  await act('Close place');
+  await expect(map.locator('[data-kind="fountain"]')).toBeFocused();
+  await act('Explore');
+  await expect(map.getByRole('button')).toHaveCount(3);
+  await expect(page.locator('.place-note')).toHaveCount(0);
+});
+
+test('Other spots celebrates the new piece and keeps it once after reload', async ({ page }) => {
+  test.setTimeout(120_000);
+  await onboard(page);
+  await seedFinished(page, 2, [{ piece: 'fountain', x: 4, y: 5 }, { piece: 'train', x: 5, y: 6 }]);
+  const built = page.locator('.build[data-earned="true"]');
+  await expect(built).toHaveCount(2);
+  await page.addLocatorHandler(page.getByRole('dialog', { name: /New flight gear/ }), d => d.getByRole('button', { name: /Keep going/ }).click());
+  await page.getByRole('button', { name: /Start reading/ }).click();
+  await page.getByRole('button', { name: /Let's go/ }).click();
+  await page.getByRole('button', { name: /Story Woods/ }).click();
+  await playToFinish(page);
+  const offer = page.locator('.piece').first();
+  const name = await offer.innerText();
+  await offer.click();
+  const spot = page.getByRole('button', { name: /^Put it here:/ }).first();
+  const first = await spot.getAttribute('aria-label');
+  await page.getByRole('button', { name: /Other spots/ }).click();
+  await expect(spot).not.toHaveAttribute('aria-label', first!);
+  await expect(spot).toBeFocused();
+  await expect(spot).toBeInViewport();
+  const position = await spot.evaluate(e => [e.style.left, e.style.top]);
+  await spot.press('Enter');
+
+  const fresh = page.locator('.build[data-fresh="true"]');
+  await expect(fresh).toHaveAttribute('aria-pressed', 'true');
+  expect(await fresh.evaluate(e => [e.style.left, e.style.top])).toEqual(position);
+  await expect(page.locator('.place-note b')).toHaveText(name);
+  const id = await fresh.getAttribute('data-id');
+  const replay = page.getByRole('button', { name: 'Again', exact: true });
+  await expect(replay).toBeFocused();
+  await expect(replay).toBeInViewport();
+  await replay.click();
+  await expect(page.locator('.place-note b')).toHaveText(name);
+  await page.reload();
+  await expect(built).toHaveCount(3);
+  await expect(page.locator(`.build[data-id="${id}"]`)).toHaveAccessibleName(new RegExp(`^Visit your ${name} ·`));
+});
 
 test('a whole story session to the finish, with the paper story map for the grown-up (LTF-15)', async ({ page }) => {
   test.setTimeout(120_000);

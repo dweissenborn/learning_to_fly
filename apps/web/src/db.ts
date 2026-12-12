@@ -149,12 +149,16 @@ export const flightCheckpoint = 'ltf.flight.' + db.name;
 
 const mark = (keys: string[]) => db.outbox.bulkPut(keys.map((key) => ({ key, v: crypto.randomUUID() })));
 type NewEvent = LogEvent extends infer E ? (E extends LogEvent ? Omit<E, 'id' | 'ts'> : never) : never;
-export const log = (e: NewEvent) => db.transaction('rw', db.events, db.outbox, async () => {
-  const id = e.type === 'session' && e.action !== 'stop' ? e.session + '-' + e.action : crypto.randomUUID();
+const record = (e: NewEvent, id: string) => db.transaction('rw', db.events, db.outbox, async () => {
   if (await db.events.get(id)) return;
   await db.events.add({ ...e, id, ts: Date.now() } as LogEvent);
   await mark([`event:${id}`]);
 });
+export const log = (e: NewEvent) => record(e, e.type === 'session' && e.action !== 'stop' ? e.session + '-' + e.action : crypto.randomUUID());
+// A second tab or an old reward bookmark can try to place the same prize.
+// The event and its outbox entry commit together, once per completed session.
+export const buildId = (session: string) => session + '-world';
+export const saveBuild = (session: string, e: Extract<NewEvent, { type: 'world' }>) => record(e, buildId(session));
 export const addNote = (n: Omit<Note, 'id' | 'ts'>) => db.transaction('rw', db.notes, db.outbox, async () => {
   const id = await db.notes.add({ ...n, id: crypto.randomUUID(), ts: Date.now() });
   await mark([`note:${id}`]);
@@ -184,6 +188,20 @@ export const saveSettings = (patch: Partial<Settings>) => db.transaction('rw', d
   await db.kv.put({ key: 'settings', value: { ...cur, ...patch } });
   await mark(['settings']);
 });
+
+// The settings and event live queries can refresh in either order on a
+// restore or cloud pull. Recheck the rare automatic journey writes against
+// one committed snapshot, protected from a concurrent import until we finish.
+export function saveJourneyMilestones(changes: (s: Settings, p: ReturnType<typeof derive>) => Partial<Settings> | null) {
+  return db.transaction('rw', [db.kv, db.events, db.outbox], async () => {
+    const current = (await db.kv.get('settings'))?.value as Settings | undefined;
+    if (!current?.onboarded) return;
+    const settings = { ...DEFAULTS, ...current };
+    const progress = derive(await db.events.orderBy('ts').toArray(), { fastTrack: settings.fastTrack });
+    const patch = changes(settings, progress);
+    if (patch) await saveSettings(patch);
+  });
+}
 
 export function expiredBookmark(key: string, ts: number, now = Date.now()) {
   return (key === 'bookmark:today' || key === 'bookmark:reading-answer') && now - ts > 30 * 86_400_000;
@@ -244,12 +262,48 @@ export function exportAll(includeGame = false) {
   });
 }
 
-// Opening Home alone creates an empty mail board. It must not mask a restored board.
+// Earlier builds created an empty mail board on Home. A restore can fill it.
 function unusedBoard(row: GameRow) {
   if (row.key !== 'bookmark:airmail') return false;
   const fields = (row.value as { fields?: { mail?: { packed: number; next: number; stamps: string[]; here?: string }; stars?: unknown } })?.fields;
   const mail = fields?.mail;
   return mail?.next === 0 && !mail.here && !mail.packed && !mail.stamps?.length && !fields?.stars;
+}
+
+// Stamps and sketch pages are collections. Bringing back a missing page must
+// leave the current ending (last page), active clue and packed mail alone.
+function restoreCollections(local: GameRow, file: GameRow) {
+  if (local.key !== 'bookmark:airmail' && !local.key.startsWith('bookmark:animal-')) return;
+  type Page = { ts: number; fields: { book?: Record<string, unknown>; mail?: Record<string, unknown>; stars?: Record<string, unknown>; tune?: string[] } };
+  const current = local.value as Page, incoming = file.value as Page;
+  const fields = { ...current.fields };
+  let changed = false;
+  function collect(board: 'book' | 'mail' | 'stars', key: string, allowed: readonly unknown[]) {
+    const have = fields[board]?.[key], saved = incoming.fields[board]?.[key];
+    if (!Array.isArray(have) || !Array.isArray(saved)) return;
+    const extra = [...new Set(saved)].filter(x => allowed.includes(x) && !have.includes(x));
+    if (!extra.length) return;
+    fields[board] = { ...fields[board], [key]: [...extra, ...have] };
+    changed = true;
+  }
+  if (local.key === 'bookmark:airmail') {
+    collect('mail', 'stamps', ['reading', 'math', 'story', 'today']);
+    collect('stars', 'finished', ['song', 'mist', 'tree', 'arch', 'shell']);
+    if (!fields.stars && incoming.fields.stars) { fields.stars = incoming.fields.stars; changed = true; }
+    if (!fields.tune && Array.isArray(incoming.fields.tune)) { fields.tune = incoming.fields.tune; changed = true; }
+  } else collect('book', 'sketches', [0, 1, 2, 3]);
+  if (changed) return { key: local.key, value: { ...current, ts: Date.now(), fields } };
+}
+
+// Decide once for the flight AND its answer pages. Bookmarks sort before
+// the flight in an export, and a finished lesson can leave a stale resume row.
+async function flightToRestore(rows: GameRow[]) {
+  const file = rows.find(row => row.key === 'flight' && portable(row))?.value as { sid?: string } | undefined;
+  if (!file?.sid) return;
+  const local = (await db.kv.get('flight'))?.value as { sid?: string } | undefined;
+  const sessions = await db.events.where('type').equals('session').toArray();
+  const done = (sid: string) => sessions.some(e => e.type === 'session' && e.session === sid && e.action === 'finish');
+  if (!done(file.sid) && (!local?.sid || done(local.sid))) return file.sid;
 }
 
 export async function importAll(data: Backup, usePreferences = false) {
@@ -279,10 +333,25 @@ export async function importAll(data: Backup, usePreferences = false) {
       await mark(['settings']);
     }
     let kept = 0;
+    const flight = game ? await flightToRestore(data.game!) : undefined;
     if (game) for (const row of data.game!) {
       if (!portable(row)) continue;
+      // An older file can still be waiting for a choice he already made.
+      if (row.key.startsWith('reward:') || row.key.startsWith('bookmark:reward-')) {
+        const claim = row.value as { sid?: string; page?: string };
+        const sid = claim.sid ?? claim.page;
+        if (sid && (await db.events.get(buildId(sid)))?.type === 'world') continue;
+      }
       const local = await db.kv.get(row.key);
-      if (local && !unusedBoard(local)) { kept++; continue; }
+      if (row.key === 'flight' && !flight) { if (local) kept++; continue; }
+      const restoring = flight && (row.key === 'flight' ||
+        (row.key === 'bookmark:reading-answer' || row.key === 'bookmark:reading-word') && (row.value as { page: string }).page.startsWith(flight));
+      if (local && !restoring && !unusedBoard(local)) {
+        const combined = restoreCollections(local, row);
+        if (combined) await db.kv.put(combined);
+        kept++;
+        continue;
+      }
       await db.kv.put({ key: row.key, value: row.value });
       if (row.key.startsWith('settings:')) await mark([row.key]);
     }
