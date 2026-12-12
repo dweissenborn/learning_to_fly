@@ -17,6 +17,22 @@ async function setup() {
 }
 
 describe('Side-quest backups', () => {
+  it('keeps four replies independent of the show and all nine local arcades', async () => {
+    const { run } = await setup();
+    const islands = ['home','gull','cape','fossil','reef','star','rail','airfield','australia'];
+    const authors = ['zig','flick','fern','rusty'];
+    const game = {book:{games:{},patches:[],stars:[]}};
+    const seal = board('seal',1,{book:{trail:{letter:'seals',row:'A'},acts:[]}});
+    const batch = [seal, ...islands.map(id=>board('arcade-'+id,1,game)),
+      ...authors.map(id=>board('reply-'+id,1,{book:{trail:{round:0},stamps:[]}}))];
+    expect((await run(batch)).questAcks).toEqual(batch.map(ack));
+    // Moving forward in an older installed copy only changes its own board.
+    await run([{...seal,revision:2}]);
+    expect((await run([])).quests).toEqual([{...seal,revision:2},...batch.slice(1)]);
+    await expect(run([board('reply-home',1,game)])).rejects.toMatchObject({status:400});
+    await expect(run([board('reply-fern',1,{book:{trail:{writing:'no'}}})])).rejects.toMatchObject({status:400});
+  });
+
   it('acknowledges individual saves, and older builds and same-named learners cannot overwrite them', async () => {
     const { repo, run } = await setup();
     const a = quest(1), b = quest(1,other);

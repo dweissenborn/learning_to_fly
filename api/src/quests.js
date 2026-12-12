@@ -2,9 +2,11 @@
 // A delayed tab can never erase another device's save. The game combines
 // discovered pages and picks the current route when it opens the learner.
 const animals = ['home','gull','cape','fossil','reef','star','rail','airfield','australia'];
-const arcades = ['home','gull','reef','airfield','australia'];
+// The four replies each hold an independent trip. An older client still
+// writes its existing Seal Rocks act book, never the new writers' boards.
+const writers = ['zig','flick','rusty','fern'];
 const names = new Set(['airmail','ripple','moon','flag','seal','story-shelf','island-adventures',
-  ...animals.map(x => 'animal-' + x), ...arcades.map(x => 'arcade-' + x)]);
+  ...animals.flatMap(x => ['animal-' + x, 'arcade-' + x]), ...writers.map(x => 'reply-' + x)]);
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const object = v => v && typeof v === 'object' && !Array.isArray(v);
 const privateKey = /^(?:__proto__|constructor|prototype|text|writing|notes?|answers?|photos?|photoCue|pin|settings|outbox|learner|userDetails|token|prompt|draftText|cloud)$/i;
