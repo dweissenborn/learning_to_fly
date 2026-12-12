@@ -72,7 +72,7 @@ function raft(p: Pen,x: number,y: number,isSun: boolean,t: number, ready = false
   }
   oval(p,x,y+2,8,7,ink); sprite(p,x-4,y-2,isSun?sun:leaf,paint);
 }
-function crab(p: Pen,x:number,y:number,id:Place,t:number,scale=1,active=false) {
+export function crab(p: Pen,x:number,y:number,id:Place,t:number,scale=1,active=false) {
   p.save(); p.translate(Math.round(x), Math.round(y)); p.scale(scale,scale);
   reef.hero(p,-10,-20,active?'cheer':'idle',Math.floor(7*t));
   if (id==='zip') sprite(p,-9,-20,['kt.....tk','ktk...ktk','kttktkttk','.kvvtvvk.','..kkvkk..','....k....'],paint);
@@ -172,7 +172,7 @@ function letter(p: Pen,mem:Memories,train:boolean,t:number) {
     }
   }
 }
-function shore(p:Pen,t:number) {
+export function shore(p:Pen,t:number) {
   p.save(); p.translate(0,-41);
   reef.sky(p,t,16);
   p.restore();

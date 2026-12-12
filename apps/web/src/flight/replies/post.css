@@ -99,6 +99,14 @@
   .post-stage[data-step=game] .post-frame { position:sticky;z-index:2; width:min(100%,calc((42svh - 2rem)*1.75)); }
   .post-stage[data-step=game] .post-meter { padding:.32em 0; }
 }
+@media (min-width:901px) and (max-height:700px) {
+  .reply:has(.post-stage[data-step=prize]) { padding-bottom:.75rem; }
+}
+@media (max-width:539px), (min-width:901px) and (max-height:700px) {
+  .post-stage[data-step=prize] .post-pane { gap:.32rem; padding-block:.53rem; }
+  .post-stage[data-step=prize] .post-answers .btn { padding-block:.35em; }
+  .post-pane .stamp-back + .post-answers .btn { flex:1 1 7.6rem; padding-inline:.4em; }
+}
 @media (min-width:540px) and (max-width:940px) and (orientation:landscape) {
   .post-stage { grid-template-columns:minmax(0,1.13fr) minmax(0,1fr); gap:10px; max-width:none; }
   .post-stage .post-frame,.post-stage[data-step=game] .post-frame { position:sticky; top:7px; width:min(100%,calc((100svh - 4rem)*1.72)); justify-self:center; }

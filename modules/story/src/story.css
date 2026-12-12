@@ -150,6 +150,8 @@
 .cargo-mat { display: grid; gap: .4rem; }
 .cargo-mat > div, .cargo-sticks { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .cargo-sticks i { width: 1.5rem; height: .65rem; border: 2px solid currentColor; border-radius: .15rem; background: var(--story-soft); }
+.cargo-display { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.cargo-display:empty { display: none; }
 .cargo-picture { width: min(100%, 19rem); height: auto; border-radius: .5rem; }
 .cargo-find summary { cursor: pointer; font-weight: 650; padding-block: .55rem; }
 .bell-desk p, .stamp-place p { margin-block: .25rem; }

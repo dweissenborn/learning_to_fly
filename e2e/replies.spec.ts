@@ -194,6 +194,7 @@ test('turn over an earned stamp only after visiting its shore and keep the next 
     'Read Zig’s letter','Shell track','Bend 4',...sled('100101101'));
   await expect(page.getByRole('heading',{name:'Spiral shell'})).toBeVisible();
   await expect(button(page,'Turn my stamp over')).toHaveCount(0);
+  await expect(button(page,'Where can my stamp play?')).toBeInViewport({ratio:.99});
   await choose(page,'Open another letter','Leaf track','Bend 6','Slide low','My island',
     'Ripple Island','Leaf sail, shell',/Echo cave.*4 pads ahead/,'Hop to pad 7','My island');
   await choose(page,'Turn my stamp over');
@@ -206,7 +207,9 @@ test('turn over an earned stamp only after visiting its shore and keep the next 
   await page.reload();
   await choose(page,'Show mail','Continue Shell Sled');
   await expect(page.locator('.post-meter')).toContainText('1 leaf');
-  await choose(page,'Letter 1','Turn my stamp over','Sing to the shell');
+  await choose(page,'Letter 1');
+  await expect(button(page,'Turn my stamp over')).toBeInViewport({ratio:.99});
+  await choose(page,'Turn my stamp over','Sing to the shell');
   await expect(page.locator('.stamp-page canvas')).toBeInViewport();
   await choose(page,'Back to stamp','Continue letter 2');
   await expect(page.locator('.post-meter')).toContainText('1 leaf');

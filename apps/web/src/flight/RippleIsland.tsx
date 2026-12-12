@@ -3,6 +3,7 @@ import { useBookmarkRef } from '../Bookmark';
 import { canSpeak, sfx, speak, stopSpeaking, useReading } from '../media';
 import { Btn } from '../ui';
 import { FlightVoice } from './FlightVoice';
+import { SeaVisitors, StampLink } from './replies/Visitors';
 import { MoonLink, type Origin } from './PaperMoon';
 import { moonOrigins, moonText } from './moonStory';
 import { choir, type Singer } from './WhaleSong';
@@ -142,6 +143,7 @@ function Trip({ onExit, back, pictures, book, save, onMoon, initialScene, focusM
   const header = <div className="row pond-top">
     <h1>Ripple Island</h1>
     <span className="spacer" />
+    {album !== 'list' && arrived && shore && <StampLink place={shore}/>}
     {!!scenes.length && !album && <Btn className="small" onPress={() => open('list')}>My scenes · {scenes.length}</Btn>}
     <Btn className="small" onPress={onExit}><span aria-hidden>←</span> Back to {back}</Btn>
   </div>;
@@ -243,6 +245,7 @@ function Trip({ onExit, back, pictures, book, save, onMoon, initialScene, focusM
         </div>}
       </div>
     </div>
+    {arrived && shore && <SeaVisitors shore={shore} stop={stop}/>}
     {arrived && !viewing && <section className="pond-replies" aria-label="Island letters">
       <h2>More letters</h2>
       {opened.map(id => <Btn key={id} className="small" onPress={() => start(id)}>

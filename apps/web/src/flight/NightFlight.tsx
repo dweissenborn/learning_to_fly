@@ -7,6 +7,7 @@ import { Animal, NightSky, SkyChoice, StarTrail } from './NightSky';
 import { WhaleSong } from './WhaleSong';
 import { RippleLink } from './RippleIsland';
 import { FlightVoice } from './FlightVoice';
+import { SeaVisitors, StampLink } from './replies/Visitors';
 import './night.css';
 
 type Draft = { plotting?: boolean; light: number; hint?: boolean; model?: boolean; missed?: boolean };
@@ -103,6 +104,7 @@ export function NightFlight({ onMail, onRipple, pictures }: { onMail: () => void
     <div className="row mail-head">
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
       <span className="spacer" />
+      {island && finished.includes('mist') && <StampLink place="whalesong"/>}
       <span className="stamp-count">{island ? count + ' of 3 friends helped' : landed ? '★ Landed' : reading ? 'Read the clue' : 'Chart your flight'}</span>
     </div>
     <div className="dispatch">
@@ -166,5 +168,6 @@ export function NightFlight({ onMail, onRipple, pictures }: { onMail: () => void
       {!island && finished.includes('mist') && (!landed || leg === 'song') &&
         <Btn className="small" onPress={() => visit()}>Back to Whalesong Island</Btn>}
     </div>
+    {island && finished.includes('mist') && <SeaVisitors shore="whalesong"/>}
   </main>;
 }

@@ -44,7 +44,7 @@ function lantern(p: Pen, x: number, y: number, t: number) {
   if (Math.round(t*3+x)%4) rect(p,x,y-3,1,6,white);
   rect(p,x,y+5,1,3,glow);
 }
-function backdrop(p: Pen, bridge: BridgeId, t: number, show?: Encore) {
+export function backdrop(p: Pen, bridge: BridgeId, t: number, show?: Encore) {
   const sea = bridge === 'sea';
   const sky = sea ? ['#131453','#203073','#3054a5','#4977b2','#64b7cb','#ffc88e']
     : ['#27174d','#36205e','#583579','#9355a0','#e47c99','#ffbc81'];
@@ -270,7 +270,7 @@ function flower(p: Pen, x: number, y: number, color: string, size: number) {
   oval(p,x,y,size,size,glow); rect(p,x-1,y-1,2,2,cream);
 }
 
-function performance(p: Pen, t: number, encore: Encore, wave: number) {
+export function moonPerformance(p: Pen, t: number, encore: Encore, wave: number, lift=0) {
   const rise = Math.min(1,t*1.6);
   if (encore === 'flowers') {
     for (let x=54; x<=202; x+=4) {
@@ -309,7 +309,7 @@ function performance(p: Pen, t: number, encore: Encore, wave: number) {
     }
   } else {
     const ring = encore === 'rings';
-    const x=128, y=90 + Math.round((1-rise)*25);
+    const x=128, y=90 - lift + Math.round((1-rise)*25);
     oval(p,x,y,17,17,ink); oval(p,x,y,16,16,glow);
     oval(p,x-2,y-2,13,13,cream);
     if (ring) {
@@ -342,7 +342,7 @@ export function drawMoon(p: Pen, frame: MoonTrail, t: number, quiet = false) {
   if (!slot || step==='arch') return bridges(p,t,bridge,wet);
   posts(p,128,114,25,arch,t);
   loop(p,bridge === 'pond' ? 40 : 216,14,t);
-  if (done) performance(p,t,slot.encore,wave);
+  if (done) moonPerformance(p,t,slot.encore,wave);
   hanging(p,t,slot.hooks,slot.filled,group,count,wave,done);
   if (!done && slot.filled+group <= slot.hooks) {
     // A small boat waits below the count.

@@ -4,6 +4,7 @@ import { Btn } from '../ui';
 import { SealLink } from './SealRocks';
 import { FlagLink } from './FlagLink';
 import { FlightVoice } from './FlightVoice';
+import { MoonVisitors, StampLink } from './replies/Visitors';
 import { LoopStamp, MoonStage } from './MoonStage';
 import { archOrder } from './moonArt';
 import { useMoon, type MoonBook, type MoonTrail, type ShowId } from './moonBook';
@@ -226,6 +227,7 @@ function Bridge({ book, save, onExit, origin, initialReplay, focusTrip, onTrip }
             <span>{i+1}{show && <span className="moon-unit">{label.slice(1)}</span>}</span>
           </Btn>)}
         </div>}
+        {show && slot && <StampLink place={slot.encore}/>}
       </section>
       <div className="moon-actions stack">
         {show && slot?.encore==='splashes' && <FlagLink whale onPress={()=>onTrip('flag',viewing ? wave ?? 0 : undefined)}/>}
@@ -242,5 +244,6 @@ function Bridge({ book, save, onExit, origin, initialReplay, focusTrip, onTrip }
         </div>}
       </div>
     </div>
+    {show && slot && <MoonVisitors show={slot.encore} wave={wave??0} stop={silence}/>}
   </>;
 }

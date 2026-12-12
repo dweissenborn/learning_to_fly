@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { axe, onboard, quiet, setSettings } from '../../../e2e/helpers';
+import { withStamps } from '../../../e2e/earned';
 import type { Adventure, Pick } from '../src/adventures';
 import type { Invitation } from '../src/encores';
 import type { DOCKS, LetterTrip, Postbook } from '../src/letterVoyages';
@@ -588,6 +589,7 @@ test('the cargo count and both controls fit together on a narrow phone at the la
 test('an old rung bell opens cargo mail and the next tide uses the boards already at each workshop', async ({ page: p }) => {
   test.setTimeout(90_000);
   await rack(p); await setSettings(p, { pictures: false, theme: 'contrast', size: 4 });
+  await withStamps(p);
   const landing = { letter: savedEchoKey, from: 'reef', to: 'rail', other: 'nursery', hand: 1, post: 2 };
   await restorePostbook(p, { trips: { [savedEchoKey]: savedEcho }, landings: [landing, landing],
     bellSearches: { 0: { step: 'shore', port: 'star', visits: ['star'], hint: false, count: true, pocket: true, rang: true } } });
@@ -602,6 +604,7 @@ test('an old rung bell opens cargo mail and the next tide uses the boards alread
   const trees = p.getByRole('region', { name: 'Cargo workshop at Bluegum tree nursery' });
   await expect(trees).toContainText('0 seed shelves built'); await expect(trees.getByRole('img')).toHaveCount(0);
   await expect(trees.getByText('Peek under the pot')).toHaveCount(0);
+  await expect(btn(p, 'Bring my waving worm')).toHaveCount(0);
   await btn(p, 'Sail back to Rail Coast').click(); const workshop = p.getByRole('region', { name: 'Cargo workshop at Rail Coast' });
   await expect(workshop).toContainText('1 mail ramp built'); await expect(workshop).toContainText('3 boards set aside');
   await btn(p, 'All adventures').click(); await tides.getByRole('button', { name: /^Open tide 2/ }).click();
@@ -614,11 +617,21 @@ test('an old rung bell opens cargo mail and the next tide uses the boards alread
   await expect(workshop).toContainText('2 mail ramps built'); await workshop.getByText('Roll the mail cart').click();
   await expect(workshop).toContainText('station cat'); await btn(p, 'Sail back to Bluegum tree nursery').click();
   await expect(trees).toContainText('1 seed shelf built'); await expect(trees.getByRole('img')).toHaveCount(0);
+  await btn(p, 'Bring my waving worm').click();
+  await expect(trees.locator('.guest-visit')).toHaveText('A worm waves from the bigger pot.');
+  await expect(trees.locator('canvas')).toHaveCount(0);
+  await expect(trees).toContainText('1 seed shelf built');
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
 });
 
-test('all six island workshops show the boards that made their object and let him try it', async ({ page: p }, info) => {
+for (const visits of [false,true]) test('all six island workshops show the boards that made their object and let him try it' +
+    (visits?' with the matching stamp':''), async ({ page: p }, info) => {
   await rack(p); await setSettings(p, { pictures: true });
+  if(visits) await withStamps(p);
+  const guests:Record<string,[string,string]>={
+    reef:['spotted ray','shrimp'], rail:['river boat','cat'], star:['moon crown','dome'],
+    cape:['leaping fish','gull kite'], nursery:['waving worm','pot'], fossil:['spiral shell','stone'],
+  };
   const book: Postbook = { trips: { [savedEchoKey]: savedEcho }, landings: [], bellSearches: {} };
   for (const from of ['rail', 'cape', 'fossil']) {
     const [to, other] = docks[from].routes.map(r => r.to);
@@ -639,8 +652,22 @@ test('all six island workshops show the boards that made their object and let hi
       const workshop = p.getByRole('region', { name: 'Cargo workshop at ' + name });
       const sketch = workshop.getByRole('img', { name: place.item + ' plan. ' + place.size + ' of ' + place.size + ' boards in place.' });
       await expect(sketch.locator('g')).toHaveCount(place.size);
-      await sketch.screenshot({ path: info.outputPath(port + '-build.png') });
-      await workshop.getByText(place.try, { exact: true }).click(); await expect(workshop.getByText(place.result)).toBeVisible();
+      if(!visits) await sketch.screenshot({ path: info.outputPath(port + '-build.png') });
+      await expect(workshop.locator('.stamp-guests')).toHaveCount(0);
+      const [stamp,line]=guests[port];
+      const invitation=btn(p,'Bring my '+stamp);
+      if(visits) await expect(invitation).toBeVisible();
+      else await expect(invitation).toHaveCount(0);
+      if(visits && port===d.to) await invitation.click();
+      else await workshop.getByText(place.try, { exact: true }).click();
+      await expect(workshop.getByText(place.result)).toBeVisible();
+      if(visits) {
+        if(port===d.other) await btn(p,'Try my '+stamp).click();
+        await expect(invitation).toHaveCount(0);
+        await expect(workshop.locator('.guest-visit canvas')).toBeInViewport({ratio:.95});
+        await expect(workshop.locator('.guest-visit')).toContainText(line);
+        await expect(sketch.locator('g')).toHaveCount(place.size);
+      } else await expect(workshop.locator('.stamp-guests')).toHaveCount(0);
     }
     await btn(p, 'All adventures').click();
   }

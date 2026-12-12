@@ -137,8 +137,28 @@ Milo opens all eight at Home. A return scene follows an earned stamp even while 
 
 Keep the first-stage choice, the current move in each edition and the stamp collection together on the writer’s board. The four boards travel independently of Seal Rocks. When a client starts supporting previously unknown boards, it fetches a complete family copy once. That catches older uploads that fell before its last sync time.
 
+Before a landing, **Where can my stamp play?** shows one invitation from the writer. A first trip must be possible without prior deliveries, an enabled lesson or a change to an existing board. Echo cave and Reed band are on Ripple Island. Loop’s two bridges are accessible from **Fly the mail → Loop’s note**. The invitation gives no answer to the hook or hop problem. The player chooses when to take the trip.
+
 **Turn my stamp over** appears once Pip or Dot has seen both the right stamp and a landing. Pip needs the rescue in the mist. Dot needs the exact shore in the scene album. A destination chosen during a hop is too soon. The back holds one short question, an action and the animal’s reply. Check the earned stamp on the island and beside the game. A partial second letter should stay exactly where it was.
 
 A request for help has its own save receipt. It keeps the time of the last game move so a late hint on an offline copy cannot turn the clock back on a different device. A letter also keeps a round and move count. Starting again after winning advances the round. On a family restore, compare each letter independently and keep all stamps. On a file import, keep the local turn and add missing discoveries.
 
 The [family service](../api/src/preferences.js) applies changes to individual settings against the current copy. It checks the version before replacing the document and retries if another save arrived. New profiles, older clients and explicit file preference restores can still send whole settings. Update both devices before testing disconnected play.
+
+### When the visitor steps off the stamp
+
+Find the [guest choices](../apps/web/src/flight/replies/Visitors.tsx) by opening the completed scene, then **My stamps**. The shortcut needs both a finished scene and a matching stamp. It moves focus to the first choice. Only a press plays the visit. On a return trip, the original bridge, wave, flags, pad or unfinished song should still be there.
+
+| Place | Which picture to bring |
+| --- | --- |
+| Dot at Echo cave | Spiral shell, spotted ray or sky heart |
+| Dot at Reed band | Leaf beetle or waving worm |
+| Pip after the mist rescue | Leaping fish, river boat or moon crown |
+| Pond bridge, Leaf arch | Leaf beetle or waving worm |
+| Pond bridge, Moon arch | River boat or sky heart |
+| Sea bridge, Shell arch | Leaping fish or spotted ray |
+| Sea bridge, Moon arch | Moon crown or spiral shell |
+| Speck, Zip and Pearl | Ray or shell for Speck, fish or worm for Zip, heart or crown for Pearl |
+| Sun and Leaf parades | Boat or fish for Sun, beetle or worm for Leaf |
+
+A completed Story workshop has its own scene. Try the ray at Reef, boat at Rail, crown at Star, fish at Cape, worm at Nursery and shell at Fossil. The player can bring a stamp beside the plan or open the object and try it there. Both paths need enough boards to finish one object. Check that partial builds still tell the player what is missing. Opening a guest animation never consumes a board or creates a second cargo visit.

@@ -21,7 +21,7 @@ const captions:Record<string,string[]> = {
   airfield:['Tuft spins a propeller with a shell in the middle!', 'A beetle flies past Tuft’s plane!'],
   cape:['A fish leaps up to Flick’s six striped bows!', 'A ray follows Flick’s seven spotted bows.'],
   reef:['A fish leaps over Speck’s claws!', 'A spotted ray glides under Speck’s rock.'],
-  rail:['Rusty’s train carries six ants over a boat.', 'A worm waves to eight ants on Rusty’s train.'],
+  rail:['Rusty’s train carries six ants over a boat.', 'Back above ground! A worm waves to eight ants.'],
   australia:['Gumnut watches a little boat sail down the creek.', 'A worm waves at Gumnut from a gum leaf.'],
   star:['Fern’s stars light up a heart between the pines.', 'Fern gives the moon a crown.'],
   gull:['Skip sees a heart and its reflection.', 'Skip balances a crown on his nose!'],

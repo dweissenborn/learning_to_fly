@@ -6,6 +6,7 @@ import type { LogEvent } from '@wayfinder/schema';
 import type { Settings } from './db';
 
 export { useFlightLeg } from './flight/ActivitySky';
+export { WorkshopGuest } from './flight/replies/Visitors';
 export { Btn, SpeakBtn, Toggle } from './ui';
 export { Guide, GUIDES, Koala } from './art';
 export { log, saveModuleSettings, useModuleSettings, type Settings } from './db';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Btn, SpeakBtn, StopArt } from '@wayfinder/web/host';
+import { Btn, SpeakBtn, StopArt, WorkshopGuest } from '@wayfinder/web/host';
 import { countWords, portName, type Pick } from '../adventures';
 import { cargoPlan, islandStock, PROJECTS, type BellCargo, type CargoMove } from '../bellCargo';
 import type { Landing, Postbook } from '../letterVoyages';
@@ -38,7 +38,8 @@ function ProjectPicture({ port, filled }: { port: string; filled: number }) {
 }
 
 export function CargoWorkshop({ book, port, pictures }: { book: Postbook; port: string; pictures: boolean }) {
-  const [opened, setOpened] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{port:string; play:boolean} | null>(null);
+  const opened = detail?.port === port;
   const stock = islandStock(book, port);
   if (!stock.boats) return null;
   const p = PROJECTS[port], made = Math.floor(stock.boards / p.size), left = stock.boards % p.size;
@@ -48,11 +49,18 @@ export function CargoWorkshop({ book, port, pictures }: { book: Postbook; port: 
   const scene = made ? p.made : left ? p.part : p.start;
   return <section className="card stack letter-paper" aria-label={'Cargo workshop at ' + portName(port)}>
     <h3>The {p.item} workshop</h3>
-    {pictures && <ProjectPicture port={port} filled={made ? p.size : left} />}
+    <div className="cargo-display">
+      {pictures && <ProjectPicture port={port} filled={made ? p.size : left} />}
+      {made > 0 && !opened && <WorkshopGuest port={port} pictures={pictures} invite={()=>setDetail({port,play:true})}/>}
+    </div>
     <p>{scene}</p><p>{record} <b>{built}</b> {next}</p>
-    {made > 0 && <details className="cargo-find" open={opened === port} onToggle={e => setOpened(e.currentTarget.open ? port : null)}>
-      <summary>{p.try}</summary><p>{p.result}</p></details>}
-    <div><SpeakBtn lines={[scene, record, built, next, ...(opened === port ? [p.result] : [])].filter(Boolean)}
+    {made > 0 && <details key={port} className="cargo-find" open={opened} onToggle={e => {
+      if (e.currentTarget.open !== opened) setDetail(opened ? null : {port,play:false});
+    }}>
+      <summary>{p.try}</summary><p>{p.result}</p>
+      {opened && <WorkshopGuest port={port} pictures={pictures} play={detail.play}/>}
+    </details>}
+    <div><SpeakBtn lines={[scene, record, built, next, ...(opened ? [p.result] : [])].filter(Boolean)}
       k={'cargo-workshop-' + port + '-' + stock.boards + '-' + opened} /></div>
   </section>;
 }

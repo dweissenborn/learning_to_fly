@@ -3,6 +3,7 @@ import type { ModuleManifest } from '../host';
 import { canSpeak, sfx, speak, stopSpeaking, useReading } from '../media';
 import { Btn } from '../ui';
 import { FlightVoice } from './FlightVoice';
+import { FlagVisitors, StampLink } from './replies/Visitors';
 import { PixelStage } from './PixelStage';
 import { drawFlag } from './flagArt';
 import { useFlags, useReefMail, type FlagBook, type Memories } from './flagBook';
@@ -209,6 +210,7 @@ function ParadeGame({ book,memory,save,whale,onExit }: Omit<Props,'source'> & {
           {playing && <strong data-speaking={speaking===yours}>{yours}</strong>}
           {(train || playing) && <span data-speaking={speaking===feedback}>{feedback}</span>}
         </div>
+        {end && <StampLink place={end}/>}
       </section>
       <div className="row pond-tools flag-actions">
         {end && <Btn className="small" onPress={()=>{stopSpeaking(); setTake(n=>n+1);}}>Play parade again</Btn>}
@@ -222,5 +224,6 @@ function ParadeGame({ book,memory,save,whale,onExit }: Omit<Props,'source'> & {
         </>}
       </div>
     </div>
+    {end && <FlagVisitors parade={end}/>}
   </>;
 }

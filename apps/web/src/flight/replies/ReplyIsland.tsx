@@ -219,11 +219,16 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
         {help && <div ref={feedback} role="status" className="post-feedback">
           {tips.map((text,i)=><span key={i}>{words(text)}{' '}</span>)}
         </div>}
-        {won ? <div className="post-answers">
-          <Btn className="sun-btn" onPress={()=>resume(other)}>{otherLabel}</Btn>
-          <Btn onPress={resetGame}>Play {game} again</Btn>
-          <Btn className="small" onPress={()=>{sfx.pixel([440,523,659]);setTake(x=>x+1);}}>See my stamp again</Btn>
-        </div> : <div className="post-answers" role="group" aria-label={question}>
+        {won ? <>
+          <div className="post-answers">
+            <Btn className="sun-btn" onPress={()=>resume(other)}>{otherLabel}</Btn>
+          </div>
+          <StampBack key={id+e} id={id} e={e}/>
+          <div className="post-answers">
+            <Btn onPress={resetGame}>Play {game} again</Btn>
+            <Btn className="small" onPress={()=>{sfx.pixel([440,523,659]);setTake(x=>x+1);}}>See my stamp again</Btn>
+          </div>
+        </> : <div className="post-answers" role="group" aria-label={question}>
           {choices.map((text,i)=>{
             const picked=read?t.pick===i:count?t.amount===l.numbers[i]:undefined;
             const guided=b && t.help && hintMove(b,e)===i;
@@ -248,7 +253,6 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
           <FlightVoice lines={lines} id={voice} autoCount={help?tips.length:round?(action?1:3):undefined}/>
           {!won && stamps.includes('first') && <Btn className="small" onPress={()=>resume(other)}>{otherLabel}</Btn>}
         </div>
-        {won && <StampBack key={id+e} id={id} e={e}/>}
         </>}
         </>}
       </section>

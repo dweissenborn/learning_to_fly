@@ -62,3 +62,9 @@ Work from the [letters](../apps/web/src/flight/replies/letters.ts) through the [
 Use the lenses under [Why these choices](#why-these-choices) to review a new game. The quantity has to do work. Each gust should move the kite through the bows it collects. Each pair of ants should get seats on the train. Confirm both the active animation and its final still. Let the player choose either rail, steer back, turn a bend again or reverse a switch. Separate an example’s objects from the current turn and offer an explicit way back. Leave the whole note available while playing.
 
 The [save](../apps/web/src/flight/replies/passport.ts) keeps both letters, each partly played position and two independently earned stamps per animal. Any new controls should be reachable on the picture, on labelled buttons and by keyboard. Verify a hint reaches the end from every reachable position. Check that clicking a number actually operates its bend or bell. Keep the lesson engine out of the loop.
+
+### Let an earned object travel
+
+Give the stamp a use the player can predict from its shape or what happened on the trip. Rusty’s boat can fit between two moons. Dot can sing into Zig’s shell. Ask the question before the trip. Wait for a real landing and a deliberate press before showing what the animal does. The next choice belongs to the player.
+
+Use the existing [show and stamp records](ripple-island.md#when-the-visitor-steps-off-the-stamp) to decide whether a visitor can appear. In the moon show, keep even a wave of zero visible as zero. In the workshop, count only boards already delivered. Offer every visit again. Keep it outside lesson scoring, mastery, points and the upload queue.
