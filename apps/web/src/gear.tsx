@@ -57,15 +57,15 @@ export function GearCelebration({ peak, guide, seen }: { peak: number; guide: Gu
   return <ModalOverlay className="overlay" isOpen isDismissable={false}>
     <Modal><Dialog className="dialog celebrate" aria-label={`New flight gear: ${names}`}>
       <Confetti />
-      <div className="center stack">
+      <div className="center stack celebrate-content" role="region" aria-label="Your new gear" tabIndex={0}>
         <Heading slot="title" className="celebrate-title">New flight gear!</Heading>
         <div className="celebrate-guide"><Guide id={guide} mood="happy" size={150} /><span className="celebrate-piece" aria-hidden>{fresh.map((p) => p.emoji).join('')}</span></div>
         <p className="celebrate-name">{names}</p>
         <p style={{ margin: 0 }}>{owned === GEAR.length
           ? `${GUIDES[guide].name} is ready for take-off. Australia, here we come!`
           : `${GUIDES[guide].name} is getting ready to fly to Australia. ${owned} of ${GEAR.length} pieces.`}</p>
-        <Btn className="primary big" autoFocus onPress={() => saveSettings({ kitSeen: owned })}>Keep going →</Btn>
       </div>
+      <Btn className="primary big" autoFocus onPress={() => saveSettings({ kitSeen: owned })}>Keep going →</Btn>
     </Dialog></Modal>
   </ModalOverlay>;
 }

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 // The app shell: home island, and a calm, predictable move between screens.
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Bookmark, loadBookmarks } from './Bookmark';
 import { Dialog, Heading, Modal, ModalOverlay, ToggleButton } from 'react-aria-components';
 import type { SkillId, Strand } from '@wayfinder/schema';
@@ -147,8 +147,12 @@ export function App() {
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
   }, [visitId]);
-  const [dialog, setDialog] = useState<null | 'comfort' | 'shelf' | 'kit' | 'pictures'>(null);
-  const cloud = useCloudSync(screen === 'home' && !dialog && !!settings?.onboarded);
+  const [dialog, setDialog] = useState<null | 'comfort' | 'shelf' | 'kit' | 'pictures' | 'save'>(null);
+  // Save is a popover. Navigation closes it just like the island modals,
+  // but it needs to keep receiving live family confirmations.
+  const modal = dialog === 'save' ? null : dialog;
+  const atHome = screen === 'home' && !!settings?.onboarded;
+  const cloud = useCloudSync(atHome && !modal);
   const [newHere, setNewHere] = useState(false);
   const [asked, setAsked] = useState<string>(); // the one "What do you think?" card for this visit
   // Keep an earlier island during detours. Finishing a session takes him to the island where he earned his build.
@@ -162,10 +166,13 @@ export function App() {
   const own = useAllModuleSettings(); // each module's own settings (LTF-39)
   useApplySettings(settings);
   // New versions switch in only on the home screen with nothing open, even while the app is in the background (LTF-64).
+  const peak = useMemo(() => flightPeak(events ?? []), [events]);
+  const owned = gearState(peak).owned.length;
+  const canUpdate = atHome && !!events && !dialog && owned <= (settings?.kitSeen ?? 0);
   const safe = useRef(false);
-  safe.current = screen === 'home' && !dialog && !!settings?.onboarded;
+  safe.current = canUpdate;
   useEffect(() => { void startUpdates(() => safe.current); }, []);
-  useEffect(() => { if (safe.current) maybeSwitch(); }, [screen, dialog, settings?.onboarded]);
+  useEffect(() => { if (canUpdate) maybeSwitch(); }, [canUpdate]);
   useEffect(() => { applyRetention(); }, []);
   useEffect(() => {
     if (settings?.onboarded && events && milestones(settings, progress)) void saveJourneyMilestones(milestones);
@@ -199,7 +206,8 @@ export function App() {
     {available.map(m => <Btn key={m.id} className="small" autoFocus={active === m.id} aria-current={active === m.id ? 'page' : undefined}
       onPress={() => { if (active !== m.id) openActivity(m.id); }}>{m.id === 'reading' ? 'Reading' : m.id === 'today' ? 'Today' : m.title}</Btn>)}
   </nav>;
-  const tools = <>{nav}<SaveMenu /></>;
+  const saveMenu = <SaveMenu isOpen={dialog === 'save'} onOpenChange={open => setDialog(open ? 'save' : null)} />;
+  const tools = <>{nav}{saveMenu}</>;
   const play = (island: string, game?: Game, rewardId?: string) => go('arcade', {
     island, game, rewardId, arcadeFrom: active ?? (screen === 'animal' ? 'animal' : undefined),
   });
@@ -375,7 +383,7 @@ export function App() {
       <FlightLogo />
       <h1>{hello}, {settings.name}!</h1>
       <span className="spacer" />
-      <SaveMenu />
+      {saveMenu}
       <Btn className="quiet small" onPress={() => go('adult')}>Grown-ups</Btn>
       <Btn className="iconbtn" aria-label="Comfort settings" onPress={() => setDialog('comfort')}>⚙️</Btn>
     </header>
@@ -442,7 +450,7 @@ export function App() {
       <aside className="side">
         <div className="hero-actions">
           <Btn className="big" onPress={() => setDialog('shelf')}><span className="ico" aria-hidden>⭐</span>Things I can do · {shelf.length}</Btn>
-          <Btn className="big kit" onPress={() => setDialog('kit')}><span className="ico" aria-hidden>🎒</span>Flight kit · {gearState(flightPoints(events), flightPeak(events)).owned.length} of {GEAR.length}</Btn>
+          <Btn className="big kit" onPress={() => setDialog('kit')}><span className="ico" aria-hidden>🎒</span>Flight kit · {owned} of {GEAR.length}</Btn>
           <Btn className="big" onPress={() => setDialog('pictures')}><span className="ico" aria-hidden>🎨</span>Draw a picture · {Math.max(0, pictureBalance(events))} points</Btn>
           <SaveProgress />
         </div>
@@ -469,16 +477,16 @@ export function App() {
       </aside>
     </main>
 
-    <GearCelebration peak={flightPeak(events)} guide={settings.guide} seen={settings.kitSeen ?? 0} />
-    <ModalOverlay className="overlay" isOpen={!!dialog} onOpenChange={(o) => !o && setDialog(null)} isDismissable>
+    <GearCelebration peak={peak} guide={settings.guide} seen={settings.kitSeen ?? 0} />
+    <ModalOverlay className="overlay" isOpen={!!modal} onOpenChange={(o) => !o && setDialog(null)} isDismissable>
       <Modal><Dialog className="dialog island-dialog">
         <div className="dialog-head">
-          <Heading slot="title">{dialog && { comfort: 'How do you like it?', pictures: 'Draw a picture', kit: 'Flight kit', shelf: 'Things I can do' }[dialog]}</Heading>
+          <Heading slot="title">{modal && { comfort: 'How do you like it?', pictures: 'Draw a picture', kit: 'Flight kit', shelf: 'Things I can do' }[modal]}</Heading>
           <Btn className="primary small" autoFocus onPress={() => setDialog(null)}>Done</Btn>
         </div>
         {dialog === 'comfort' && <ComfortPanel settings={settings} />}
         {dialog === 'pictures' && <PicturePanel events={events} settings={settings} />}
-        {dialog === 'kit' && <KitPanel points={flightPoints(events)} peak={flightPeak(events)} guide={settings.guide} />}
+        {dialog === 'kit' && <KitPanel points={flightPoints(events)} peak={peak} guide={settings.guide} />}
         {dialog === 'shelf' && <>
           {!shelf.length && <p>Your shelf fills up as you learn. Each skill you master adds a line here.</p>}
           <ul className="shelf" style={{ padding: 0 }}>{shelf.map((id: SkillId) => <li key={id} className={`strand-${strandOf(id)}`}><span aria-hidden>{STRAND[strandOf(id)].icon}</span>{SKILL[id].ican}</li>)}</ul></>}

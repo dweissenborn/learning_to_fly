@@ -19,6 +19,10 @@ Start by reading the repository documentation. The short path through the game i
 
 Test reconnecting before an earlier save returns. The same revision should retry before the periodic sync. Try My island → Fly the mail immediately after another device sends a parade. In WebKit, block service workers for tests that intercept the family API. Test installed updates separately with the worker enabled and a local server answering the family requests.
 
+Run `e2e/save-update.spec.ts` against the built local preview with the worker enabled. A pending update should leave the Save confirmation and new gear on screen until the player closes them. Check that Keep going stays in view at 320×568 and 568×320 with large type. From a game, try browser Back with Save open. Check that it closes and focus returns to the correct letter with the island name and next action visible. Accept an update in a second tab while playing in the first. Only the tab on Home should reload.
+
+In `e2e/quest-cloud.spec.ts`, make the first family check fail on a linked game. Try Save, bring the game back to the front and test the automatic retry. Require an acknowledgement before showing a family save. A signed-out response must keep the move local.
+
 ## Verify the experience
 
 Use `npm run ci` and the relevant Playwright tests. Run the full desktop and touch-phone suite with `npm run e2e` for a release. Check the built offline app, keyboard focus, narrow and large-text layouts, accessibility and motion off. Inspect animation in motion. Report any checks you could not run. Distinguish local tests, the deployment result and an authenticated family session.

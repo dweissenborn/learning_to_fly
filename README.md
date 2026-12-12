@@ -145,7 +145,9 @@ The live site is open only to Microsoft accounts invited to the `family` role (`
 
 To invite someone, open the Static Web App in the Azure portal, then Role management, then Invite. Choose Microsoft Entra ID as the provider, enter their email and the role `family`, and send them the link. The link is valid for up to seven days. The Free plan allows up to 25 invited users. The same can be done with `az staticwebapp users invite --roles family`.
 
-After a grown-up signs in once on a device, the app's offline copy keeps opening without asking again. The app looks for a new version every 30 minutes and whenever it comes back to the front, and switches to it only on the home screen with nothing open, never during a session (`apps/web/src/update.ts`). Fetching a new version needs the family sign-in, so while that has expired, the new version arrives after the next sign-in. The grown-ups' Settings shows when the running copy was built.
+The installed game can open offline after a grown-up signs in. To pick up an update, return to **My island**, close open menus and bring the game back to the front while online. Keep the browser data. The game also checks for updates every 30 minutes. If the game is open in two tabs, each waits for its own return to the island. An update waits during a session, while the **Save** confirmation is open and while he looks at new flight gear. He can finish reading the message and choose **Done** or **Keep going**. If the family sign-in has expired, the next update can arrive after a grown-up signs in again. The grown-ups' Settings shows when the running copy was built.
+
+If a linked game can’t check the family sign-in, progress stays on the device. It tries again every 30 seconds while the game is in front, when it comes back into view or when you choose **Save my progress**. If it asks a grown-up to sign in, use **Find my progress** to check the family copy before setting up another learner.
 
 Pictures (LTF-51) need the app setting `ANTHROPIC_API_KEY`, which only the API reads; without it, the app says pictures are not set up. Set it without printing the app's settings back:
 

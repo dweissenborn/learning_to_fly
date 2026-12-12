@@ -163,6 +163,18 @@
   :root:is([data-size="3"],[data-size="4"]) .post-map .post-card canvas { grid-column:1/-1; width:100%; }
   :root:is([data-size="3"],[data-size="4"]) .post-map .post-card .post-closed { max-height:3.2rem; }
 }
+/* On a short screen the focused letter needs room for its name and next
+   move, even when the player has chosen the largest reading size. */
+@media (max-height:530px) {
+  .post-map { grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); }
+  .post-map .post-card :is(canvas,.post-closed) { max-width:38svh; justify-self:center; }
+}
+@media (min-width:450px) and (max-height:530px) {
+  .post-map .post-card.btn { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); text-align:left; align-items:center; }
+  :root .post-map .post-card.btn :is(canvas,.post-closed) { grid-area:1/1/4/2; width:100%; }
+  :root .post-map .post-card.btn .post-byline,
+  .post-map .post-card.btn .post-byline~* { grid-column:2; grid-row:auto; }
+}
 @media (min-width:540px) and (orientation:landscape) {
   .post-stage[data-step=game][data-note=true] .post-frame { position:sticky; }
   .post-stage[data-step=game] .post-pane :is(.post-detail,h2) { scroll-margin-top:8px; }

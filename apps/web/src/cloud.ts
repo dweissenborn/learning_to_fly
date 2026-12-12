@@ -24,13 +24,16 @@ export const cloudStatus = () => status;
 export const isFamily = (me?: Me | null) => !!me?.userRoles?.includes('family');
 export const useLink = () => useLiveQuery(async () => ((await db.kv.get('cloud'))?.value as Link | undefined) ?? null, []);
 
+let latestCheck = 0;
 export async function checkSignIn() {
+  const check = ++latestCheck;
   let me: Me | null | undefined;
   try {
     const r = await fetch('/.auth/me', { cache: 'no-store' });
     me = r.ok && r.headers.get('content-type')?.includes('json') ? ((await r.json()).clientPrincipal ?? null) : undefined;
   } catch { me = undefined; }
-  set({ checked: true, me });
+  // A slow response from before a reconnect must not undo a newer check.
+  if (check === latestCheck) set({ checked: true, me });
 }
 
 export class CloudError extends Error { constructor(readonly status: number) { super(`cloud ${status}`); } }
@@ -235,6 +238,7 @@ export function useCloudSync(home:boolean) {
   const link = useLink();
   const pending = useLiveQuery(() => db.outbox.count(), [], 0);
   const on = isFamily(s.me) && !!link;
+  const retryCheck = !!link && s.checked && s.me === undefined;
   const quests = useQuestStatus(link?.learner);
   const needsUpload = !!quests?.pending;
   useQuestReturn(home,link?.learner,on && !!quests?.waiting && !needsUpload);
@@ -252,13 +256,18 @@ export function useCloudSync(home:boolean) {
     };
   }, []);
   useEffect(() => {
-    if (!on) return;
-    void syncNow();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void syncNow(); }, 30_000);
-    const hide = () => { void syncNow(); };
-    document.addEventListener('visibilitychange', hide);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', hide); };
-  }, [on]);
+    if (!on && !retryCheck) return;
+    if (on) void syncNow();
+    // A failed check can leave the device online without ever firing an
+    // online event. Only retry an unknown result on an already linked game.
+    const refresh = () => {
+      if (on) void syncNow();
+      else if (document.visibilityState === 'visible' && navigator.onLine) void checkSignIn();
+    };
+    const t = setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', refresh); };
+  }, [on, retryCheck]);
   useEffect(() => {
     if (!on || s.state === 'syncing' || (!pending && !needsUpload)) return;
     // A move can land while another request is on its way. Drain that

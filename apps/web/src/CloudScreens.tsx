@@ -7,7 +7,7 @@ import { Boarding } from './flight/Boarding';
 import { Btn } from './ui';
 import { db, useSettings } from './db';
 import { useQuestStatus } from './questSync';
-import { cloudStatus, createAndLink, isFamily, link, listLearners, openLearner, startSomeoneNew, syncNow, useCloudStatus, useLink, type Learner } from './cloud';
+import { checkSignIn, cloudStatus, createAndLink, isFamily, link, listLearners, openLearner, startSomeoneNew, syncNow, useCloudStatus, useLink, type Learner } from './cloud';
 
 /** First screen on a device with no learner yet, when a family member is signed in: carry on as someone saved, or set up someone new. */
 export function WhoIsLearning({ onNew }: { onNew: () => void }) {
@@ -65,7 +65,12 @@ export function CloudCard({ name }: { name: string }) {
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const [others, setOthers] = useState<Learner[] | null>(null);
   const [msg, setMsg] = useState('');
-  if (!s.checked || (!hosted && s.me === undefined)) return null;
+  if (!s.checked || (!hosted && s.me === undefined && !lk)) return null;
+  if (s.me === undefined && lk) return <section className="card stack">
+    <h2>Sign-in and cloud copy</h2>
+    <p role="status">We couldn’t check the family sign-in. Progress is saved on this device. We’ll try again automatically.</p>
+    <Btn className="small" onPress={() => checkSignIn()}>Try again</Btn>
+  </section>;
   const signIn = familyLogin;
   if (!s.me || !isFamily(s.me)) return <section className="card stack">
     <h2>Sign-in and cloud copy</h2>
@@ -122,6 +127,7 @@ export function SaveProgress({ close }: { close?: () => void } = {}) {
     setRequested('saving');
     await navigator.storage?.persist?.().catch(() => false);
     const linked = (await db.kv.get('cloud'))?.value;
+    if (linked && cloudStatus().me === undefined && navigator.onLine) await checkSignIn();
     if (linked && isFamily(cloudStatus().me)) await syncNow();
     setRequested(Date.now());
   };
@@ -148,6 +154,7 @@ function SaveLocation({ menu, requested }: { menu: boolean; requested?: number |
     : cloud.state === 'gone' ? 'Saved on this device. Ask a grown-up to check the family copy.'
     : !link ? (pressed ? `Saved at ${time(requested)} on this device.` : 'This device only. A grown-up can set up a family copy.')
     : cloud.state === 'offline' || !navigator.onLine ? 'Offline. Your changes are here on this device.'
+    : cloud.me === undefined ? 'Saved on this device. We’ll try your family copy again soon.'
     : !isFamily(cloud.me) || cloud.state === 'signed-out' ? 'Saved on this device. A grown-up needs to sign in to update your family copy.'
     : quests?.unreadable || (cloud.state === 'unconfirmed' && quests?.pending) ? 'Saved on this device. Your family copy has not confirmed every side quest yet.'
     : cloud.state === 'unconfirmed' ? 'Saved on this device. Your family copy has not confirmed every change yet.'
@@ -164,8 +171,8 @@ function SaveLocation({ menu, requested }: { menu: boolean; requested?: number |
 }
 
 /** His request (2026-10-26): a save menu in the top bar while he reads or tells about today, so he can save any time. */
-export function SaveMenu() {
-  return <DialogTrigger>
+export function SaveMenu(props: { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
+  return <DialogTrigger {...props}>
     <Btn className="quiet small save-btn"><span aria-hidden>💾</span><span className="lbl"> Save</span></Btn>
     <Popover placement="bottom end" className="save-menu">
       <Dialog aria-label="Save" className="stack">

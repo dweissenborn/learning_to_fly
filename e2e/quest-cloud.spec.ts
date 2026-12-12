@@ -134,6 +134,7 @@ test('an existing linked game backs up untouched side quests and restores only t
     await expect(button(other, 'Sun raft, left end')).toHaveAttribute('aria-pressed', 'true');
     await expect(button(other, 'Hide counting')).toBeVisible();
     await button(other, 'Zip the crab').click();
+    await expect(button(other, 'Zip the crab')).toHaveAttribute('aria-pressed','true');
     const flags = async () => (await first()).quests.find(q => q.name === 'flag' && q.value.fields.book.trail.flags.includes('zip'));
     await expect.poll(flags, untilSynced).toBeTruthy();
     for (const name of ['My island', 'Grown-ups', 'Data and report', 'Switch learner', 'Open Tester', 'Fly the mail', 'Mari’s note']) {
@@ -149,6 +150,43 @@ test('an existing linked game backs up untouched side quests and restores only t
     expect(api.requests.join('')).not.toContain('private-marker');
   } finally { await other.close(); }
 });
+
+for (const trigger of ['Save my progress', 'returning to the game', 'Save while signed out']) {
+  test('a missed family check keeps the move and retries · ' + trigger, async ({ page }) => {
+    const api = await startMail(page);
+    let failed = true;
+    await page.route('**/.auth/me', route => {
+      if (failed) return route.fulfill({ status: 503 });
+      if (trigger === 'Save while signed out') return route.fulfill({ json: { clientPrincipal: null } });
+      return route.fallback();
+    });
+    await page.reload();
+    await button(page, 'Fly the mail').click();
+    await button(page, 'Add one').click();
+    await button(page, 'Save').click();
+    const menu = page.getByRole('dialog', { name: 'Save' });
+    await expect(menu).toContainText('1 side quest still needs to be sent.');
+    await expect(menu.getByRole('status')).toContainText('try your family copy again soon');
+    const cargo = async () => (await api.copy('first')).quests.find(q => q.name === 'airmail')?.value.fields.mail.packed;
+    expect(await cargo()).not.toBe(1);
+    const before = api.requests.length;
+    failed = false;
+    if (trigger === 'returning to the game') {
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    } else await menu.getByRole('button', { name: 'Save my progress' }).click();
+    if (trigger === 'Save while signed out') {
+      await expect(menu.getByRole('status')).toContainText('A grown-up needs to sign in');
+      await expect(menu).toContainText('1 side quest still needs to be sent.');
+      expect(api.requests).toHaveLength(before);
+    } else {
+      await expect.poll(cargo, untilSynced).toBe(1);
+      await expect(menu).toContainText('1 side quest backed up.');
+      await expect(menu.getByRole('status')).toContainText(/Family copy updated|in your family's copy/);
+    }
+    await button(page, 'Done').click();
+    await expect(page.locator('.mail-hold .loaded')).toHaveCount(1);
+  });
+}
 
 test('an unacknowledged move survives reconnect and the next move saves automatically', async ({ page }) => {
   const api = await startMail(page);
