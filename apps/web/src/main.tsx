@@ -12,6 +12,7 @@ import { GearProvider } from './gear';
 import { Recovery } from './Recovery';
 import { recoverArcade } from './arcade/book';
 import { recoverRipple } from './flight/rippleBook';
+import { recoverFlags } from './flight/flagBook';
 import { recoverMoon } from './flight/moonBook';
 import { recoverAnswers } from './db';
 
@@ -21,6 +22,7 @@ if (!recovering) {
   void recoverArcade();
   void recoverRipple();
   void recoverMoon();
+  void recoverFlags();
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Safe>
   {recovering ? <Recovery /> : <GearProvider><App /></GearProvider>}

@@ -33,16 +33,18 @@ import { encounters } from './islands/atlas';
 import { World } from './islands/World';
 import { AirMail, IslandStarLink } from './flight/AirMail';
 import { RippleIsland, RippleLink } from './flight/RippleIsland';
+import { LittleFlag } from './flight/LittleFlag';
 import { PaperMoon, type Origin } from './flight/PaperMoon';
 import type { SceneId } from './flight/rippleBook';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple' | 'moon';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple' | 'moon' | 'flag';
 
 interface Route {
   screen: Screen; island?: string; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
   why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
   game?: Game; arcadeFrom?: string; rewardId?: string;
+  whale?: boolean; shellReplay?: number;
   pondFrom?: 'home' | 'mail' | 'stars'; pondScene?: SceneId; origin?: Origin;
 }
 const home: Route = { screen: 'home' };
@@ -99,8 +101,13 @@ export function App() {
     // Return keyboard players to the side trip they left, including browser Back.
     const from = previous.current;
     previous.current = screen;
-    if (from === 'moon' && screen === 'mail') {
-      document.querySelector<HTMLButtonElement>('.moon-link')?.focus();
+    if (screen === 'mail' && from !== 'ripple') {
+      const target = from === 'moon' ? '.moon-link' : from === 'flag' ? '.flag-link'
+        : from === 'stars' ? '.star-link' : '.mail-head h1';
+      document.querySelector<HTMLElement>(target)?.focus();
+    }
+    if (screen === 'home' && (from === 'mail' || from === 'stars')) {
+      document.querySelector<HTMLButtonElement>(from === 'mail' ? '.mail-launch' : '.star-link')?.focus();
     }
     if (from === 'ripple' && ['home','stars','mail'].includes(screen)) {
       // Let a returning flight finish positioning its heading first.
@@ -208,8 +215,17 @@ export function App() {
         </ActivityEntry>
       </ActivitySky></Bonus.Provider></div>;
   }
+  if (screen === 'flag') return <div className="shell"><div className="activity-tools">{tools}</div>
+    <LittleFlag source={available.find(m => m.reefMail)?.reefMail} whale={!!route.whale}
+      onExit={() => route.whale ? go('moon',route) : go('mail')} />
+  </div>;
   if (screen === 'moon') return <div className="shell"><div className="activity-tools">{tools}</div>
-    <PaperMoon origin={route.origin} onExit={() => route.origin ?
+    <PaperMoon origin={route.origin} initialReplay={route.shellReplay} focusWhale={previous.current === 'flag'}
+      onWhale={shellReplay => {
+        // Also return to the same wave if the whale came from the album.
+        history.replaceState({ ...history.state, route: { ...route, shellReplay } },'');
+        go('flag',{ ...route, whale:true, shellReplay });
+      }} onExit={() => route.origin ?
       go('ripple', { pondFrom:route.pondFrom, pondScene:route.pondScene }) : go('mail')} />
   </div>;
   if (screen === 'mail' || screen === 'stars' || screen === 'ripple') {
@@ -225,7 +241,7 @@ export function App() {
           }}
           back={from === 'stars' ? 'Whalesong Island' : from === 'mail' ? 'Fly the mail' : 'my island'} /> :
           <AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')}
-            onMail={() => go('mail')} onMoon={() => go('moon')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
+            onMail={() => go('mail')} onMoon={() => go('moon')} onFlag={() => go('flag')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
       </Bookmark>
     </div>;
   }
@@ -351,7 +367,7 @@ export function App() {
             {!view.current && <Btn className="small return-isle" onPress={() => visitIsland(atIsle)}>← Back to {ISLANDS[atIsle].name}</Btn>}
             <div className="guide-row"><Guide id={settings.guide} size={68} mood="happy" /><div className="bubble">{view.current ? say : 'You’re visiting ' + view.def.name + '. '
               + (placed.length ? 'Tap something you built to see what happens. ' : '') + encounters[isle].call}</div></div>
-            <Btn className="sun-btn" onPress={() => go('mail')}><img className="mail-plane" src={pilot} alt="" />Fly the mail <span aria-hidden>➜</span></Btn>
+            <Btn className="sun-btn mail-launch" onPress={() => go('mail')}><img className="mail-plane" src={pilot} alt="" />Fly the mail <span aria-hidden>➜</span></Btn>
             <div className="journey-doors">
               <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
               <RippleLink onPress={() => go('ripple')} />

@@ -7,6 +7,7 @@ import type { LogEvent, Topic } from '@wayfinder/schema';
 import { derive, JOURNEY_START, type GateOverride, type JourneyAnchor } from '@wayfinder/engine';
 import { cartridges, harbours, validBook, type Game, type GameBook } from './arcade/games';
 import { rippleAlbum, rippleKey } from './flight/rippleSave';
+import { flagAlbum, flagKey } from './flight/flagSave';
 import { moonAlbum, moonKey } from './flight/moonSave';
 
 export type GuideId = 'bolt' | 'rook' | 'moss';
@@ -152,7 +153,10 @@ export const db = new DB();
 // different tab has since switched the device to another learner.
 export const flightCheckpoint = 'ltf.flight.' + db.name;
 export const arcadeCheckpoint = (id: string, game: Game) => `ltf.arcade.${db.name}.${id}.${game}`;
-export const islandPrefixes = { [rippleKey]: `ltf.ripple.${db.name}.`, [moonKey]: `ltf.moon.${db.name}.` };
+const albums = { [rippleKey]: rippleAlbum, [moonKey]: moonAlbum, [flagKey]: flagAlbum };
+export const islandPrefixes = {
+  [rippleKey]: `ltf.ripple.${db.name}.`, [moonKey]: `ltf.moon.${db.name}.`, [flagKey]: `ltf.flag.${db.name}.`,
+};
 export function islandCheckpoints(prefix: string) {
   try { return Object.keys(localStorage).filter(key => key.startsWith(prefix)); }
   catch { return []; }
@@ -249,8 +253,7 @@ function portable(row: GameRow) {
   if (!row) return false;
   const { key, value } = row;
   if (typeof key !== 'string' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
-  if (key === rippleKey) return rippleAlbum.valid(value);
-  if (key === moonKey) return moonAlbum.valid(value);
+  if (Object.hasOwn(albums,key)) return albums[key as keyof typeof albums].valid(value);
   if (key.startsWith('bookmark:')) {
     const b = value as { page: string; ts: number; fields: { book?: unknown } };
     if (key.startsWith('bookmark:arcade-') && !validBook(key.slice('bookmark:arcade-'.length), b.fields?.book)) return false;
@@ -326,8 +329,8 @@ function unusedBoard(row: GameRow) {
 // Stamps and sketch pages are collections. Bringing back a missing page must
 // leave the current ending (last page), active clue and packed mail alone.
 function restoreCollections(local: GameRow, file: GameRow) {
-  if (local.key === rippleKey || local.key === moonKey) {
-    const album = local.key === rippleKey ? rippleAlbum : moonAlbum;
+  if (Object.hasOwn(albums,local.key)) {
+    const album = albums[local.key as keyof typeof albums];
     const value = album.restore(local.value, file.value);
     if (value !== local.value) return { key: local.key, value };
     return;

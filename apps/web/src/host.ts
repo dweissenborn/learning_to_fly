@@ -19,6 +19,8 @@ export { sfx, stopSpeaking, useReading } from './media';
  * stopped ("chapter 3"), and the lounge then says so and offers the way back to the module. */
 export interface ScreenProps { limited?: boolean; settings: Settings; events: LogEvent[]; progress: Progress; onExit: () => void; onBreak: (why: 'break' | 'rapid', waits?: string) => void }
 
+/** An optional local callback. Only the module interprets its own letters. */
+export type ReefMail = { stamp?: 'hand' | 'post'; raft?: boolean };
 export interface ModuleManifest {
   id: string;
   /** content: skills on the core's item engine (reading). function: its own activity, on the core's settings, sync, event
@@ -34,6 +36,7 @@ export interface ModuleManifest {
   freeReading?: boolean;
   /** Whether it shows, from its own settings document (for example, a grown-up turned it on). Missing: always. */
   enabled?: (own: Record<string, unknown>) => boolean;
+  reefMail?: { bookmark: string; read: (fields: Readonly<Record<string,unknown>>) => ReefMail };
   /** Its own screen, opened from the picker. */
   Screen?: ComponentType<ScreenProps>;
   /** A path on his island's home screen. */

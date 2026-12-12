@@ -1,3 +1,4 @@
+import type { ReefMail } from '@wayfinder/web/host';
 import projects from './bellCargo.json';
 import type { Pick } from './adventures';
 import type { Landing, Postbook } from './letterVoyages';
@@ -20,6 +21,29 @@ export function islandStock(book: Postbook, port: string) {
     boats++;
   });
   return { boards, boats };
+}
+
+// A shelved plan, a letter with no stamp at Reef and an unsent load
+// are all possible. None of them proves that anything was received.
+export function readReefMail(fields: Readonly<Record<string,unknown>>): ReefMail {
+  const book = fields.islandLetterVoyages as Postbook | undefined;
+  if (!Array.isArray(book?.landings)) return {};
+  let boards = 0;
+  const mail: ReefMail = {};
+  book.landings.forEach((d, i) => {
+    const shore = d?.to === 'reef' ? 0 : d?.other === 'reef' ? 1 : -1;
+    if (shore < 0) return;
+    if (d.from === 'cape') {
+      const n = shore === 0 ? d.hand : d.post;
+      if (Number.isSafeInteger(n) && n > 0) mail.stamp = shore === 0 ? 'hand' : 'post';
+    }
+    const cargo = book.bellSearches?.[i]?.cargo;
+    if (cargo?.sent !== true || !Array.isArray(cargo.loads)) return;
+    const load = cargo.loads[shore === 0 ? 0 : 1];
+    if (Number.isSafeInteger(load) && load > 0) boards += load;
+  });
+  if (boards >= PROJECTS.reef.size) mail.raft = true;
+  return mail;
 }
 
 export function openCargo(book: Postbook, d: Landing): BellCargo {

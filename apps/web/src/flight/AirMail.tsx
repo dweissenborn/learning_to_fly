@@ -7,6 +7,7 @@ import { FlightVoice } from './FlightVoice';
 import { NightFlight, StarLink } from './NightFlight';
 import { RippleLink } from './RippleIsland';
 import { MoonLink } from './PaperMoon';
+import { FlagLink } from './FlagLink';
 
 type Letter = {
   port: Port; title: string; item: string; clue: string; need: string; total: number; reply: string;
@@ -50,8 +51,8 @@ export function IslandStarLink({ onPress }: { onPress: () => void }) {
   return book.stamps.includes('math') ? <StarLink onPress={onPress} /> : null;
 }
 
-export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, stars, pictures }: {
-  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; onMoon: () => void; stars: boolean; pictures: boolean;
+export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, onFlag, stars, pictures }: {
+  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; onMoon: () => void; onFlag: () => void; stars: boolean; pictures: boolean;
 }) {
   const [book, save] = useBookmarkState('mail', blank);
   const { packed, here, delivered, stamps, next } = book;
@@ -95,12 +96,13 @@ export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, stars, pict
   const note = delivered ? letter.reply : letter.clue + ' ' + letter.need;
   return <main className="mail-run">
     <div className="row mail-head">
-      <h1>{next >= 4 ? 'Night flight' : 'Fly the mail'}</h1>
+      <h1 tabIndex={-1}>{next >= 4 ? 'Night flight' : 'Fly the mail'}</h1>
       <span className="spacer" />
       <span className="stamp-count">★ {stamps.length} of 4 places</span>
       <div className="journey-doors">
         <RippleLink onPress={onRipple} />
         <MoonLink onPress={onMoon} />
+        <FlagLink onPress={onFlag} />
       </div>
     </div>
     <div className="dispatch">
@@ -131,6 +133,6 @@ export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, stars, pict
         {!lit && <p className="star-invite">Light up all 4 places to find a secret in the stars.</p>}
       </div>
     </div>
-    <Btn className="small" onPress={onExit}>← Back to my island</Btn>
+    <Btn className="small" onPress={onExit}><span aria-hidden>←</span> Back to my island</Btn>
   </main>;
 }

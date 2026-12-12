@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useBookmarkRef } from '../Bookmark';
 import { ISLANDS } from '../art';
+import { useLeafParade } from '../flight/flagBook';
 import { FlightVoice } from '../flight/FlightVoice';
 import { NumberRail } from '../flight/NightFlight';
 import { PathLights } from '../flight/NightSky';
@@ -37,8 +38,8 @@ export function Invitation({ id, onPress }: { id: string; onPress: () => void })
   </Btn>;
 }
 
-function Sketch({ id, page }: { id: string; page: number }) {
-  const props = { id, episode: Math.floor(page / 2), choice: page % 2 };
+function Sketch({ id, page, berry }: { id: string; page: number; berry?:boolean }) {
+  const props = { id, berry, episode: Math.floor(page / 2), choice: page % 2 };
   const Art = id === 'home' || id === 'reef' || id === 'star' ? ShoreSketches
     : id === 'gull' || id === 'fossil' || id === 'rail' ? TrailSketches : FieldSketches;
   return <svg className="sketch" aria-hidden viewBox="0 0 400 240" strokeLinejoin="round" strokeLinecap="round">
@@ -58,6 +59,8 @@ export function AnimalStory({ id, onExit }: { id: string; onExit: () => void }) 
   const open = browsing !== undefined;
   const showing = open || phase === 'result';
   const page = browsing ?? sketches.at(-1) ?? 0;
+  const hasLeaf = useLeafParade(id === 'reef');
+  const berry = open && id === 'reef' && page === 0 && hasLeaf;
   const entry = episodes[Math.floor(page / 2)];
   const heading = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
@@ -66,7 +69,8 @@ export function AnimalStory({ id, onExit }: { id: string; onExit: () => void }) 
   const help = reading ? hint ? clue.hint : '' : missed
     ? 'You picked ' + at + '. Try a ' + (at < route.target ? 'bigger' : 'smaller') + ' number.' : '';
   const title = open ? 'My sketchbook' : clue.title;
-  const text = showing ? entry.results[page % 2] : reading ? clue.clue : counting ? clue.why : route.sum;
+  const result = entry.results[page % 2] + (berry ? ' A berry from the Leaf raft rides on Mari’s boat!' : '');
+  const text = showing ? result : reading ? clue.clue : counting ? clue.why : route.sum;
   const prompt = showing ? '' : reading ? clue.ask : counting ? clue.task : 'What will you do?';
   const picks = showing || counting ? [] : reading ? clue.options : clue.choices;
   const lines = [showing ? entry.choices[page % 2] : '', text, prompt, ...picks, showing ? '' : help, !showing && model && counting ? route.model : ''].filter(Boolean);
@@ -118,7 +122,7 @@ export function AnimalStory({ id, onExit }: { id: string; onExit: () => void }) 
         <div className="seascape" data-plot={counting && !open}>
           <img className="land" src={scenes[id]} alt={friend + ' · ' + place} />
           <Landscape id={id} />
-          {showing ? <div className="field-note" key={page + '-' + take}><Sketch id={id} page={page} /></div> :
+          {showing ? <div className="field-note" key={page + '-' + take}><Sketch id={id} page={page} berry={berry} /></div> :
             counting && <>
               <PathLights steps={route.steps} light={at} model={!!model} />
               <NumberRail label="Your number" light={at} from={clue.start} move={move} />
@@ -130,7 +134,7 @@ export function AnimalStory({ id, onExit }: { id: string; onExit: () => void }) 
         <p className={phase === 'choose' && !open ? 'sum' : 'note-text'} key={phase}>{text}</p>
         {prompt && <h2>{prompt}</h2>}
         <div className="row clue-tools">
-          <FlightVoice lines={lines} id={['animal', id, episode, phase, hint, model, missed, browsing].join('-')} />
+          <FlightVoice lines={lines} id={['animal', id, episode, phase, hint, model, missed, browsing, berry].join('-')} />
           {showing && <Btn className="small replay-sketch" onPress={() => {
             replay(n => n + 1);
             heading.current?.scrollIntoView({ block: 'nearest' });

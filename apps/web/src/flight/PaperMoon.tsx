@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx, stopSpeaking, useReading } from '../media';
 import { Btn } from '../ui';
+import { FlagLink } from './FlagLink';
 import { FlightVoice } from './FlightVoice';
 import { LoopStamp, MoonStage } from './MoonStage';
 import { archOrder } from './moonArt';
@@ -28,7 +29,10 @@ function showName(id: ShowId) {
   const { bridge, arch } = showTrail(id);
   return moonBridges[bridge].name + ' · ' + moonArches[arch!] + ' arch';
 }
-type Props = { origin?: Origin; onExit: () => void };
+type Props = {
+  origin?: Origin; onExit: () => void;
+  initialReplay?: number; focusWhale:boolean; onWhale: (replay?:number)=>void;
+};
 
 export function PaperMoon(props: Props) {
   const { book, save, saveFailed } = useMoon();
@@ -38,9 +42,10 @@ export function PaperMoon(props: Props) {
   </main>;
 }
 
-function Bridge({ book, save, onExit, origin }: Props & { book: MoonBook; save: (next: MoonTrail) => void }) {
-  const [album, setAlbum] = useState<'list' | ShowId>();
-  const [previewWave, setPreviewWave] = useState<number>();
+function Bridge({ book, save, onExit, origin, initialReplay, focusWhale, onWhale }: Props & { book: MoonBook; save: (next: MoonTrail) => void }) {
+  const [album, setAlbum] = useState<'list' | ShowId | undefined>(
+    initialReplay !== undefined && book.shows.includes('sea-shell') ? 'sea-shell' : undefined);
+  const [previewWave, setPreviewWave] = useState(initialReplay || undefined);
   const [take, setTake] = useState(0);
   const [arrival, setArrival] = useState(!!origin);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -110,6 +115,10 @@ function Bridge({ book, save, onExit, origin }: Props & { book: MoonBook; save: 
     if (heading.current && heading.current.getBoundingClientRect().bottom < 0)
       (play?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? play?.querySelector('button'))?.focus({ preventScroll:true });
   }, [show, take, album]);
+
+  useEffect(() => {
+    if (focusWhale) stage.current?.querySelector<HTMLButtonElement>('.flag-link')?.focus();
+  },[focusWhale]);
 
   function silence() {
     for (const id of timers.current) window.clearTimeout(id);
@@ -216,7 +225,8 @@ function Bridge({ book, save, onExit, origin }: Props & { book: MoonBook; save: 
           </Btn>)}
         </div>}
       </section>
-      <div className="moon-actions">
+      <div className="moon-actions stack">
+        {show && slot?.encore==='splashes' && <FlagLink whale onPress={()=>onWhale(viewing ? wave ?? 0 : undefined)}/>}
         {viewing ? <div className="row pond-tools">
           <Btn className="small" onPress={() => open('list')}>My shows</Btn>
           <Btn className="small primary" onPress={() => open()}>Back to my bridge</Btn>

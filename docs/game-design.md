@@ -29,6 +29,10 @@ For a new story, draw the path from each decision to the next letter. In [Ripple
 
 The [two bridges](ripple-island.md) reuse the arcade’s pixel grid. The sign, the taps, Loop’s response and the final show share the same [arch and hook data](../apps/web/src/flight/moonStory.ts). Keep the useful endpoints in view. An empty hook and an extra bat mean different things. If he asks two bats to wave after five, only two should stay lit. Keep the count legible without motion or sound. Verify that a replay reached from the album leaves the active trip alone.
 
+On [Little Flag Island](ripple-island.md#little-flag-island) the two crews ask for different amounts. Give both requests a voice and keep the seven places on the same beach. All five flags can come back. The example uses its own five flags and ends before the next move. Name the player's count separately. A final grouping has to match the equation, the flags that sail and the number of crabs on the sand. Two solutions and five scenes leave a reason to try another plan.
+
+A callback needs a saved fact. Use the [Story module’s public hook](../modules/story/src/index.ts) only when enabled. A crew can have received boards even if the player never opened its workshop. If no evidence survives on this device, start with a fresh letter. Use the same rule for the passenger in Speck’s sketch. Check which parades the player has seen, since importing an album can change the order.
+
 The arcade is a short side trip. Use original characters, layouts, music and drawings. Capture the feel of 8/16-bit play through crisp silhouettes, limited palettes, expressive poses, readable tile edges, simple inputs and immediate sound. Use ordinary readable type for clues. Leave the first move to him. Let ambient motion settle within a few seconds. In reduced motion, show the entire result as a still.
 
 | Kind of play | What he can work out | Fair recovery |

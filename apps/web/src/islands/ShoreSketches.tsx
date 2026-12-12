@@ -132,7 +132,7 @@ function Crab({ raised, i }: { raised: boolean; i: number }) {
   </g>;
 }
 
-function Reef({ episode, choice }: { episode: number; choice: number }) {
+function Reef({ episode, choice, berry }: { episode: number; choice: number; berry?:boolean }) {
   if (!episode && !choice) return <g>
     <path fill="#55c9c7" d="M35 184Q119 156 151 115C195 57 273 42 310 104C268 80 212 113 240 153Q267 184 364 187L323 200L191 193L91 209Z" />
     <path stroke="#1484a7" strokeWidth="8" d="M104 181Q138 173 182 129M194 155Q212 177 238 179" />
@@ -140,6 +140,12 @@ function Reef({ episode, choice }: { episode: number; choice: number }) {
     <g className="shore-sail">
       <path fill="#ff7254" d="M155 50L236 42L226 60L176 67Z" />
       <path fill="#ffec9d" d="M188 45L191 19L218 41Z" />
+      {berry && <g className="shore-berry" strokeWidth="3">
+        <path d="M168 31Q166 19 160 17" />
+        <path fill="#52ce76" d="M167 26Q171 13 182 17Q180 27 167 26Z" />
+        <path fill="#f94864" d="M167 29C150 21 150 45 167 49C184 44 184 21 167 29Z" />
+        <path stroke={cream} strokeWidth="3.5" d="M159 35L161 33" />
+      </g>}
     </g>
     <path className="shore-line" pathLength="1" strokeWidth="5" d="M46 178C146 164 134 66 237 67C300 68 331 108 286 124Q270 130 263 124" />
     {[[46,178],[104,154],[145,108],[191,76],[248,68],[299,91],[263,124]].map(([x, y], i) =>
@@ -256,9 +262,9 @@ function PineSlope({ episode, choice }: { episode: number; choice: number }) {
   </g>;
 }
 
-export function ShoreSketches({ id, episode, choice }: { id: string; episode: number; choice: number }) {
+export function ShoreSketches({ id, episode, choice, berry }: { id: string; episode: number; choice: number; berry?:boolean }) {
   const Scene = id === 'home' ? Harbor : id === 'reef' ? Reef : PineSlope;
   return <g fill="none" stroke={ink} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-    <Scene episode={episode} choice={choice} />
+    <Scene episode={episode} choice={choice} berry={berry} />
   </g>;
 }

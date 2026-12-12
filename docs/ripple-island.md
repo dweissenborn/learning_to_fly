@@ -1,4 +1,4 @@
-# Ripple Island and Paper Moon Island
+# Ripple Island, Paper Moon Island and Little Flag Island
 
 ## The pond that wrote back
 
@@ -43,7 +43,31 @@ The bridge sign reads “Dry arches only. One bat per hook.” On Pond bridge sh
 
 “How many new bats should wave?” The [pixel stage](../apps/web/src/flight/moonArt.ts) marks the new bats with ribbons. On Pond Leaf, tap **2 bats** to open two flowers. The screen and read-aloud share the same reply. “2 bats wave. 2 flowers open.” Pond Moon makes rings, Sea Shell makes whale splashes and Sea Moon lights stars. Keep exactly that many lit until the next choice. **Wave again** repeats the count.
 
-**My shows** lets the player revisit the four shows as they open. Try a different wave, then **Back to my bridge** to find the same arch and group. Keep both islands’ discoveries separate from scores, points and daily limits.
+**My shows** lets the player revisit the four shows as they open. Try a different wave, then **Back to my bridge** to find the same arch and group.
+
+## Little Flag Island
+
+Choose **Follow the whale** when the paper whale appears in the Shell show on Sea bridge. Or open **Fly the mail → Mari’s note** on a first visit, even with Story off.
+
+> The tide pool left a ring of salt. A ticket punch made a square hole. Which flap did the pool mark?
+
+The marks come from [Windy Cape’s letter](../modules/story/src/letterRoutes.json). The square reveals the dawn train and another chance to read the clue. The ring opens the map so he can plan the parade.
+
+The shrimp arrives in a shell. With Story on, [Reef’s mail](../modules/story/src/bellCargo.ts) remembers two things.
+
+- The last stamp to reach Reef from Windy Cape holds the flap if carried by hand or marks the tide book if posted.
+- Once at least two boards have reached Reef, the shrimp rides a shell raft. Boards from separate trips count. A packed boat still waiting to sail adds nothing.
+
+Even with Story off, the [latest of Speck’s two trail sketches](../apps/web/src/flight/flagBook.ts) brings back the [pencil wave or seven beats](../apps/web/src/islands/reef.ts).
+
+Each raft needs a flag at each end. Each dancing crab needs one. Tap a spot to place a flag or tap a flag to take it back. Five flags make [five parades](../apps/web/src/flight/flagPlay.ts).
+
+| Use all five | Who joins in? |
+| --- | --- |
+| 2 + 2 + 1 = 5 | Both rafts part for Speck’s dotted steps, Zip’s ribbon or Pearl’s rainbow bubble. |
+| 2 + 1 + 1 + 1 = 5 | All three crabs dance behind Sun or Leaf. Sun lights their claws. Leaf carries a bouncing berry. |
+
+If he has drawn Speck’s wave, the [Leaf parade](../apps/web/src/flight/LittleFlag.tsx) gives him a clue. Visit Speck on Reef Island and open [**My sketchbook → Join the dots**](../apps/web/src/islands/AnimalStory.tsx). A berry rides on Mari’s boat above the seven dots. If he played the parade first, the berry appears when he reopens the drawing. **Back to the story** returns to the same question and count.
 
 ## What to look for together
 
@@ -53,6 +77,7 @@ Let him pick the route with his usual supports. If he likes, swap roles for one 
 
 - Map and Light both need a leaf. The shell changes to a feather and the answer moves from third to second. Did he return to a note and use the changed detail?
 - Leaf changes from dry to wet on Sea bridge. Moon stays dry, so choosing Moon twice tells us little about reading the sign. The count changes from 4 to 5. Can he find the new group?
+- After a parade with two rafts, offer [five paper flags](why-it-works.md#five-flags-on-little-flag-island) and drawings of two rafts and three crabs. “Can all three crabs dance and one raft sail?” Watch for a pair and three singles before offering a model. If he started with three crabs, ask for both rafts instead.
 
 An automatic reading, a hint and a voluntary reread give different information. Leave it open when unsure. [Interest varies](why-it-works.md#interests). Keep observations private and stop when he wants. A completed route cannot establish that a skill transferred.
 
@@ -61,6 +86,7 @@ An automatic reading, a hint and a voluntary reread give different information. 
 - At 320 × 568 with large type, keep the relevant clue near the action. Try touch, keyboard and speech in the same order. Check the count with sound and motion off.
 - Overshoot a pad. Leave for a lesson. Return and count from the actual landing.
 - Leave for Today with a group in the boat. Reload, return through a different invitation and replay an earlier show. Check that the bridge, arch and group survived.
+- Leave one end of a raft bare. Return through the other entrance and check that the same flags are still in place.
 
 ## Future proposal · A letter from Seal Rocks
 
