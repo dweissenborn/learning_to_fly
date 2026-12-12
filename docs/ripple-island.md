@@ -1,10 +1,10 @@
-# Ripple Island · The pond that wrote back
+# Ripple Island and Paper Moon Island
+
+## The pond that wrote back
 
 Pip the whale sings over the sea. A frog answers from a pond. A paper boat carries the map. What could a frog and a whale make together?
 
 The [four letters](../apps/web/src/flight/rippleStory.ts) introduce Dot without assuming a previous flight, a saved song or a completed lesson. The first trip can end at either shore. Visiting the band opens its drum letter. Visiting the cave opens its firefly letter. Both visits open a recording trip for Pip. Keep earlier letters playable in either direction.
-
-## What the player changes
 
 Each sender noticed one detail. Each detail fits two boats. Only one boat fits both. Keep both notes available and name the sail and front ornament in the same order on the buttons and in speech. A miss gives a reason to read the other note again.
 
@@ -17,17 +17,15 @@ Each boat meets Dot on a different starting pad. Both shores are good choices. C
 | Light · leaf and feather | 2 + 3. Fireflies climb to the reed tips. | 2 + 5. A star of fireflies has a twin in the water. |
 | Song · cloth and shell | 6 − 1. The boat carries the band’s song to Pip. A spout rises. | 6 + 1. The boat brings Dot’s song and its echo. A tail waves. |
 
-Leave the result in words and a distinctive final pose, including with sound and motion off. Let the player revisit the same scene, try another reply or stop. Keep these discoveries separate from lesson scores, points and daily limits.
+**My scenes** replays any of the eight discoveries the player has made. The current letter, choice and landing stay put. Each scene ends in words and a distinctive pose, including with sound and motion off.
 
-## What to check next time
+## Paper Moon Island · Loop’s paper show
 
-- [Message comprehension and action](why-it-works.md#teaching-each-skill) and [LTF-12](backlog.md#ltf-12-understand-the-message-then-act-on-it) motivate a practical test. Can a player who heard only one note find the second detail and use it? Try a different pair of senders. Avoid making the same button work every time.
-- [Whalesong’s number line](why-it-works.md#the-night-flight-to-whalesong-island) and [intrinsic integration](game-design.md#why-these-choices) guide the hop. Check that choosing the cave from pad 8 sends Dot left one, and choosing it from pad 6 sends Dot right one. Try an overshoot and a return from a lesson.
-- [The evidence on interests is mixed](why-it-works.md#interests). Respect a choice to leave. A favourite scene or eight finished routes cannot tell us whether a skill transferred.
+The [invitation](../apps/web/src/flight/moonStory.ts) follows the route the player chose, as in [Letters between islands](backlog.md#ltf-28-letters-between-islands).
 
-## Next island proposal · Loop’s paper show
-
-In the [draft story](../apps/web/src/flight/moonStory.ts), Pip’s tail flips the empty boat over. On the spout route, spray reveals the same hidden map. A bat has signed it upside down. **Turn the map** opens a note from Paper Moon Island. Turn only the drawing. A first-time visitor can open Loop’s note directly.
+- Finish **A song for Pip** at the reed band. Spray from Pip’s spout reveals a hidden map. Choose **Turn the map**.
+- Finish the song at Echo cave. Pip’s tail flips the empty boat over. The map is stuck underneath. Choose **Turn the map**.
+- Go straight from **Fly the mail → Loop’s note**. This route needs no stamps, pond scenes or previous visit to Pip.
 
 > I’m Loop the bat. My paper bats hide a secret in their wings. Pick one arch. Fill every hook.
 
@@ -35,26 +33,45 @@ The bridge sign reads “Dry arches only. One bat per hook.” On Pond bridge sh
 
 | Arch | Pond bridge | Sea bridge | What the wings reveal |
 | --- | --- | --- | --- |
-| Leaf | 5 hooks − 2 filled = 3 | Wet | A garden blooms upside down. |
+| Leaf | 5 hooks − 2 filled = 3 | Wet | A garden grows upside down. |
 | Shell | Wet | 6 hooks − 4 filled = 2 | A paper whale jumps out of a wave. |
-| Moon | 8 hooks − 4 filled = 4 | 7 hooks − 2 filled = 5 | A second moon in the pond, or stars on the waves at sea. |
+| Moon | 8 hooks − 4 filled = 4 | 7 hooks − 2 filled = 5 | A moon reflected in the pond or a crescent over the sea. |
 
-“5 hooks. 2 have bats. How many more?” Tap a number to try a group. On Leaf, choosing 2 leaves a bare hook. “One hook is empty. Try more bats.” Choosing 4 leaves a bat in the boat. “One bat has no hook. Try fewer bats.” **Count with me** points to the empty hooks in order. Choosing 3 opens the pixel wings and leaves the garden and 5 − 2 = 3 in view, even with sound and motion off.
+“5 hooks. Loop hung 2 bats. How many more?” Each tap tries a whole group. On Leaf, choosing 2 leaves a bare hook. “One hook is empty. Try more bats.” Choosing 4 leaves a bat in the boat. “One bat has no hook. Try fewer bats.” **Count with me** numbers the hooks Loop left for the player. **Take my bats down** clears the trial group. Choosing 3 opens the wings and reveals the garden.
 
 ### Let the player direct the show
 
-“How many new bats should wave?” Outline the bats the player added. Offer 1 through that count. On Pond Leaf, tap **2 bats** to open two pixel flowers. Use the same line on screen and in read-aloud. “2 bats wave. 2 flowers open.” Pond Moon makes rings, Sea Shell makes whale splashes and Sea Moon lights stars. Keep exactly that many lit until the next choice. **Wave again** repeats the count. Let the player leave at any time.
+“How many new bats should wave?” The [pixel stage](../apps/web/src/flight/moonArt.ts) marks the new bats with ribbons. On Pond Leaf, tap **2 bats** to open two flowers. The screen and read-aloud share the same reply. “2 bats wave. 2 flowers open.” Pond Moon makes rings, Sea Shell makes whale splashes and Sea Moon lights stars. Keep exactly that many lit until the next choice. **Wave again** repeats the count.
 
-### Why try this
+**My shows** lets the player revisit the four shows as they open. Try a different wave, then **Back to my bridge** to find the same arch and group. Keep both islands’ discoveries separate from scores, points and daily limits.
 
-[“Only” on a sign](backlog.md#ltf-10-some-only-and-all-in-signs-and-steps) protects the paper. [Keep the message visible](backlog.md#ltf-12-understand-the-message-then-act-on-it) as the player acts. [Match the hooks to the numbers](backlog.md#ltf-42-story-or-plain-numbers) so the chosen quantity builds the scene. These are practice ideas. Keep scores and lesson settings untouched.
+## What to look for together
 
-### Playtest before adding more
+[Reading a message and acting on it](backlog.md#ltf-12-understand-the-message-then-act-on-it) are separate opportunities. [“Only” on a sign](backlog.md#ltf-10-some-only-and-all-in-signs-and-steps) protects the paper. [Counting the hops](why-it-works.md#the-night-flight-to-whalesong-island) and [matching hooks to numbers](backlog.md#ltf-42-story-or-plain-numbers) give arithmetic a [purpose in the game](game-design.md#why-these-choices).
 
-- Can someone tell both dry arches are welcome? Offer a fresh bridge with help folded away. Keep earlier shows. Watch whether the player checks the new labels and counts again.
-- In an early Ripple test at 320 × 568 the clue scrolled away from the pads. Keep the sign and counts beside the choices. Try two rows of four numbers with large type, touch, keyboard and read-aloud in the same order.
-- Leave for Today with a group in the boat. Reload and return to the same bridge, arch and group. Try the other ending, then go back to Dot.
+Let him pick the route with his usual supports. If he likes, swap roles for one turn. “Want to be the captain? Point and I’ll tap.” Afterward, “Can you show me what helped?” He can point, speak, listen again or move on.
 
-### A later letter from Seal Rocks
+- Map and Light both need a leaf. The shell changes to a feather and the answer moves from third to second. Did he return to a note and use the changed detail?
+- Leaf changes from dry to wet on Sea bridge. Moon stays dry, so choosing Moon twice tells us little about reading the sign. The count changes from 4 to 5. Can he find the new group?
 
-[Skip the seal](../apps/web/src/islands/gull.ts) takes a copy of the paper moon to Seal Rocks. “I brought one moon. Why can I see two?” Tap the pool. A ripple breaks up the reflection. Try a second scene with three paper moons and three reflections. “Clip only the paper moons.” Start with five clips. Three hold the moons. Two stay in Skip’s bag.
+An automatic reading, a hint and a voluntary reread give different information. Leave it open when unsure. [Interest varies](why-it-works.md#interests). Keep observations private and stop when he wants. A completed route cannot establish that a skill transferred.
+
+## Checks for the next build
+
+- At 320 × 568 with large type, keep the relevant clue near the action. Try touch, keyboard and speech in the same order. Check the count with sound and motion off.
+- Overshoot a pad. Leave for a lesson. Return and count from the actual landing.
+- Leave for Today with a group in the boat. Reload, return through a different invitation and replay an earlier show. Check that the bridge, arch and group survived.
+
+## Future proposal · A letter from Seal Rocks
+
+After the Pond bridge moon show, **Send Skip a copy** takes a paper moon to Seal Rocks. **Fly the mail → Skip’s note** also works on a first visit. Ranger Jo supplies the moons on that route. Save this trip separately. Return to the same parcel or show and keep every Gull Island sketch.
+
+> I’m Skip the seal. The pups want a night sky! Clip only the paper moons. One clip per moon.
+
+Keep [Skip’s request](backlog.md#ltf-12-understand-the-message-then-act-on-it) beside the rail. Three paper moons rest there. Three reflections shine below. Tap a moon to use a clip. A tap on water sends a ripple and keeps the clip. “That shape broke into strips. Which moons stayed still?” This gives [“only”](backlog.md#ltf-10-some-only-and-all-in-signs-and-steps) a job.
+
+“5 clips. 3 hold moons. How many are free?” Try a number. On request, [**Count with me**](why-it-works.md#the-night-flight-to-whalesong-island) marks the used clips one by one and shows 5 − 3 = 2.
+
+Pick **Paper waves** or **Sliding seals**, one per spare clip. Two waves lift to reveal wet noses, or two paper seals slide down Jo’s tab. Both draw on [Skip’s two Gull Island stories](../apps/web/src/islands/gull.ts).
+
+On return, Jo adds a fourth moon. Keep the first scene. Start with hints folded away and available again. Five clips now leave one wave or seal.

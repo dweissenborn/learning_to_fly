@@ -14,7 +14,7 @@ export function boatName(boat: Boat) {
   return (boat.sail === 'leaf' ? 'Leaf' : 'Cloth') + ' sail, ' + boat.charm;
 }
 
-type Clue = { from: string; text: string };
+type Clue = { from: string; text: string; detail: keyof Boat };
 export type LetterId = 'map' | 'reed' | 'echo' | 'duet';
 export type Letter = {
   title: string; intro: string; clues: [Clue, Clue]; boats: [Boat, Boat, Boat];
@@ -28,8 +28,8 @@ export const rippleLetters: Record<LetterId, Letter> = {
     title: 'The pond that wrote back',
     intro: 'Pip the whale sings. A frog sings back! Which boat has the frog’s map?',
     clues: [
-      { from: 'Pip', text: 'The sail is a leaf.' },
-      { from: 'Skip the seal', text: 'A shell hangs at the front.' },
+      { from: 'Pip', detail: 'sail', text: 'The sail is a leaf.' },
+      { from: 'Skip the seal', detail: 'charm', text: 'A shell hangs at the front.' },
     ],
     boats: [leafFeather, clothShell, leafShell],
     answer: 2,
@@ -46,8 +46,8 @@ export const rippleLetters: Record<LetterId, Letter> = {
     title: 'A drum for the band',
     intro: 'The reed band needs a drum. Which boat brings Dot a stick to try?',
     clues: [
-      { from: 'Tuft the white rabbit', text: 'I made the sail from an old shirt.' },
-      { from: 'Puffin', text: 'I tied a feather to the front.' },
+      { from: 'Tuft the white rabbit', detail: 'sail', text: 'I made the sail from an old shirt.' },
+      { from: 'Puffin', detail: 'charm', text: 'I tied a feather to the front.' },
     ],
     boats: [clothFeather, clothShell, leafFeather],
     answer: 0,
@@ -64,8 +64,8 @@ export const rippleLetters: Record<LetterId, Letter> = {
     title: 'A light with wings',
     intro: 'A tiny light flies out of Echo cave. Which boat has a note from the light?',
     clues: [
-      { from: 'Milo the sea otter', text: 'A feather waves at the front.' },
-      { from: 'Moth', text: 'The sail grew on a tree.' },
+      { from: 'Milo the sea otter', detail: 'charm', text: 'A feather waves at the front.' },
+      { from: 'Moth', detail: 'sail', text: 'The sail grew on a tree.' },
     ],
     boats: [leafShell, leafFeather, clothFeather],
     answer: 1,
@@ -82,8 +82,8 @@ export const rippleLetters: Record<LetterId, Letter> = {
     title: 'A song for Pip',
     intro: 'Pip sends a box that can save a song. Which boat has the box?',
     clues: [
-      { from: 'Speck the crab', text: 'I hung a shell at the front.' },
-      { from: 'Pip', text: 'I made the sail from an old cloth flag.' },
+      { from: 'Speck the crab', detail: 'charm', text: 'I hung a shell at the front.' },
+      { from: 'Pip', detail: 'sail', text: 'I made the sail from an old cloth flag.' },
     ],
     boats: [leafShell, clothFeather, clothShell],
     answer: 2,

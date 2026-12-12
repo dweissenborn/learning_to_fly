@@ -12,6 +12,7 @@ it('every note needs both details, and each wrong boat matches just one', () => 
     const { boats, answer, from } = rippleLetters[letter];
     answers.add(answer);
     const right = boats[answer];
+    expect(rippleLetters[letter].clues.map(c => c.detail).sort()).toEqual(['charm','sail']);
     const start: RippleTrail = { letter, step: 'read', pad: from };
     expect(boats.filter(b => b.sail === right.sail)).toHaveLength(2);
     expect(boats.filter(b => b.charm === right.charm)).toHaveLength(2);

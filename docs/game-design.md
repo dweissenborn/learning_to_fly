@@ -27,6 +27,8 @@ The paintings are the persistent home. Commit an earned build once. Keep its old
 
 For a new story, draw the path from each decision to the next letter. In [Ripple Island](ripple-island.md) two clues narrow the choice of boat, then either shore is a valid plan. The same tap changes the story, the animation and the next calculation. Record the actual landing before animating. Keep the album separate from the active trip. A replay must leave the next question exactly where he put it. A story proposal still needs a playable check on short screens with speech and large type.
 
+The [two bridges](ripple-island.md) reuse the arcade’s pixel grid. The sign, the taps, Loop’s response and the final show share the same [arch and hook data](../apps/web/src/flight/moonStory.ts). Keep the useful endpoints in view. An empty hook and an extra bat mean different things. If he asks two bats to wave after five, only two should stay lit. Keep the count legible without motion or sound. Verify that a replay reached from the album leaves the active trip alone.
+
 The arcade is a short side trip. Use original characters, layouts, music and drawings. Capture the feel of 8/16-bit play through crisp silhouettes, limited palettes, expressive poses, readable tile edges, simple inputs and immediate sound. Use ordinary readable type for clues. Leave the first move to him. Let ambient motion settle within a few seconds. In reduced motion, show the entire result as a still.
 
 | Kind of play | What he can work out | Fair recovery |

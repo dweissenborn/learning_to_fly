@@ -28,10 +28,16 @@
 }
 .pond-letter { gap: .6rem; padding: 1.42rem 1rem .9rem; line-height: var(--lh); }
 .pond-clues { display: grid; gap: .4rem; }
-.pond-clues > div { display: grid; padding: .4rem .72rem; border-radius: 14px; background: var(--accent-soft); }
-.pond-clues > div + div { background: var(--nar-soft); }
+.pond-clues > :is(div,button) { display: grid; padding: .4rem .72rem; border-radius: 14px; background: var(--accent-soft); }
+.pond-clues > :nth-child(2) { background: var(--nar-soft); }
+.pond-clues > button {
+  position: relative; border: none; text-align: left; color: var(--ink); font: inherit; line-height: inherit; cursor: pointer;
+}
+.pond-speaker { position: absolute; top: .32em; right: .63em; font-size: .86rem; }
+.pond-clues > button b { padding-right: 1.66rem; }
+.pond-clues > button:hover b { text-decoration: underline; }
 .pond-clues b { font-size: .9rem; color: var(--accent-deep); }
-.pond-clues > div + div b { color: var(--nar-deep); }
+.pond-clues > :nth-child(2) b { color: var(--nar-deep); }
 .pond-help { color: var(--accent-deep); border-top: 2px dashed var(--flight-edge); padding-top: .42rem; scroll-margin-bottom: 10px; }
 .pond-help:empty { display: none; }
 .pond-help strong, .pond-sum { display: block; color: var(--good-deep); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
@@ -120,7 +126,7 @@ html:has(.ripple) { scroll-padding-bottom: 10px; }
   .pond-top .btn { font-size: .84rem; padding-inline: .45rem; min-height: 44px; }
   .pond-letter { gap: .4rem; padding: 1rem .7rem .6rem; }
   .pond-letter h2 { font-size: 1.12rem; }
-  .pond-clues > div { padding: .27rem .5rem; display: block; }
+  .pond-clues > :is(div,button) { padding: .27rem .5rem; display: block; }
   .pond-clues b { display: block; }
   .pond-guide { display: block; }
   .pond-coast { gap: .53rem; }
@@ -144,7 +150,7 @@ html:has(.ripple) { scroll-padding-bottom: 10px; }
   .pond-trip { grid-template-columns: minmax(0,1fr) clamp(46%, calc((100svh - 320px) / .4475), 62%); }
   .pond-coast { gap: .65rem; }
   .pond-letter { gap: .44rem; padding: 1.1rem .85rem .7rem; }
-  .pond-clues > div { padding-block: .25rem; }
+  .pond-clues > :is(div,button) { padding-block: .25rem; }
   .pond-replies { margin-top: .65rem; padding-top: .45rem; }
 }
 @media (max-height: 450px) and (min-width: 680px) and (max-width: 900px) {
@@ -156,6 +162,15 @@ html:has(.ripple) { scroll-padding-bottom: 10px; }
 @media (max-height: 540px) and (min-width: 680px) {
   .pond-coast { top: 8px; }
   .pond-guide { font-size: .9rem; }
+}
+@media (min-width: 540px) and (max-width: 679px) and (max-height: 450px) {
+  .pond-trip[data-step="read"] { grid-template-columns: minmax(0,1fr) 54%; }
+  .pond-trip[data-step="read"] .pond-coast { position: sticky; top: 8px; width: 100%; }
+  .pond-trip[data-step="read"] .pond-jump { display: none; }
+  .pond-trip[data-step="read"] .ripple-water { padding-bottom: 8px; }
+  .paper-boats .btn.skiff { gap: .12rem; }
+  .paper-boats .skiff span { padding: .11rem .17rem; font-size: .86rem; min-height: 44px; }
+  .paper-boats .skiff svg { width: min(23%,60px); }
 }
 @media (max-height: 540px), (max-width: 460px) {
   .shell:has(.ripple) > .activity-tools { position: static; }
@@ -193,6 +208,13 @@ html:has(.ripple) { scroll-padding-bottom: 10px; }
 :root[data-motion="full"] .pond-tail { animation: tail-wave .8s 3; }
 :root[data-motion="full"] .pond-jet { animation: note-rise 1.4s .4s 2; }
 :root[data-motion="full"] .song-boat { animation: send-song 1.45s ease-in-out var(--travel,0s) backwards; }
+.flipped-boat { transform-box: fill-box; transform-origin: center; transform: rotate(-172deg); }
+:root[data-motion="full"] .flipped-boat { animation: tail-flip .66s ease-in-out calc(1s + var(--travel,0s)) backwards; }
+:root[data-motion="full"] .secret-chart { animation: reveal-chart .88s ease-out calc(1.22s + var(--travel,0s)) backwards; }
+:root[data-motion="full"] .secret-chart[data-tail="false"] { animation-name: wet-ink; }
+@keyframes reveal-chart { from { opacity: 0; transform: translate(-172px,69px) rotate(-90deg) scale(.18); } }
+@keyframes wet-ink { from { opacity: 0; transform: translate(-120px,30px) scale(.68); } }
+@keyframes tail-flip { from { transform: rotate(0deg); } 45% { transform: translateY(-83px) rotate(-90deg); } }
 @keyframes reply { from { opacity: 0; } }
 @keyframes dot-blink { 0%,36%,44%,88%,97%,100% { transform: scaleY(1); } 40%,92% { transform: scaleY(.12); } }
 @keyframes dot-wave { 50% { transform: rotate(-72deg); } }

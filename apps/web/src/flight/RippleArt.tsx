@@ -158,6 +158,28 @@ function Pip({ cave }: { cave: boolean }) {
   </g>;
 }
 
+// Pip reveals Loop’s signature upside down. Keep the map in the final pose.
+export function SecretMap({ tail }: { tail: boolean }) {
+  return <g transform="translate(625 215) rotate(-7)">
+    <g className="secret-chart" data-tail={tail} strokeLinejoin="round">
+      <ellipse rx="105" ry="76" fill="#fff6ac" opacity=".2"/>
+      <path d="M-89 -58l58 12 62 -13 58 11v114l-58 -11 -62 12 -58 -11Z" fill="#55324b"/>
+      <path d="M-88 -62l57 12 62 -13 57 11v111l-57 -11 -62 12 -57 -11Z" fill="#fff2bf" stroke="#683940" strokeWidth="5"/>
+      <path d="M-31 -47L31 -60V45l-62 12Z" fill="#efc981"/>
+      <path d="M-66 15Q-54 42 -20 25C5 18 -17 -22 17 -23L50 -20"
+        fill="none" stroke="#ba412b" strokeWidth="6" strokeDasharray="4 12" strokeLinecap="round"/>
+      <ellipse cx="-61" cy="6" rx="18" ry="12" fill="#43aeab"/>
+      <path d="M-72 2l8 -19 12 17M-70 0l17 -5" stroke="#146853" strokeWidth="5" fill="#9dc34a"/>
+      <path d="M40 -36l22 27m0 -27L40 -9" stroke="#b6352e" strokeWidth="7" strokeLinecap="round"/>
+      <g transform="translate(36 21) rotate(180)" stroke="#301d52" strokeWidth="4">
+        <path d="M-12 0Q-27 -18 -38 -8L-36 7Q-24 3 -15 14L0 7 15 14Q24 3 36 7L38 -8Q27 -18 12 0Z" fill="#a074dd"/>
+        <path d="M-15 -17L-5 -9H5L15 -17V4Q0 24 -15 4Z" fill="#62489b"/>
+        <path d="M-7 -1v4m14 -4v4" stroke="#fff7c5" strokeWidth="5"/>
+      </g>
+    </g>
+  </g>;
+}
+
 // A replay has a distinct final picture even if animation and sound are off.
 export function Show({ letter, shore }: { letter: LetterId; shore: Shore }) {
   const cave = shore === 'cave';

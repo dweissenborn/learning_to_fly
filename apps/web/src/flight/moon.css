@@ -1,0 +1,125 @@
+/* Paper Moon pairs the familiar letter with a playable 16-bit theatre. */
+.btn.moon-link {
+  color: white; background: linear-gradient(#554595,#302458); border: 2px solid #241738;
+  padding: .38em .75em; min-height: 48px; box-shadow: inset 0 2px #ffffff21, 0 3px #130e2e, var(--shadow);
+}
+.btn.moon-link[data-hovered] { background: #36245a; }
+.loop-stamp { flex: none; width: 2.7em; aspect-ratio: 51/30; image-rendering: pixelated; }
+.mail-head .journey-doors .btn { padding: .34rem .54rem; }
+.mail-head .journey-doors .loop-stamp { width: 2.35em; }
+.moon-welcome {
+  font-size: .95rem; border-radius: .8rem; padding: .4rem .55rem; background: var(--phi-soft); color: var(--phi-deep);
+}
+.moon-welcome .loop-stamp { float: left; margin: .05rem .42rem 0 0; }
+.pond-map { display: flex; flex-wrap: wrap; gap: .6rem; padding: .5rem .65rem; align-items: center; border-radius: var(--radius);
+  background: var(--phi-soft); color: var(--phi-deep); }
+.pond-map p { line-height: 1.26; font-size: .94rem; }
+.pond-map .moon-link { flex: 1 auto; padding-inline: .5rem; }
+.pond-map .loop-stamp { transform: rotate(180deg); }
+.moon-note { min-width: 0; }
+.moon-trip .pond-tools:empty { display: none; }
+.moon-trip .pond-tools .btn { line-height: 1.25; }
+.moon-sign {
+  text-align: center; line-height: 1.25; color: var(--phi-deep); background: var(--phi-soft);
+  border: 2px solid var(--phi-deep); border-radius: var(--radius-sm); padding: .38rem .5rem;
+}
+.moon .moon-play { gap: .52rem; }
+.moon .moon-trip { row-gap: .55rem; }
+.moon-reply { color: var(--accent-deep); font-weight: 700; padding: .3rem .54rem; border-radius: 12px; background: var(--accent-soft); line-height: 1.3; }
+.moon-reply:empty, .btn.moon-jump { display: none; }
+.moon-actions { min-width: 0; }
+.moon-actions .btn { border: 2px solid var(--line); }
+.moon-actions .btn.primary { border-color: var(--accent); }
+@media (min-width: 901px), (min-width: 540px) and (max-height: 450px) {
+  .moon .moon-trip { grid-template-rows: auto auto 1fr; }
+  .moon-note { grid-column: 1; grid-row: 1; }
+  .moon-reply { grid-column: 1; grid-row: 2; }
+  .moon-actions { grid-column: 1; grid-row: 3; }
+  .moon .moon-play { grid-column: 2; grid-row: 1 / 4; position: sticky; top: 4rem; }
+}
+@media (max-width: 539px), (max-width: 900px) and (min-height: 451px) {
+  .moon .moon-play { position: static; }
+  .btn.moon-jump { display: inline-flex; }
+}
+@media (min-width: 380px) and (max-width: 530px) and (min-height: 780px) {
+  :root:not([data-size="3"],[data-size="4"]) .btn.moon-jump { display: none; }
+}
+.moon-stage {
+  position: relative; border: 3px solid #201837; border-radius: 18px;
+  background: #261f49; box-shadow: 0 4px 0 #160f32, var(--shadow-lg);
+  container-type: inline-size;
+}
+.moon-screen { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 15px; image-rendering: pixelated; }
+.moon-arches { position: relative; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: -37cqw; }
+.moon-arches .btn {
+  min-width: 0; padding: 35cqw 0 .48rem; box-shadow: none; background: transparent; border: 0; border-radius: 14px;
+}
+.moon-arches .btn > span {
+  background: var(--surface); color: var(--ink); display: grid; align-content: center; line-height: 1.16;
+  min-height: 48px; width: 92%; border-radius: 13px; padding: .25rem;
+  border: 2px solid #afe9dc; box-shadow: 0 3px #0b0e2c;
+}
+.moon-arches .btn > span b { font-weight: 500; }
+.moon-arches .btn[data-hovered] > span, .moon-arches .btn[aria-pressed="true"] > span {
+  background: var(--phi-soft); color: var(--phi-deep); border-color: var(--phi-deep);
+}
+.moon-arches .btn[data-focus-visible] { outline: 3px solid white; outline-offset: -4px; box-shadow: 0 0 0 3px #130b28; }
+.moon-arches .btn[data-speaking] span { outline-offset: -2px; }
+.moon-numbers { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: .28rem; }
+.moon-numbers .btn {
+  min-width: 0; min-height: 48px; background: var(--surface); border: 2px solid var(--phi-deep); color: var(--phi-deep);
+  padding: .3rem .1rem; line-height: 1.15; font-size: 1.15rem; font-variant-numeric: tabular-nums;
+  border-radius: 14px; box-shadow: 0 3px var(--phi-deep);
+}
+.moon-waves { grid-template-columns: repeat(auto-fit,minmax(min(100%,4.8rem),1fr)); }
+.moon-waves .btn { font-size: .98rem; }
+.moon-numbers .btn:is([data-hovered],[aria-pressed="true"]) { background: #ffdc7c; color: #211a3c; }
+.moon-numbers .btn[aria-pressed="true"] { box-shadow: inset 0 -4px #d39530; }
+@container (width <= 23rem) {
+  .moon-arches .btn { font-size: .89rem; }
+}
+@media (min-width: 901px) {
+  .moon .moon-trip { grid-template-columns: minmax(0,1fr) clamp(42%,calc((100svh - 260px) / .5625),63%); }
+  .moon-note { line-height: 1.43; }
+  :root[data-spacing="wide"] .moon-note { line-height: 1.67; }
+}
+@media (max-width: 900px) {
+  .mail-head .journey-doors { width: 100%; }
+  .moon .pond-top h1 { font-size: 1.08rem; }
+  .pond-map { flex-wrap: wrap; }
+  .pond-map .moon-link { flex: 1 auto; }
+  .moon-play { gap: .48rem; }
+  .moon-sign { padding: .32rem; }
+}
+@media (max-width: 490px) {
+  .moon-numbers:not(.moon-waves) { grid-template-columns: repeat(4,minmax(0,1fr)); gap: .38rem; }
+  .moon-numbers .btn { min-height: 44px; }
+}
+@media (max-width: 460px) {
+  .moon-back { display: none; }
+  .mail-head .journey-doors .btn { font-size: .94rem; padding-inline: .25rem; }
+}
+@media (max-height: 450px) and (max-width: 900px) {
+  .moon .moon-play { width: min(100%, max(264px, calc((100svh - 149px) / .5625))); justify-self: center; gap: 6px; }
+  .moon-play .moon-sign { font-size: .83rem; padding: .17rem .23rem; }
+  .moon-numbers { gap: 3px; }
+  .moon-numbers .btn { min-height: 44px; font-size: 1rem; padding-block: .1rem; }
+  .moon-waves { grid-template-columns: repeat(auto-fit,minmax(18%,1fr)); }
+  .moon-waves .btn { font-size: 1rem; }
+  .moon-unit { display: none; }
+}
+@media (max-height: 450px) and (min-width: 540px) and (max-width: 900px) {
+  .moon .moon-trip { grid-template-columns: minmax(0,1fr) 54%; }
+}
+@media (max-height: 615px) {
+  .moon .moon-play { top: 6px; }
+  .shell:has(.moon) > .activity-tools { position: static; }
+  html:has(.ripple.moon) { scroll-padding-top: 0; }
+}
+:root[data-theme="calm"] .moon-screen { filter: saturate(.62); }
+:root[data-motion="full"] .moon-welcome .loop-stamp { animation: unfold-map 1s ease-in-out; }
+@keyframes unfold-map { from { transform: rotate(-180deg) scale(.75); } }
+@media (forced-colors: active) {
+  .moon-arches .btn > span { border: 2px solid ButtonText; }
+  .moon-play .btn[aria-pressed="true"] { outline: 3px solid Highlight; }
+}

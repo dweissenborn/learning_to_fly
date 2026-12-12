@@ -64,9 +64,17 @@ The scene keeps the question and controls available while the plane flies. The a
 
 ## Dot’s two notes on Ripple Island
 
-The [pond letters](ripple-island.md) put [reading a message to act on it](#teaching-each-skill) beside a choice that changes the story. Either note alone leaves two possible boats. He can read both notes again on the same page as his choices. The read-aloud follows the notes and then the same three labels, including with pictures off. A hint points back to a detail. A different pair of senders can then describe a different boat.
+The [pond letters](ripple-island.md) put [reading a message to act on it](#teaching-each-skill) beside a choice that changes the story. Either note alone leaves two possible boats. He can read both notes again on the same page as his choices. The read-aloud follows the notes and then the same three labels, including with pictures off. After a miss the hint identifies the sender whose detail is still missing. He can replay just that note. A different pair of senders can then describe a different boat.
 
 As on [Whalesong Island](#the-night-flight-to-whalesong-island), the distance is the number of gaps. If he goes past the band to pad 7, the way back to 5 takes two hops left. The counting help shows the landings and the matching subtraction. He can try another route without a time limit. The pond, the two clues and the branching replies are design choices for practice. Replaying a scene may just mean he likes the frogs. We keep those plays out of skill estimates.
+
+## Loop’s paper show
+
+[Loop’s island](ripple-island.md#paper-moon-island--loops-paper-show) asks him to act on the word “only” in a short sign. Both dry arches lead to a show. The wet one changes between bridges. This puts [the sign task](backlog.md#ltf-10-some-only-and-all-in-signs-and-steps) in a story with a visible consequence. Wet paper cannot hold its shape.
+
+The missing number has a physical meaning. If a bridge has five hooks and Loop hung two bats, a group of four leaves one in the boat. Each tap replaces the group. The numbered hooks model where to start counting. A new bridge starts with help folded away. After the show he can choose how many of his new bats wave. The same quantity appears in the picture and the spoken reply.
+
+As with [the number line](#the-night-flight-to-whalesong-island), the representation and modelling reflect teaching guidance. The bat story and the encore are our design hypotheses. A player could find a dry arch by watching the rain, or recognise a familiar number. We keep the shows outside assessment. An optional [family playtest](ripple-island.md) looks at a new set of signs and quantities, with no pressure to explain.
 
 ## Rewards and the journey
 

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Btn } from '../ui';
-import { Frog, PaperBoat, Show } from './RippleArt';
+import { Frog, PaperBoat, SecretMap, Show } from './RippleArt';
 import { boatName, rippleLetters, shores } from './rippleStory';
 import type { RippleTrail, SceneId } from './rippleBook';
 
@@ -88,8 +88,13 @@ export function RipplePond({ trail, scenes, pictures, choose, hop, beat, speakin
       </g> : <>
         {arrived && shore && <Show letter={letter} shore={shore}/>}
         <g transform={arrived && letter === 'duet' ? 'translate(372 234) scale(.64)' : 'translate(24 221) scale(.69)'}>
-          <g className={arrived && letter === 'duet' ? 'song-boat' : undefined}><PaperBoat boat={note.boats[note.answer]}/></g>
+          <g className={arrived && letter === 'duet' ? 'song-boat' : undefined}>
+            <g className={arrived && letter === 'duet' && shore === 'cave' ? 'flipped-boat' : undefined}>
+              <PaperBoat boat={note.boats[note.answer]}/>
+            </g>
+          </g>
         </g>
+        {arrived && letter === 'duet' && <SecretMap tail={shore === 'cave'} />}
         {pads.map(n => <Lily key={n} pad={n} here={n === pad} count={trailLit(n) && jumping}/>)}
         {jumping && count && goal && pads.slice(Math.min(pad,goal)-1,Math.max(pad,goal)-1).map(n => (
           <path key={n} d={'M'+at(n)+' 383q62 -115 125 0'} fill="none" stroke="#fff3a3" strokeWidth="6" strokeDasharray="9 7" />

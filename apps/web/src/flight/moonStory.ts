@@ -9,7 +9,7 @@ export const moonText = {
   intro: 'I’m Loop the bat. My paper bats hide a secret in their wings. Pick one arch. Fill every hook.',
   sign: 'Dry arches only. One bat per hook.',
   wetHint: 'Rain can soak the wings. Find the word dry.',
-  countHint: 'Count the empty hooks. Each one needs a bat.',
+  countHint: 'Count the hooks with numbers. One bat on each.',
   encore: 'How many new bats should wave?',
   replay: 'Wave again',
 };
@@ -27,7 +27,7 @@ export const moonBridges: Record<BridgeId, Bridge> = {
   pond: {
     name: 'Pond bridge',
     arches: {
-      leaf: { hooks: 5, filled: 2, encore: 'flowers', result: 'The paper wings open. A garden blooms upside down!' },
+      leaf: { hooks: 5, filled: 2, encore: 'flowers', result: 'The paper wings open. A garden grows upside down!' },
       shell: null,
       moon: { hooks: 8, filled: 4, encore: 'rings', result: 'A paper moon unfolds. Its twin shines in the pond!' },
     },
@@ -37,13 +37,13 @@ export const moonBridges: Record<BridgeId, Bridge> = {
     arches: {
       leaf: null,
       shell: { hooks: 6, filled: 4, encore: 'splashes', result: 'The wings make waves. A little paper whale leaps out!' },
-      moon: { hooks: 7, filled: 2, encore: 'stars', result: 'A paper moon rises over the sea. Stars light up the waves!' },
+      moon: { hooks: 7, filled: 2, encore: 'stars', result: 'A paper moon rises over the sea. Can you light the waves?' },
     },
   },
 };
 
 export function moonQuestion({ hooks, filled }: HookSet) {
-  return hooks + ' hooks. ' + filled + (filled === 1 ? ' has a bat.' : ' have bats.') + ' How many more?';
+  return hooks + ' hooks. Loop hung ' + filled + (filled === 1 ? ' bat.' : ' bats.') + ' How many more?';
 }
 
 export function moonFeedback(kind: 'empty' | 'extra', amount: number) {

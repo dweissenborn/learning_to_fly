@@ -6,7 +6,8 @@ import { useMemo } from 'react';
 import type { LogEvent, Topic } from '@wayfinder/schema';
 import { derive, JOURNEY_START, type GateOverride, type JourneyAnchor } from '@wayfinder/engine';
 import { cartridges, harbours, validBook, type Game, type GameBook } from './arcade/games';
-import { mergeRipple, rippleKey, validRipple } from './flight/rippleSave';
+import { rippleAlbum, rippleKey } from './flight/rippleSave';
+import { moonAlbum, moonKey } from './flight/moonSave';
 
 export type GuideId = 'bolt' | 'rook' | 'moss';
 export interface Settings {
@@ -151,9 +152,9 @@ export const db = new DB();
 // different tab has since switched the device to another learner.
 export const flightCheckpoint = 'ltf.flight.' + db.name;
 export const arcadeCheckpoint = (id: string, game: Game) => `ltf.arcade.${db.name}.${id}.${game}`;
-export const ripplePrefix = `ltf.ripple.${db.name}.`;
-export function rippleCheckpoints() {
-  try { return Object.keys(localStorage).filter(key => key.startsWith(ripplePrefix)); }
+export const islandPrefixes = { [rippleKey]: `ltf.ripple.${db.name}.`, [moonKey]: `ltf.moon.${db.name}.` };
+export function islandCheckpoints(prefix: string) {
+  try { return Object.keys(localStorage).filter(key => key.startsWith(prefix)); }
   catch { return []; }
 }
 
@@ -248,7 +249,8 @@ function portable(row: GameRow) {
   if (!row) return false;
   const { key, value } = row;
   if (typeof key !== 'string' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
-  if (key === rippleKey) return validRipple(value);
+  if (key === rippleKey) return rippleAlbum.valid(value);
+  if (key === moonKey) return moonAlbum.valid(value);
   if (key.startsWith('bookmark:')) {
     const b = value as { page: string; ts: number; fields: { book?: unknown } };
     if (key.startsWith('bookmark:arcade-') && !validBook(key.slice('bookmark:arcade-'.length), b.fields?.book)) return false;
@@ -324,9 +326,10 @@ function unusedBoard(row: GameRow) {
 // Stamps and sketch pages are collections. Bringing back a missing page must
 // leave the current ending (last page), active clue and packed mail alone.
 function restoreCollections(local: GameRow, file: GameRow) {
-  if (local.key === rippleKey && validRipple(file.value)) {
-    const value = validRipple(local.value) ? mergeRipple(local.value, file.value) : file.value;
-    if (value !== local.value) return { key: rippleKey, value };
+  if (local.key === rippleKey || local.key === moonKey) {
+    const album = local.key === rippleKey ? rippleAlbum : moonAlbum;
+    const value = album.restore(local.value, file.value);
+    if (value !== local.value) return { key: local.key, value };
     return;
   }
   const arcade = local.key.startsWith('bookmark:arcade-');
@@ -436,7 +439,7 @@ export const wipeAll = async () => {
     await db.events.clear(); await db.notes.clear(); await db.kv.clear(); await db.outbox.clear(); await db.photos.clear();
   });
   for (const key of answerKeys) store.remove(answerCheckpoint(key));
-  for (const key of rippleCheckpoints()) store.remove(key);
+  for (const prefix of Object.values(islandPrefixes)) for (const key of islandCheckpoints(prefix)) store.remove(key);
   try {
     localStorage.removeItem(flightCheckpoint);
     for (const id of harbours) for (const game of cartridges) localStorage.removeItem(arcadeCheckpoint(id,game));

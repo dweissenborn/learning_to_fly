@@ -33,15 +33,17 @@ import { encounters } from './islands/atlas';
 import { World } from './islands/World';
 import { AirMail, IslandStarLink } from './flight/AirMail';
 import { RippleIsland, RippleLink } from './flight/RippleIsland';
+import { PaperMoon, type Origin } from './flight/PaperMoon';
+import type { SceneId } from './flight/rippleBook';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple' | 'moon';
 
 interface Route {
   screen: Screen; island?: string; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
   why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
   game?: Game; arcadeFrom?: string; rewardId?: string;
-  pondFrom?: 'home' | 'mail' | 'stars';
+  pondFrom?: 'home' | 'mail' | 'stars'; pondScene?: SceneId; origin?: Origin;
 }
 const home: Route = { screen: 'home' };
 
@@ -97,6 +99,9 @@ export function App() {
     // Return keyboard players to the side trip they left, including browser Back.
     const from = previous.current;
     previous.current = screen;
+    if (from === 'moon' && screen === 'mail') {
+      document.querySelector<HTMLButtonElement>('.moon-link')?.focus();
+    }
     if (from === 'ripple' && ['home','stars','mail'].includes(screen)) {
       // Let a returning flight finish positioning its heading first.
       const id = requestAnimationFrame(() => {
@@ -203,14 +208,24 @@ export function App() {
         </ActivityEntry>
       </ActivitySky></Bonus.Provider></div>;
   }
+  if (screen === 'moon') return <div className="shell"><div className="activity-tools">{tools}</div>
+    <PaperMoon origin={route.origin} onExit={() => route.origin ?
+      go('ripple', { pondFrom:route.pondFrom, pondScene:route.pondScene }) : go('mail')} />
+  </div>;
   if (screen === 'mail' || screen === 'stars' || screen === 'ripple') {
     const from = route.pondFrom ?? 'home';
     return <div className="shell"><div className="activity-tools">{tools}</div>
       <Bookmark name="airmail">
         {screen === 'ripple' ? <RippleIsland pictures={settings.pictures} onExit={() => go(from)}
+          initialScene={route.pondScene} focusMap={previous.current === 'moon'}
+          onMoon={(origin, pondScene) => {
+            // Browser Back must also re-open a map reached from a replay.
+            history.replaceState({ ...history.state, route: { ...route, pondScene } }, '');
+            go('moon', { pondFrom:from, pondScene, origin });
+          }}
           back={from === 'stars' ? 'Whalesong Island' : from === 'mail' ? 'Fly the mail' : 'my island'} /> :
           <AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')}
-            onMail={() => go('mail')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
+            onMail={() => go('mail')} onMoon={() => go('moon')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
       </Bookmark>
     </div>;
   }

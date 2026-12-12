@@ -6,6 +6,7 @@ import { FlightScene, places, ports, start, type Port, type Trip } from './Fligh
 import { FlightVoice } from './FlightVoice';
 import { NightFlight, StarLink } from './NightFlight';
 import { RippleLink } from './RippleIsland';
+import { MoonLink } from './PaperMoon';
 
 type Letter = {
   port: Port; title: string; item: string; clue: string; need: string; total: number; reply: string;
@@ -49,8 +50,8 @@ export function IslandStarLink({ onPress }: { onPress: () => void }) {
   return book.stamps.includes('math') ? <StarLink onPress={onPress} /> : null;
 }
 
-export function AirMail({ onExit, onMail, onStars, onRipple, stars, pictures }: {
-  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; stars: boolean; pictures: boolean;
+export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, stars, pictures }: {
+  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; onMoon: () => void; stars: boolean; pictures: boolean;
 }) {
   const [book, save] = useBookmarkState('mail', blank);
   const { packed, here, delivered, stamps, next } = book;
@@ -97,7 +98,10 @@ export function AirMail({ onExit, onMail, onStars, onRipple, stars, pictures }: 
       <h1>{next >= 4 ? 'Night flight' : 'Fly the mail'}</h1>
       <span className="spacer" />
       <span className="stamp-count">★ {stamps.length} of 4 places</span>
-      <RippleLink onPress={onRipple} />
+      <div className="journey-doors">
+        <RippleLink onPress={onRipple} />
+        <MoonLink onPress={onMoon} />
+      </div>
     </div>
     <div className="dispatch">
       <section className="air-paper stack mail-note" aria-label="Island letter">

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useBookmarkRef } from '../Bookmark';
-import { sfx, stopSpeaking, useReading } from '../media';
+import { canSpeak, sfx, speak, stopSpeaking, useReading } from '../media';
 import { Btn } from '../ui';
 import { FlightVoice } from './FlightVoice';
+import { MoonLink, type Origin } from './PaperMoon';
+import { moonOrigins, moonText } from './moonStory';
 import { choir, type Singer } from './WhaleSong';
 import { DotIcon } from './RippleArt';
 import { RipplePond } from './RipplePond';
@@ -20,24 +22,30 @@ export function RippleLink({ onPress }: { onPress: () => void }) {
   </Btn>;
 }
 
-type Props = { onExit: () => void; back: string; pictures: boolean };
+type Props = {
+  onExit: () => void; back: string; pictures: boolean; initialScene?: SceneId;
+  focusMap: boolean; onMoon: (origin: Origin, scene?: SceneId) => void;
+};
 
 export function RippleIsland(props: Props) {
   const { book, save, saveFailed } = useRipple();
+  const [focusMap] = useState(props.focusMap);
   return <main className="ripple">
     {saveFailed && <p role="alert">Keep the game open. Ask a grown-up for help saving this trip.</p>}
-    {book && <Trip {...props} book={book} save={save} />}
+    {book && <Trip {...props} focusMap={focusMap} book={book} save={save} />}
   </main>;
 }
 
-function Trip({ onExit, back, pictures, book, save }: Props & { book: RippleBook; save: (t: RippleTrail) => void }) {
+function Trip({ onExit, back, pictures, book, save, onMoon, initialScene, focusMap }: Props & { book: RippleBook; save: (t: RippleTrail) => void }) {
   // Reading a melody is read-only. The new discoveries use their own board.
   const stored = useBookmarkRef<Singer[]>('tune', []).current;
   const ownSong = Array.isArray(stored) && stored.length === 8 && stored.every(n => typeof n === 'string' && Object.hasOwn(choir,n));
   const notes = ownSong ? stored : dotSong;
   const [beat, setBeat] = useState(-1);
   const [replay, setReplay] = useState(0);
-  const [album, setAlbum] = useState<'list' | SceneId>();
+  const [album, setAlbum] = useState<'list' | SceneId | undefined>(
+    initialScene && book.scenes.includes(initialScene) ? initialScene : undefined);
+  const map = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const help = useRef<HTMLDivElement>(null);
   const coast = useRef<HTMLDivElement>(null);
@@ -52,6 +60,7 @@ function Trip({ onExit, back, pictures, book, save }: Props & { book: RippleBook
   const { letter, step, pad, hint, shore, pick, count, missed } = trail;
   const note = rippleLetters[letter];
   const reading = step === 'read', deciding = step === 'route', hopping = step === 'hop', arrived = step === 'arrive';
+  const origin = arrived && letter === 'duet' ? (shore === 'cave' ? 'tail' : 'spout') : undefined;
   const path = shore && crossing(arrived ? trail.jumpedFrom ?? note.from : pad, shore);
   const opened = replies(scenes);
   const player = beat >= 0 ? notes[beat] : undefined;
@@ -60,6 +69,10 @@ function Trip({ onExit, back, pictures, book, save }: Props & { book: RippleBook
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0,0);
   }, [step, letter, shore, album]);
+
+  useEffect(() => {
+    if (focusMap) map.current?.querySelector<HTMLButtonElement>('.moon-link')?.focus();
+  }, [focusMap]);
 
   useLayoutEffect(() => {
     if (album || !help.current || !coast.current || !((reading && hint) || (hopping && (missed || count)))) return;
@@ -105,16 +118,21 @@ function Trip({ onExit, back, pictures, book, save }: Props & { book: RippleBook
   const hintText = reading && hint ? note.hint : hopping && count && path
     ? 'Start on ' + pad + '. Count ' + path.direction + '. ' + path.steps.join(', ') + '.'
     : '';
-  const feedback = reading && pick !== undefined ? 'One clue fits. Try the other clue too.'
+  const other = reading && pick !== undefined && note.clues.find(({ detail }) =>
+    note.boats[pick][detail] !== note.boats[note.answer][detail]);
+  const feedback = other ? 'One clue fits. Check ' + other.from + '’s note.'
     : hopping && missed ? 'Dot landed on ' + pad + '. Count from here.' : '';
   const clues = note.clues.map(c => c.from + ' says, ' + c.text);
-  const lines = [prompt, ...(reading ? clues : []), instruction,
+  const lines = [feedback, hintText, hopping && count && path ? path.spoken : '',
+    prompt, ...(reading ? clues : []), instruction,
     ...(reading ? note.boats.map(boatName) : deciding ? places.map(id => shores[id].name + ', ' + crossing(pad,id).words) : []),
-    feedback, hintText, path && ((arrived && !viewing) || (hopping && count)) ? path.spoken : ''].filter(Boolean);
+    arrived && !viewing && path ? path.spoken : '',
+    origin ? moonOrigins[origin] + ' ' + moonText.map : ''].filter(Boolean);
   const title = reading ? note.title : deciding ? 'Where to hop?' : shore ? shores[shore].name : note.title;
   const voiceId = ['pond',letter,step,shore,pad,hint,count,pick,album].join('-');
   const voice = useReading();
-  const speaking = voice.key === voiceId ? lines[voice.line] : undefined;
+  const solo = (i: number) => voiceId + '-note-' + i;
+  const speaking = voice.key === voiceId ? lines[voice.line] : clues.find((_,i) => voice.key === solo(i));
   useLayoutEffect(() => {
     if (!speaking) return;
     const line = trip.current?.querySelector<HTMLElement>('[data-speaking="true"]');
@@ -151,9 +169,16 @@ function Trip({ onExit, back, pictures, book, save }: Props & { book: RippleBook
         <h2 tabIndex={-1} ref={heading}>{title}</h2>
         <p data-speaking={speaking === prompt}>{prompt}</p>
         {reading && <div className="pond-clues">
-          {note.clues.map((c,i) => <div key={c.from} data-speaking={speaking === clues[i]}>
-            <b>{c.from}</b> <span>{c.text}</span>
-          </div>)}
+          {note.clues.map((c,i) => {
+            const active = voice.key === solo(i);
+            const line = <><b>{c.from}</b> <span>{c.text}</span></>;
+            return canSpeak ? <button key={c.from} type="button" data-speaking={speaking === clues[i]}
+              aria-label={(active ? 'Stop reading ' : 'Read ') + c.from + '’s note. ' + c.text}
+              onClick={() => active ? stopSpeaking() : void speak([clues[i]],solo(i))}>
+              <span className="pond-speaker" aria-hidden>{active ? '⏹' : '🔊'}</span>
+              {line}
+            </button> : <div key={c.from}>{line}</div>;
+          })}
         </div>}
         {instruction && <p className="pond-ask">{instruction}</p>}
         {arrived && !viewing && path && <strong className="pond-sum">{path.sum}</strong>}
@@ -167,8 +192,8 @@ function Trip({ onExit, back, pictures, book, save }: Props & { book: RippleBook
           </Btn>}
         </div>
         <div ref={help} role="status" className="pond-help">
-          {feedback && <p>{feedback}</p>}
-          {hintText && <p>{hintText}</p>}
+          {feedback && <p data-speaking={speaking === feedback}>{feedback}</p>}
+          {hintText && <p data-speaking={speaking === hintText}>{hintText}</p>}
           {hopping && count && path && <strong>{path.sum}</strong>}
           {((hopping && (missed || count)) || (reading && hint)) &&
             <Btn className="small pond-jump" onPress={() => {
@@ -185,6 +210,10 @@ function Trip({ onExit, back, pictures, book, save }: Props & { book: RippleBook
         {viewing && <div className="row pond-tools">
           <Btn className="small" onPress={() => open('list')}>My scenes</Btn>
           <Btn className="small primary" onPress={() => open()}>Back to my trip</Btn>
+        </div>}
+        {origin && <div className="pond-map" ref={map}>
+          <p>{moonOrigins[origin]} {moonText.map}</p>
+          <MoonLink map onPress={() => { stop(); onMoon(origin,viewing); }} />
         </div>}
       </section>
       <div ref={coast} className="pond-coast">
