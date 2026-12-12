@@ -76,6 +76,19 @@ test('the comet leads to Pip, an island and three independently saved animal fli
   await page.reload();
   await btn(page, 'Visit Whalesong Island').click();
   await expect(page.locator('[data-gift]')).toHaveCount(3);
+  await btn(page, 'Sing with Pip').click();
+  await expect(page.locator('.singers button')).toHaveCount(5);
+  for (const voice of ['Pip', 'Mum', 'Pip', 'Otter']) await btn(page, voice).click();
+  await btn(page, 'Undo last beat').click();
+  await btn(page, 'Moth').click();
+  await btn(page, 'Play my song').click();
+  await expect(page.locator('.beat-caption')).toContainText('Beat 2');
+  await btn(page, 'Stop song').click();
+  await btn(page, /Back to Whalesong Island/).click();
+  await btn(page, 'Sing with Pip').click();
+  await expect(page.getByText('4 of 8 beats')).toBeVisible();
+  await axe(page, 'Whalesong animal band');
+  await btn(page, /Back to Whalesong Island/).click();
   await btn(page, /Fly the mail/).click();
   await expect(btn(page, 'Fly at night')).toBeVisible();
   await expect(page.getByText('★ 4 of 4 places')).toBeVisible();
@@ -123,4 +136,49 @@ test('another tab sees earned stamps and closing on delivery keeps the last chan
   await other.reload();
   await btn(other, 'Fly the mail').click();
   await expect(btn(other, 'Next letter')).toBeVisible();
+});
+
+test('a game file restores a real Reading question and stars, preserving later work on reimport', async ({ page, browser }) => {
+  test.setTimeout(90000);
+  const data = async (p: Page) => {
+    await btn(p, 'Grown-ups').click();
+    await btn(p, 'Data and report').click();
+  };
+  await onboard(page);
+  await unlock(page);
+  await btn(page, 'A whale').click();
+  await btn(page, 'Forward one light').click();
+  await btn(page, 'Reading').click();
+  await btn(page, /Let's go/).click();
+  await page.locator('main .ccard').first().click();
+  const prompt = await page.locator('.prompt > span').last().innerText();
+  await btn(page, 'My island').click();
+  await data(page);
+  const [download] = await Promise.all([page.waitForEvent('download'), btn(page, 'Download game backup').click()]);
+  const path = await download.path();
+
+  const copy = await browser.newContext();
+  try {
+    const other = await copy.newPage();
+    await quiet({ page: other });
+    await onboard(other);
+    const restore = async () => {
+      await data(other);
+      await other.getByLabel('Import a Learning to Fly file').setInputFiles(path);
+      await btn(other, 'Import for Tester').click();
+      await expect(other.getByText(/Restored missing progress/)).toBeVisible();
+      await other.reload();
+    };
+    await restore();
+    await btn(other, 'Continue night flight').click();
+    await expect(other.getByRole('slider')).toHaveValue('3');
+    await btn(other, 'Forward one light').click();
+    await btn(other, 'Reading').click();
+    await btn(other, /Carry on where I was/).click();
+    await expect(other.locator('.prompt > span').last()).toHaveText(prompt);
+    await btn(other, 'My island').click();
+    await restore();
+    await btn(other, 'Continue night flight').click();
+    await expect(other.getByRole('slider')).toHaveValue('4');
+  } finally { await copy.close(); }
 });

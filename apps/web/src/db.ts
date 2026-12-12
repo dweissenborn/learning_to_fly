@@ -121,7 +121,12 @@ export const learnerDbs = (): Record<string, string> => { try { return JSON.pars
 export const rememberDb = (learner: string, name = currentDb()) => store.set('ltf.dbs', JSON.stringify({ ...learnerDbs(), [learner]: name }));
 export const forgetDb = (name = currentDb()) => store.set('ltf.dbs', JSON.stringify(Object.fromEntries(Object.entries(learnerDbs()).filter(([, n]) => n !== name))));
 /** Open another learner's database. The page reloads so every screen starts clean. */
-export const switchDb = (name: string) => { store.set('ltf.db', name); location.reload(); };
+export const switchDb = (name: string) => {
+  store.set('ltf.db', name);
+  if (currentDb() !== name) throw new Error('This browser could not remember the learner.');
+  if (new URLSearchParams(location.search).has('recover')) location.replace('/');
+  else location.reload();
+};
 
 export class DB extends Dexie {
   events!: EntityTable<LogEvent, 'id'>;
@@ -206,16 +211,82 @@ export function useProgress(events: LogEvent[] | undefined, fastTrack = true) {
 }
 export const useNotes = () => useLiveQuery(() => db.notes.orderBy('ts').reverse().toArray(), [], [] as Note[]);
 
-export async function exportAll() {
-  return { app: 'wayfinder', version: 1, exported: new Date().toISOString(), events: await db.events.toArray(), notes: await db.notes.toArray(), settings: (await db.kv.get('settings'))?.value ?? {} };
+type GameRow = { key: string; value: unknown };
+type Backup = { app?: string; version?: number; events?: LogEvent[]; notes?: Note[]; settings?: Partial<Settings>; game?: GameRow[] };
+
+// A grown-up can explicitly include unfinished writing and game boards in a private file.
+// Keep photo cues, account links, server cursors and the outbound sync queue out of the file.
+function portable(row: GameRow) {
+  const { key, value } = row;
+  if (typeof key !== 'string' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (key.startsWith('bookmark:')) {
+    const b = value as { page: string; ts: number; fields: object };
+    return typeof b.page === 'string' && Number.isFinite(b.ts) && !!b.fields && typeof b.fields === 'object' && !expiredBookmark(key, b.ts);
+  }
+  return key === 'flight' || /^(settings|reward):[a-z0-9-]+$/.test(key);
 }
-export async function importAll(data: { app?: string; events?: LogEvent[]; notes?: Note[]; settings?: Partial<Settings> }) {
+// IndexedDB keeps sets of tried answers and locked tiles as Sets. Plain JSON loses them.
+export async function backupFile(game: boolean) {
+  return JSON.stringify(await exportAll(game), (_k, v) => v instanceof Set ? { $ltfSet: [...v] } : v, 2);
+}
+export function readBackup(file: string): Backup {
+  return JSON.parse(file, (_k, v) => v && Array.isArray(v.$ltfSet) && Object.keys(v).length === 1 ? new Set(v.$ltfSet) : v);
+}
+
+export function exportAll(includeGame = false) {
+  return db.transaction('r', [db.events, db.notes, db.kv], async () => {
+    const { pin: _pin, ...settings } = (await db.kv.get('settings'))?.value as Partial<Settings> ?? {};
+    return {
+      app: 'wayfinder', version: includeGame ? 2 : 1, exported: new Date().toISOString(),
+      events: await db.events.toArray(), notes: await db.notes.toArray(), settings,
+      ...(includeGame ? { game: (await db.kv.toArray()).filter(portable) } : {}),
+    };
+  });
+}
+
+// Opening Home alone creates an empty mail board. It must not mask a restored board.
+function unusedBoard(row: GameRow) {
+  if (row.key !== 'bookmark:airmail') return false;
+  const fields = (row.value as { fields?: { mail?: { packed: number; next: number; stamps: string[]; here?: string }; stars?: unknown } })?.fields;
+  const mail = fields?.mail;
+  return mail?.next === 0 && !mail.here && !mail.packed && !mail.stamps?.length && !fields?.stars;
+}
+
+export async function importAll(data: Backup, usePreferences = false) {
   if (data.app !== 'wayfinder' || !Array.isArray(data.events)) throw new Error('This file is not a Learning to Fly export.');
-  await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox], async () => {
-    await db.events.bulkPut(data.events!);
-    await mark(data.events!.map((e) => `event:${e.id}`));
-    if (Array.isArray(data.notes)) { await db.notes.bulkPut(data.notes); await mark(data.notes.map((n) => `note:${n.id}`)); }
-    if (data.settings) { await db.kv.put({ key: 'settings', value: { ...DEFAULTS, ...data.settings } }); await mark(['settings']); }
+  if (data.version !== undefined && ![1, 2].includes(data.version)) throw new Error('This backup needs a different version of Learning to Fly.');
+  const game = data.version === 2;
+  if (game && (!Array.isArray(data.game) || !Array.isArray(data.notes))) throw new Error('This game backup is incomplete.');
+  const events = data.events;
+  return db.transaction('rw', [db.events, db.notes, db.kv, db.outbox], async () => {
+    // Preserve existing records and edited notes on a game restore, including pending deletions.
+    const existing = game ? new Set(await db.events.toCollection().primaryKeys()) : new Set<string>();
+    const add = events.filter(e => !existing.has(e.id));
+    await db.events.bulkPut(add);
+    await mark(add.map(e => 'event:' + e.id));
+    if (Array.isArray(data.notes)) {
+      const have = game ? new Set(await db.notes.toCollection().primaryKeys()) : new Set<string>();
+      const pending = game ? new Set(await db.outbox.toCollection().primaryKeys()) : new Set<string>();
+      const notes = data.notes.filter(n => !have.has(n.id) && !pending.has('note:' + n.id));
+      await db.notes.bulkPut(notes);
+      await mark(notes.map(n => 'note:' + n.id));
+    }
+    const current = (await db.kv.get('settings'))?.value as Partial<Settings> | undefined;
+    if (data.settings && (usePreferences || !current)) {
+      const restored = { ...DEFAULTS, ...data.settings, pin: current?.pin ?? '' };
+      if (current?.name) restored.name = current.name;
+      await db.kv.put({ key: 'settings', value: restored });
+      await mark(['settings']);
+    }
+    let kept = 0;
+    if (game) for (const row of data.game!) {
+      if (!portable(row)) continue;
+      const local = await db.kv.get(row.key);
+      if (local && !unusedBoard(local)) { kept++; continue; }
+      await db.kv.put({ key: row.key, value: row.value });
+      if (row.key.startsWith('settings:')) await mark([row.key]);
+    }
+    return kept;
   });
 }
 /** Clears this device only. The cloud copy, if any, stays until it is deleted there. */

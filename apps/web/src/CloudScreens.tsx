@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components';
+import { hosted, recoveryPath, familyLogin } from './Recovery';
 import { Boarding } from './flight/Boarding';
 import { Btn } from './ui';
-import { currentDb, db, forgetDb, learnerDbs, switchDb, useSettings, type Settings } from './db';
+import { db, useSettings } from './db';
 import { cloudStatus, createAndLink, isFamily, link, listLearners, openLearner, startSomeoneNew, syncNow, useCloudStatus, useLink, type Learner } from './cloud';
 
 /** First screen on a device with no learner yet, when a family member is signed in: carry on as someone saved, or set up someone new. */
@@ -16,14 +17,11 @@ export function WhoIsLearning({ onNew }: { onNew: () => void }) {
   useEffect(() => { if (Array.isArray(list) && !list.length) onNew(); }, [list, onNew]); // nobody saved yet: straight to setup
 
   const pick = async (l: Learner) => {
-    const known = learnerDbs()[l.id];
-    if (known && known !== currentDb()) return switchDb(known);
     setBusy(l.name); setErr('');
-    await link(l.id, 'empty');
-    const s = (await db.kv.get('settings'))?.value as Partial<Settings> | undefined;
-    if (!s) { // nothing came down: undo, so this device does not overwrite the cloud copy with a fresh setup
-      await db.kv.delete('cloud'); forgetDb();
-      setBusy(''); setErr(`Could not get ${l.name}'s progress. Check the connection and try again.`);
+    try { await openLearner(l.id); }
+    catch {
+      setBusy('');
+      setErr('Could not open this game. Check the connection or use Find my progress to check the saved copy.');
     }
   };
 
@@ -32,10 +30,13 @@ export function WhoIsLearning({ onNew }: { onNew: () => void }) {
     <p>Pick a learner to carry on where they left off. Their progress comes from your family's cloud copy.</p>
     {list === null && <p role="status">Looking for learners…</p>}
     {list === 'error' && <p role="status">The family cloud copy could not be reached. You can still set up someone new on this device.</p>}
-    {Array.isArray(list) && <div className="stack">{list.map((l) =>
-      <Btn key={l.id} className="primary big" isDisabled={!!busy} onPress={() => pick(l)}>{l.name}</Btn>)}</div>}
+    {Array.isArray(list) && <div className="stack">{list.map((l,i) =>
+      <Btn key={l.id} className="primary big" isDisabled={!!busy} onPress={() => pick(l)}>
+        {l.name}{list.some(o => o !== l && o.name === l.name) && ' · Game ' + (i+1) + ' · ' + new Date(l.created).toLocaleDateString()}
+      </Btn>)}</div>}
     {busy && <p role="status">Getting {busy}'s progress…</p>}
     {err && <p role="alert">{err}</p>}
+    <a className="btn small" href={recoveryPath}>Find my progress</a>
     <Btn className="quiet" isDisabled={!!busy} onPress={onNew}>Someone new</Btn>
   </Boarding>;
 }
@@ -48,8 +49,8 @@ export function CloudCard({ name }: { name: string }) {
   const lk = useLink();
   const [others, setOthers] = useState<Learner[] | null>(null);
   const [msg, setMsg] = useState('');
-  if (!s.checked || s.me === undefined) return null;
-  const signIn = `/.auth/login/aad?post_login_redirect_uri=${encodeURIComponent(location.origin + '/')}`;
+  if (!s.checked || (!hosted && s.me === undefined)) return null;
+  const signIn = familyLogin;
   if (!s.me || !isFamily(s.me)) return <section className="card stack">
     <h2>Sign-in and cloud copy</h2>
     <p style={{ margin: 0 }}>This device is not signed in right now. The app keeps working and saves on this device. Sign in to keep the family cloud copy up to date and to get new versions.</p>
@@ -64,6 +65,7 @@ export function CloudCard({ name }: { name: string }) {
   return <section className="card stack">
     <h2>Sign-in and cloud copy</h2>
     <p style={{ margin: 0 }}>Signed in as <b>{s.me.userDetails}</b>.</p>
+    <a className="btn small" href={recoveryPath}>Find my progress</a>
     {lk ? <>
       <p style={{ margin: 0 }}>{name}'s progress is saved on this device and in your family's cloud copy. It opens on any device where a family member signs in.</p>
       <p role="status" className="tagline">{line}</p>
@@ -80,7 +82,10 @@ export function CloudCard({ name }: { name: string }) {
       <div className="row"><Btn className="primary small" onPress={() => attempt(() => createAndLink(name))}>Save {name} to the cloud</Btn>
         <Btn className="small" onPress={load}>Already saved from another device?</Btn></div>
       {others && <div className="stack">
-        {others.length ? others.map((o) => <Btn key={o.id} className="small" onPress={() => attempt(() => link(o.id, 'join'))}>Add this device's progress to {o.name}</Btn>)
+        {others.length ? others.map((o) => <div key={o.id} className="stack">
+          <Btn className="primary small" onPress={() => attempt(() => openLearner(o.id))}>Open {o.name}</Btn>
+          <Btn className="quiet small" onPress={() => attempt(() => link(o.id, 'join'))}>Add this device's progress to {o.name}</Btn>
+        </div>)
           : <p className="tagline">Nobody is saved in the cloud copy yet.</p>}
       </div>}
     </>}
@@ -134,6 +139,7 @@ function SaveLocation() {
   return <>
     <strong>{learner && <span className="save-learner">{learner}</span>}{status}</strong>
     <p>Every answer is saved the moment you give it. Your place in a game stays on this device.</p>
+    {(hosted || cloud.me !== undefined) && <a className="btn small" href={recoveryPath}>Find my progress</a>}
   </>;
 }
 

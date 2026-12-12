@@ -73,6 +73,7 @@ function tone(freq: number, at: number, dur: number, gain = 0.05, type: Oscillat
 }
 export const sfx = {
   good: () => { tone(659, 0, 0.35); tone(988, 0.1, 0.5); },
+  song: (pitch: number) => { tone(pitch, 0, .63, .045); tone(pitch * 2, .07, .52, .012); },
   lantern: () => tone(784, 0, 0.6, 0.04, 'triangle'),
   place: () => { tone(392, 0, 0.25, 0.06, 'triangle'); tone(523, 0.08, 0.4, 0.05); },
   finish: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.7, 0.045)),

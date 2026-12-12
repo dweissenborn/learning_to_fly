@@ -2,7 +2,7 @@
 // it kindly and it picks up next time), then lessons on the next skill: a re-check if a skill stalled, a warm-up review,
 // a worked example, a few together, then his turn. A miss opens the named next step for one more try; a second miss
 // shows the answer (LTF-38). Sessions finish like reading's: the journey moves and he adds to his island.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { ALL_SKILLS, mulberry32, pointsFor, RULES, type Progress } from '@wayfinder/engine';
 import type { AnswerEvent, LogEvent } from '@wayfinder/schema';
@@ -10,7 +10,7 @@ import { useFlightLeg, Bookmark, useTimeOnQuestion, useBookmarkRef, useBookmarkS
 import { choicesFor, judge, makeProblem, mathMinMs, SETTINGS, STORY_SKILLS, storyFor, type Entry, type MathProblem, type Setting } from '../engine/math';
 import { checkinNext, deriveMath } from '../engine/mathPath';
 import type { MathSettings } from '../settings';
-import { FractionBar, Keypad, MATH_HINT, MATH_NAME, TimesTable } from './MathView';
+import { FractionBar, Keypad, keypadEntry, MATH_HINT, MATH_NAME, TimesTable } from './MathView';
 
 type Phase = 'placement' | 'recheck' | 'warmup' | 'together' | 'yourturn';
 const TOGETHER = 3, YOURTURN = 5;
@@ -60,6 +60,13 @@ function MathItem({ p, phase, guide, ramp = false, guessCheck = false, story, pl
   const quiet = phase === 'placement' || phase === 'recheck'; // a check: no right or wrong shown, no second try, no help
   const showChoices = !quiet && (ramp || help >= 1);
   const done = state === 'right' || state === 'helped' || state === 'shown' || state === 'answered';
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (state && feedback.current?.firstElementChild) feedback.current.scrollIntoView({ block: 'center' });
+  }, [state]);
+  const spoken = p.op === 'equiv'
+    ? p.a[0] + ' over ' + p.a[1] + ' equals what number over ' + p.b[0] + '? Find the top number.'
+    : p.prompt.replace('÷', ' divided by ').replace('×', ' times ').replaceAll('/', ' over ');
   const submit = (e: Entry, chosen: boolean) => {
     if (done) return;
     const r = judge(p, e);
@@ -86,17 +93,17 @@ function MathItem({ p, phase, guide, ramp = false, guessCheck = false, story, pl
       <div className="row math-story-head"><span className="math-story-pic" aria-hidden>{story.emoji}</span>
         <SpeakBtn lines={story.lines} k={'ms-' + p.prompt} label="" className="small iconbtn" /></div>
       {story.lines.map(l => <p key={l} style={{ margin: 0 }}>{l}</p>)}</div>
-      : <div className="row"><p className="math-prompt" style={{ flex: 1 }}>{p.prompt}</p><SpeakBtn lines={[p.prompt.replace('÷', 'divided by').replace('×', 'times')]} k={'m-' + p.prompt} label="" className="small iconbtn" /></div>}
+      : <div className="row"><p className="math-prompt" style={{ flex: 1 }}>{p.prompt}</p><SpeakBtn lines={[spoken]} k={'m-' + p.prompt} label="" className="small iconbtn" /></div>}
     {p.bar && <FractionBar {...p.bar} />}
     {showChoices && <div className="tiles math-choices" role="group" aria-label="Choices">{options.map((o) =>
       <Btn key={o.text} className={`big ${state === 'shown' && o.right ? 'on' : ''}`} isDisabled={done} onPress={() => submit(o.entry, true)}>{o.text}</Btn>)}</div>}
-    {(quiet || !ramp) && <Keypad key={p.prompt + (state === 'shown' ? '-shown' : '')} shape={p.shape} wholeOptional={p.form !== 'mixed'} value={v} onChange={(x) => { if (!done) { setV(x); if (state === 'fill') setState(null); } }} onCheck={() => submit(v, false)} />}
+    {(quiet || !ramp) && <Keypad key={p.prompt + (state === 'shown' ? '-shown' : '')} shape={p.shape} givenBottom={p.op === 'equiv' ? p.b[0] : undefined} wholeOptional={p.form !== 'mixed'} value={v} onChange={(x) => { if (!done) { setV(x); if (state === 'fill') setState(null); } }} onCheck={() => submit(keypadEntry(p, v), false)} />}
     {help > 0 && !done && <div className="feedback hint appear" aria-live="polite"><Guide id={guide} mood="think" size={44} /><div className="stack" style={{ gap: '0.4rem' }}>
       <span><b>{HELP_STEP[help]}</b>{help === 2 && ` ${workedSteps(p)[0]}`}</span>
       {help === 3 && <ol className="math-steps">{workedSteps(p).map((x) => <li key={x}>{x}</li>)}</ol>}
     </div></div>}
-    <div aria-live="polite" className="stack">
-      {state === 'fill' && <div className="feedback neutral appear"><Guide id={guide} size={44} /><span>Fill in every box first.</span></div>}
+    <div aria-live="polite" ref={feedback} className="stack">
+      {state === 'fill' && <div className="feedback neutral appear"><Guide id={guide} size={44} /><span>{p.op === 'equiv' ? 'Fill in the top number.' : 'Fill in every box first.'}</span></div>}
       {state === 'clue' && <div className="feedback hint appear"><Guide id={guide} mood="think" size={44} /><span>{error} Try once more.</span></div>}
       {state === 'right' && <div className="feedback good appear"><Guide id={guide} mood="happy" size={44} /><span><b>Right.</b></span></div>}
       {state === 'helped' && <div className="feedback neutral appear"><Guide id={guide} size={44} /><span>{help ? 'You found it with help.' : 'You found it with the clue.'}</span></div>}

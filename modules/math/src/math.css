@@ -30,3 +30,16 @@
 .math-story-head { justify-content: space-between; }
 .tiles.math-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); }
 .math-choices .btn.big { min-width: 0; padding-inline: .45em; }
+
+.kp-given { font-size: 1.5rem; text-align: center; line-height: 1.15; }
+.math-item .feedback { scroll-margin-block: 6rem; }
+@media (max-width: 640px) {
+  .shell:has(.math-item) .strand-math.topbar { padding-block: .2rem; min-height: 0; }
+  .shell:has(.math-item) > main { padding-top: .3rem; gap: .45rem; }
+  .math-item, .math-item .keypad { gap: .42rem; }
+  .math-item .kp-keys { gap: .32rem; }
+  .math-item .kp-key { font-size: 1.17rem; min-height: max(46px,2.4rem); padding-block: .2rem; }
+  .math-item .kp-box { min-height: max(44px,2.3rem); font-size: 1.24rem; }
+  .math-item .keypad .big { min-height: max(48px,2.6rem); padding-block: .38rem; }
+  .math-item .math-prompt { font-size: 1.32rem; margin-block: .2rem; }
+}

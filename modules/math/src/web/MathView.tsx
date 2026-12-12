@@ -41,9 +41,13 @@ export const MATH_HINT: Record<MathError, string> = {
   'flipped-both': 'Keep the first fraction as it is. Flip only the second one.',
 };
 
-export function Keypad({ shape, value, onChange, onCheck, wholeOptional }: { shape: MathProblem['shape']; value: Entry; onChange: (e: Entry) => void; onCheck: () => void; wholeOptional?: boolean }) {
-  const boxes = BOXES[shape];
-  const [at, setAt] = useBookmarkState<Box>('box', shape === 'mixed' ? 'num' : boxes[0]);
+// The denominator is part of the question. Only the missing numerator is learner input.
+export const keypadEntry = (p: MathProblem, v: Entry): Entry => p.op === 'equiv' ? { ...v, den: String(p.b[0]) } : v;
+
+export function Keypad({ shape, givenBottom, value, onChange, onCheck, wholeOptional }: { givenBottom?: number; shape: MathProblem['shape']; value: Entry; onChange: (e: Entry) => void; onCheck: () => void; wholeOptional?: boolean }) {
+  const boxes: Box[] = givenBottom ? ['num'] : BOXES[shape];
+  const [selected, setAt] = useBookmarkState<Box>('box', shape === 'mixed' ? 'num' : boxes[0]);
+  const at = boxes.includes(selected) ? selected : boxes[0];
   const name: Record<Box, string> = { whole: shape === 'remainder' || shape === 'whole' ? 'Answer' : wholeOptional ? 'Whole number, if there is one' : 'Whole number', num: 'Top number', den: 'Bottom number', rem: 'Remainder' };
   const type = (k: string) => onChange({ ...value, [at]: ((value[at] ?? '') + k).slice(0, 3) });
   const del = () => onChange({ ...value, [at]: (value[at] ?? '').slice(0, -1) });
@@ -54,13 +58,14 @@ export function Keypad({ shape, value, onChange, onCheck, wholeOptional }: { sha
     <div className="kp-answer" role="group" aria-label="Your answer">
       {boxes.includes('whole') && box('whole')}
       {shape === 'remainder' && <><span className="kp-r" aria-hidden>r</span>{box('rem')}</>}
-      {boxes.includes('num') && <span className="kp-frac">{box('num')}<span className="kp-bar" aria-hidden />{box('den')}</span>}
+      {boxes.includes('num') && <span className="kp-frac">{box('num')}<span className="kp-bar" aria-hidden />
+        {givenBottom ? <strong className="kp-given"><span className="sr-only">Bottom number </span>{givenBottom}</strong> : box('den')}</span>}
     </div>
     <div className="kp-keys" role="group" aria-label="Keypad">
       {['7', '8', '9', '4', '5', '6', '1', '2', '3'].map((k) => <Btn key={k} className="kp-key" onPress={() => type(k)}>{k}</Btn>)}
       <Btn className="kp-key" aria-label="Delete" onPress={del}>⌫</Btn>
       <Btn className="kp-key" onPress={() => type('0')}>0</Btn>
-      <Btn className="kp-key" aria-label="Next box" onPress={() => setAt(boxes[(boxes.indexOf(at) + 1) % boxes.length])}>→</Btn>
+      {boxes.length > 1 && <Btn className="kp-key" aria-label="Next box" onPress={() => setAt(boxes[(boxes.indexOf(at) + 1) % boxes.length])}>→</Btn>}
     </div>
     <Btn className="primary big" onPress={onCheck}>Check</Btn>
   </div>;
@@ -92,7 +97,7 @@ export function MathPreview() {
           <Heading slot="title" style={{ margin: 0 }}>{MATH_NAME[p.skill]}</Heading>
           <p className="math-prompt">{p.prompt}</p>
           {p.bar && <FractionBar {...p.bar} />}
-          <Keypad key={p.prompt} shape={p.shape} wholeOptional={p.form !== 'mixed'} value={v} onChange={(x) => { setV(x); setRes(null); }} onCheck={() => setRes(judge(p, v))} />
+          <Keypad key={p.prompt} shape={p.shape} givenBottom={p.op === 'equiv' ? p.b[0] : undefined} wholeOptional={p.form !== 'mixed'} value={v} onChange={(x) => { setV(x); setRes(null); }} onCheck={() => setRes(judge(p, keypadEntry(p, v)))} />
           <div aria-live="polite">{res && <p className={`feedback ${res.right ? 'good' : 'neutral'}`} style={{ margin: 0 }}>{said(res)}</p>}</div>
           <div className="row"><Btn className="small" onPress={() => open(p.skill)}>New problem</Btn><Btn className="small" onPress={() => { setV(p.answer!); setRes(null); }}>Show the answer</Btn>
             <span className="spacer" /><Btn className="quiet" onPress={() => setP(null)}>Close</Btn></div>

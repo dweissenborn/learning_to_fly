@@ -1460,3 +1460,53 @@ test('a flight cut short by a reload waits for him: he carries on at the same qu
   await expect(page.getByRole('button', { name: 'Carry on where I was →' })).toBeVisible();
   expect((await sessionLog()).filter(session).map((l) => l.split(' ')[0])).toEqual(['start', 'finish', 'start', 'start', 'stop']);
 });
+
+test('Find my progress previews a same-name learner without a write and can return to a device-only game', async ({ page }) => {
+  await onboard(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  await button('Fly the mail').click();
+  await button('Add one').click();
+  const repo = memoryRepo();
+  const settings = await page.evaluate(async () => {
+    const req = indexedDB.open('wayfinder');
+    await new Promise<void>(r => { req.onsuccess = () => r(); });
+    const db = req.result;
+    const row = db.transaction('kv').objectStore('kv').get('settings');
+    const value = await new Promise<Record<string, unknown>>(r => { row.onsuccess = () => r(row.result.value); });
+    db.close();
+    return value;
+  });
+  for (const id of ['older', 'today']) {
+    await createLearner(repo, { id, name: 'Tester' });
+    await sync(repo, { learner: id, settings, events: id === 'older' ? [
+      { type: 'answer', skill: 'math:FR2', phase: 'placement', id: 'old-answer', session: 'earlier', module: 'math', ts: 1700010000000, correct: true },
+    ] : [] });
+  }
+  await familyDevice(page, repo);
+  const posts: Record<string, unknown>[] = [];
+  page.on('request', r => { if (r.url().endsWith('/api/sync')) posts.push(r.postDataJSON()); });
+  await page.goto('/?recover=1');
+  await button(/Tester · Game 2/).click();
+  await expect(page.getByText(/0 answers · 0 notes/)).toBeVisible();
+  await button(/Tester · Game 1/).click();
+  await expect(page.getByText(/1 answer · 0 notes/)).toBeVisible();
+  expect(posts).toEqual([{ learner: 'today', since: 0 }, { learner: 'older', since: 0 }]);
+  await axe(page, 'check a saved learner');
+  await button('Open saved game').click();
+  await expect(button(/Start reading/)).toBeVisible();
+  await button('Save').click();
+  await page.getByRole('link', { name: 'Find my progress' }).click();
+  await button('Find games on this device').click();
+  await expect(button(/Current · Tester · 1 answer/)).toBeVisible();
+  await button(/Open · Tester · 0 answers/).click();
+  await button('Fly the mail').click();
+  await expect(page.getByText('1 lamp', { exact: true })).toBeVisible();
+});
+
+test('a signed-out family can reach Microsoft from check-in and recovery', async ({ page }) => {
+  await page.route('**/.auth/me', route => route.fulfill({ json: { clientPrincipal: null } }));
+  for (const url of ['/', '/?recover=1']) {
+    await page.goto(url);
+    await expect(page.getByRole('link', { name: 'Sign in with Microsoft' })).toHaveAttribute('href', /\.auth\/login\/aad\?post_login_redirect_uri=/);
+  }
+});

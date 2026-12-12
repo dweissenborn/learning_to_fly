@@ -1,3 +1,4 @@
+import { recoveryPath, familyLogin, hosted } from './Recovery';
 // First run: the adult sets up, the learner picks a guide and interests, then a short scouting trip places him by profile (R1).
 import { useEffect, useState } from 'react';
 import { Button } from 'react-aria-components';
@@ -16,6 +17,7 @@ type Step = 'hello' | 'guide' | 'interests' | 'comfort' | 'scout' | 'words' | 'r
 
 export function Onboarding({ settings, startAt = 'hello', onDone, onSettings }: { onSettings?: () => void; settings: Settings; startAt?: Step; onDone: () => void }) {
   const [step, setStep] = useState<Step>(startAt);
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
   const [name, setName] = useState(settings.name);
   const [pin, setPin] = useState(settings.pin);
   const [scores, setScores] = useState(settings.scout ?? { word: 0, reading: 0, listening: 0 });
@@ -55,6 +57,10 @@ export function Onboarding({ settings, startAt = 'hello', onDone, onSettings }: 
 
   if (step === 'hello') return <Boarding>
       <h1>Pilot check-in</h1>
+      {(hosted || cloud.me !== undefined) && <>
+        <p className="privacy">Played before? Look for your saved game first.</p>
+        <a className="btn small" href={family ? recoveryPath : familyLogin}>{family ? 'Find my progress' : 'Sign in with Microsoft'}</a>
+      </>}
       <div className="field"><label htmlFor="nick">The learner's nickname</label><input id="nick" placeholder="Pick a nickname" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></div>
       <div className="field"><label htmlFor="pin">Grown-up code <span className="muted">(optional)</span></label><input id="pin" placeholder="4 digits" type="password" className="input" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} autoComplete="off" /></div>
       <Btn className="sun-btn" isDisabled={!name.trim()} onPress={async () => {

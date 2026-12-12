@@ -163,3 +163,51 @@
 .mail-wildlife:is([data-letter="2"],[data-letter="4"]) { background-position: right center; }
 .mail-wildlife[data-letter="5"] { background: url(./calf.webp) center / contain no-repeat; }
 :root[data-motion="full"] .mail-wildlife { animation: wave-in .72s .36s ease-out both; }
+
+/* The painting itself is a shortcut. The labelled controls stay in the same order under it. */
+.cove-places { position: absolute; inset: 0; cursor: pointer; }
+.song-world .night-frame { aspect-ratio: 2.2; }
+.song-world .night-frame > .land { width: 100%; height: auto; top: -3cqw; }
+.song-world .beats {
+  display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 1cqw; list-style: none;
+  margin: 1rem 0 .65rem; padding: 0;
+}
+.beats li {
+  display: grid; place-items: center; aspect-ratio: 1; min-width: 0; border: 2px dashed var(--flight-edge); border-radius: 30%;
+  background: var(--paper); font-size: .88rem; color: var(--muted); font-weight: 800;
+}
+.beats li:has(.sky-pal,img) { border-style: solid; }
+.beats li[aria-current] { background: var(--gold); box-shadow: 0 0 0 2px var(--sky-ink); }
+.song-world [data-whale="mum"] { scale: -1 1; }
+.song-world [data-whale="pip"] { scale: .76; }
+.beats :is(.sky-pal,img) { width: 9.7cqw; }
+.singers { display: flex; justify-content: center; flex-wrap: wrap; gap: .4rem; }
+.singers .btn {
+  flex: 1 1 3.5rem; max-width: 8rem; padding: .38rem .12rem; gap: .22rem;
+  line-height: 1.2; flex-direction: column; border-radius: 18px; border: 2px solid var(--flight-edge);
+}
+.singers :is(.sky-pal,img) { width: min(2.8rem,13cqw); aspect-ratio: 1; object-fit: contain; }
+.singers .btn[data-disabled] { opacity: .82; }
+.beat-caption { font-size: .88rem; font-weight: 700; color: var(--accent-deep); text-align: center; margin-top: .65rem; }
+.song-echo { filter: drop-shadow(0 1px 4px #07235e); }
+:root[data-motion="full"] .song-echo g g { animation: whale-bubbles .72s ease-out both; }
+:root[data-motion="full"] .song-echo ellipse { transform-origin: 0 23px; animation: whale-ring .8s ease-out both; }
+:root[data-motion="full"] .song-echo > g > path { animation: whale-note .9s ease-out both; }
+@keyframes whale-bubbles { from { translate: 0 24px; opacity: .15; } to { translate: 0 -20px; opacity: 0; } 35% { opacity: 1; } }
+@keyframes whale-ring { from { scale: .4; } to { scale: 1.65; opacity: 0; } }
+@keyframes whale-note { from { translate: 0 25px; } to { translate: 0 -42px; opacity: .86; } }
+@container (width < 26rem) {
+  .singers .btn { font-size: .8rem; flex-basis: 3.2rem; }
+  .singers { gap: .25rem; }
+}
+
+.song-controls { display: flex; gap: .5rem; flex-wrap: wrap; margin: .65rem 0; }
+.song-controls .btn { flex: 1 1 auto; line-height: 1.22; min-height: 44px; }
+.song-world .night-frame { scroll-margin-top: 4rem; }
+@container (width < 20rem) {
+  .song-controls .btn { padding: .32rem .45rem; font-size: .81rem; }
+}
+@media (max-width: 400px), (max-height: 499px) {
+  .shell:has(.song-world) > .activity-tools { position: static; }
+  .song-world .night-frame { scroll-margin-top: .35rem; }
+}

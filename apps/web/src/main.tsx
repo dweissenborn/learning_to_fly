@@ -9,5 +9,9 @@ import './styles.css';
 import './flight/flight.css';
 import { App, Safe } from './App';
 import { GearProvider } from './gear';
+import { Recovery } from './Recovery';
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Safe><GearProvider><App /></GearProvider></Safe></StrictMode>);
+const recovering = new URLSearchParams(location.search).has('recover');
+createRoot(document.getElementById('root')!).render(<StrictMode><Safe>
+  {recovering ? <Recovery /> : <GearProvider><App /></GearProvider>}
+</Safe></StrictMode>);

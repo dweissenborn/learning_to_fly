@@ -124,10 +124,10 @@ test('a fraction lesson naturally offers both an independent story and its plain
     const prompt = await p.locator('.math-prompt').innerText();
     const [n, d, target] = prompt.match(/\d+/g)!.map(Number);
     if (!plain) await button(p, 'Show the story').click();
-    for (const [label, value] of [['Top number', n * target / d], ['Bottom number', target]] as const) {
-      await button(p, new RegExp('^' + label)).click();
-      for (const digit of String(value)) await keys.getByRole('button', { name: digit, exact: true }).click();
-    }
+    await expect(p.locator('.kp-given')).toContainText(String(target));
+    await expect(button(p, /^Bottom number/)).toHaveCount(0);
+    await button(p, /^Top number/).click();
+    for (const digit of String(n * target / d)) await keys.getByRole('button', { name: digit, exact: true }).click();
     await button(p, 'Check').click(); await button(p, 'Next').click();
   }
   const turns = (await logAndMail(p)).answers.filter(e => e.phase === 'yourturn' && e.session !== 'prior');

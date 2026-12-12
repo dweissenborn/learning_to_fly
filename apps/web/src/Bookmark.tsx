@@ -53,6 +53,14 @@ export function loadBookmarks() {
   });
 }
 
+// Called from the grown-ups' data screen, where no game board is mounted.
+export function reloadBookmarks() {
+  ready = undefined;
+  loaded = false;
+  pages.clear();
+  return loadBookmarks();
+}
+
 /** One current page per activity or question. These rows never enter the family outbox. */
 export function Bookmark({ name, page = '', children }: { name: string; page?: string; children: ReactNode }) {
   const [hydrated, setHydrated] = useState(loaded);

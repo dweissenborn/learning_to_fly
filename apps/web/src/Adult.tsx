@@ -4,9 +4,10 @@ import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { Item, LogEvent, SkillId, Strand } from '@wayfinder/schema';
 import { ALL_SKILLS, checkupResults, dayKey, delayEffect, errorPatterns, flightPeak, flightPoints, focusSkill, formatEffect, FRESH_LOW, freshness, gate, GEAR, gearState, guessing, hintNeed, ideasUse, insights, interestEffect, journeyPosition, levelFor, placementSupports, reasonRecord, recountTrend, sessionActivity, skillsOf, statusOf, STEP_LABEL, strandOf, tagAccuracy, trend, type Insight, type Progress, type StepName, PICTURE_COST, RULES, retellEffect, supportEffect, weekly } from '@wayfinder/engine';
 import { finishedCount, JOURNEY, journeyNow, routeLabel, repace } from './journey';
-import { deleteNote, exportAll, importAll, log, saveSettings, updateNote, useAllModuleSettings, useNotes, wipeAll, type GuideId, type Settings } from './db';
+import { backupFile, deleteNote, importAll, readBackup, log, saveSettings, updateNote, useAllModuleSettings, useNotes, wipeAll, type GuideId, type Settings } from './db';
 import { deleteEverywhere, useLink } from './cloud';
 import { CloudCard } from './CloudScreens';
+import { reloadBookmarks } from './Bookmark';
 import { pool, SKILL, STRAND, today, TOPICS } from './content';
 import { creditLine } from './Passage';
 import { ItemView } from './ItemView';
@@ -723,9 +724,12 @@ function DataTab({ name, onReport }: { name: string; onReport: () => void }) {
   const [msg, setMsg] = useState('');
   const [confirm, setConfirm] = useState('');
   const linked = useLink();
-  const download = async () => {
-    const blob = new Blob([JSON.stringify(await exportAll(), null, 2)], { type: 'application/json' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `learning-to-fly-${new Date().toISOString().slice(0, 10)}.json` });
+  const [file, setFile] = useState<File>();
+  const [usePreferences, setUsePreferences] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const download = async (game: boolean) => {
+    const blob = new Blob([await backupFile(game)], { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `learning-to-fly-${game ? 'game-' : ''}${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -738,14 +742,30 @@ function DataTab({ name, onReport }: { name: string; onReport: () => void }) {
     </section>
     <section className="card stack">
       <h2>Export and import</h2>
-      <p className="tagline">{linked ? 'Progress is also in the family cloud copy. Export a file to keep your own backup.' : 'Everything lives in this browser. Export a file to keep a backup or to move to another device.'}</p>
-      <Btn onPress={download}>Export everything (JSON)</Btn>
+      <p className="tagline">Keep a private file for {name}. A game backup includes learning records, settings, notes, unfinished writing, flight stamps and saved games. Both files leave out photo cues, the grown-ups’ code and sign-in details.</p>
+      <Btn className="primary" onPress={() => download(true)}>Download game backup</Btn>
+      <Btn onPress={() => download(false)}>Export learning records (JSON)</Btn>
       <label className="field"><span className="label">Import a Learning to Fly file</span>
-        <input type="file" accept="application/json" onChange={async (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          try { await importAll(JSON.parse(await file.text())); setMsg('Imported.'); } catch (err) { setMsg((err as Error).message); }
-        }} /></label>
+        <input type="file" accept="application/json" disabled={restoring} onChange={e => { setFile(e.target.files?.[0]); setUsePreferences(false); setMsg(''); }} /></label>
+      {file && <>
+        <p className="tagline">Check that this file belongs to {name}. A game backup fills missing records and places. It keeps this learner’s existing games. Older learning record files can replace matching notes.</p>
+        <label className="row"><input type="checkbox" checked={usePreferences} onChange={e => setUsePreferences(e.target.checked)} />
+          Use the file’s settings and journey choices. Keep this learner’s name and grown-ups’ code.</label>
+        <Btn isDisabled={restoring} onPress={async () => {
+          setRestoring(true);
+          try {
+            const data = readBackup(await file.text());
+            const kept = await importAll(data, usePreferences);
+            if (data.version === 2) {
+              setMsg('Restored missing progress. ' + kept + ' existing game or activity settings kept.');
+              setFile(undefined);
+              // The running game holds bookmarks in memory. Read the committed copy before returning.
+              await reloadBookmarks();
+            } else setMsg('Imported.');
+          } catch (err) { setMsg((err as Error).message); }
+          finally { setRestoring(false); }
+        }}>Import for {name}</Btn>
+      </>}
       {msg && <p role="status">{msg}</p>}
     </section>
     <section className="card stack">

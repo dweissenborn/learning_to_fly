@@ -157,23 +157,32 @@ function Approach({ leg, light }: { leg: Leg; light: number }) {
   </>;
 }
 
+export function IslandView({ finished, children }: { finished: Leg[]; children: ReactNode }) {
+  return <div className="night-frame" data-map="true">
+    <img className="land" src={cove} alt="" />
+    <Lights finished={finished} />
+    {children}
+  </div>;
+}
+
 export function NightSky({ leg, finished, light, landed, island, route, model, children }: {
   leg: Leg; finished: Leg[]; landed: boolean; island: boolean; light?: number;
   route: ReturnType<typeof routeOf>; model: boolean; children: ReactNode;
 }) {
-  const destination = island || (landed && leg !== 'song');
+  if (island) return <IslandView finished={finished}>{children}</IslandView>;
+  const destination = landed && leg !== 'song';
   const friend = leg === 'song' || leg === 'mist' ? null : leg;
-  return <div className="night-frame" data-arrived={landed} data-map={island} data-plot={light !== undefined}>
+  return <div className="night-frame" data-arrived={landed} data-plot={light !== undefined}>
     <img className="land" src={destination ? cove : aurora} alt="" />
     {destination && <Lights finished={finished} />}
-    {!island && !landed && <>
+    {!landed && <>
       <div className="sky-spark" aria-hidden />
       {light === undefined ? <StarTrail /> : <PathLights light={light} steps={route.steps} model={model} />}
       <img alt="" className="chart-plane" src={plane}
         style={{ left: light === undefined ? '18%' : Math.min(90, Math.max(10, xAt(light)/10)) + '%', scale: route.target >= route.steps[0] ? '-1 1' : '1' }} />
       {leg === 'mist' && <img alt="" className="pip-guide" src={calf} />}
     </>}
-    {friend && !island && <Animal id={friend} />}
+    {friend && <Animal id={friend} />}
     {landed && <>
       {leg === 'song' && <img alt="" className="leaping-pip" src={calf} />}
       <img alt="" className="fog-bank far-bank" src={mist} />

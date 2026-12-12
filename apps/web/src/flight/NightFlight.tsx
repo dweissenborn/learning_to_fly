@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useBookmarkState } from '../Bookmark';
-import { useSettings } from '../db';
-import { sfx, speak, stopSpeaking } from '../media';
-import { Btn, SpeakBtn } from '../ui';
+import { sfx, stopSpeaking } from '../media';
+import { Btn } from '../ui';
 import { chart, landmarks, names, routeOf, stops, type Leg, type Sign } from './starChart';
 import { Animal, NightSky, SkyChoice, StarTrail } from './NightSky';
+import { WhaleSong } from './WhaleSong';
+import { FlightVoice } from './FlightVoice';
 import './night.css';
 
 type Draft = { plotting?: boolean; light: number; hint?: boolean; model?: boolean; missed?: boolean };
@@ -13,15 +14,6 @@ type ChartBook = {
   drafts: Partial<Record<Leg, Draft>>;
 };
 const first: ChartBook = { leg: 'song', page: 'flight', finished: [], drafts: {} };
-
-export function FlightVoice({ lines, id }: { lines: string[]; id: string }) {
-  const auto = useSettings()?.readAloud;
-  useEffect(() => {
-    if (auto) void speak(lines, id);
-    return () => stopSpeaking();
-  }, [auto, id]);
-  return <SpeakBtn className="small" lines={lines} k={id} />;
-}
 
 export function StarLink({ onPress }: { onPress: () => void }) {
   const [book] = useBookmarkState('stars', first);
@@ -35,6 +27,7 @@ export function StarLink({ onPress }: { onPress: () => void }) {
 const friends = { arch: 'Otter', tree: 'Moth', shell: 'Puffin' };
 export function NightFlight({ onMail, pictures }: { onMail: () => void; pictures: boolean }) {
   const [book, save] = useBookmarkState('stars', first);
+  const [singing, setSinging] = useState(false);
   const [replay, setReplay] = useState(0);
   const { leg, finished, drafts, page } = book;
   const clue = chart[leg];
@@ -51,7 +44,7 @@ export function NightFlight({ onMail, pictures }: { onMail: () => void; pictures
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [leg, page, plotting]);
+  }, [leg, page, plotting, singing]);
 
   useLayoutEffect(() => {
     if (missed || hint || model) feedback.current?.scrollIntoView({ block: 'nearest' });
@@ -92,6 +85,7 @@ export function NightFlight({ onMail, pictures }: { onMail: () => void; pictures
     ...(island ? stops.map(id => friends[id] + ' at the ' + landmarks[id]) : []),
     ...(!reading && page === 'flight' && model ? [route.model] : [])].filter(Boolean);
 
+  if (singing) return <WhaleSong finished={finished} onExit={() => setSinging(false)} />;
   return <main className="mail-run night-run">
     <div className="row mail-head">
       <h1 ref={heading} tabIndex={-1}>{title}</h1>
@@ -115,11 +109,18 @@ export function NightFlight({ onMail, pictures }: { onMail: () => void; pictures
           </Btn>
           <Btn className="small replay-flight" onPress={() => { stopSpeaking(); setReplay(n => n + 1); }}>Replay flight</Btn>
         </>}
+        {island && <Btn className="sun-btn" onPress={() => setSinging(true)}>Sing with Pip</Btn>}
         {island && <Btn className="small" onPress={() => visit(drafts.mist ? 'mist' : 'song')}>{drafts.song || drafts.mist ? 'Continue Pip’s flight' : 'Find Pip again'}</Btn>}
       </section>
       <div className="night-world">
         <NightSky key={leg + page + replay} leg={leg} finished={finished} landed={landed} island={island}
           light={page === 'flight' && plotting ? light : undefined} route={route} model={!!model}>
+          {island && <div className="cove-places" aria-hidden onClick={e => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width, y = (e.clientY - rect.top) / rect.height;
+            if (y < .56) visit(x < .33 ? 'arch' : x < .72 ? 'tree' : 'shell');
+            else setSinging(true);
+          }} />}
           {reading && <div role="group" className="sky-choices" aria-label={clue.ask}>
             {clue.signs.map(sign => <SkyChoice key={sign} sign={sign} pictures={pictures} onPress={() => choose(sign)} />)}
           </div>}

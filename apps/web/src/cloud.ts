@@ -25,7 +25,7 @@ export const useLink = () => useLiveQuery(async () => ((await db.kv.get('cloud')
 export async function checkSignIn() {
   let me: Me | null | undefined;
   try {
-    const r = await fetch('/.auth/me');
+    const r = await fetch('/.auth/me', { cache: 'no-store' });
     me = r.ok && r.headers.get('content-type')?.includes('json') ? ((await r.json()).clientPrincipal ?? null) : undefined;
   } catch { me = undefined; }
   set({ checked: true, me });
@@ -34,7 +34,7 @@ export async function checkSignIn() {
 export class CloudError extends Error { constructor(readonly status: number) { super(`cloud ${status}`); } }
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   // 'manual': an expired sign-in answers with a redirect to Microsoft, which a fetch must not follow.
-  const r = await fetch(`/api/${path}`, { ...init, redirect: 'manual', headers: { 'content-type': 'application/json' } });
+  const r = await fetch(`/api/${path}`, { ...init, cache: 'no-store', redirect: 'manual', headers: { 'content-type': 'application/json' } });
   if (r.type === 'opaqueredirect' || r.status === 401) throw new CloudError(401);
   if (!r.ok) throw new CloudError(r.status);
   return r.json() as Promise<T>;
@@ -81,14 +81,59 @@ export async function autoSave(name: string) {
   try { if (!(await listLearners()).length) await createAndLink(name); } catch { /* offline or not signed in: try on the next start */ }
 }
 
-/** Open a cloud learner on this device: their local database if there is one, else a new one that fills from the cloud. */
-export async function openLearner(learner: string) {
-  const known = learnerDbs()[learner];
-  if (known) return switchDb(known);
-  const name = `ltf-${learner}`;
-  const d = new DB(name);
-  await d.kv.put({ key: 'cloud', value: { learner, since: 0 } satisfies Link });
-  d.close();
+// A pull with no changes is read-only in api/src/store.js. In particular it never
+// uploads the current browser's settings, outbox or new, same-named learner.
+export const savedCopy = (learner: string) =>
+  api<Pull>('sync', { method: 'POST', body: JSON.stringify({ learner, since: 0 }) });
+
+// An old browser may lose the localStorage index while the game databases survive.
+// Search only this game's databases and match cloud IDs, never nicknames.
+export async function deviceGames() {
+  const games: { id: string; name: string; answers: number; learner?: string }[] = [];
+  if (!indexedDB.databases) return games;
+  for (const { name: id } of await indexedDB.databases()) {
+    if (!id || (id !== 'wayfinder' && !/^ltf-[\da-f-]{36}$/i.test(id))) continue;
+    const local = new DB(id);
+    try {
+      const [profile, link] = await local.kv.bulkGet(['settings', 'cloud']);
+      const settings = profile?.value as { name: string; onboarded: boolean } | undefined;
+      if (!settings?.onboarded) continue;
+      const answers = await local.events.where('type').equals('answer').count();
+      games.push({ id, name: settings.name, answers, learner: (link?.value as Link | undefined)?.learner });
+    } finally { local.close(); }
+  }
+  return games;
+}
+
+export async function openLearner(learner: string, snapshot?: Pull) {
+  // A local pointer can outlive IndexedDB. Reuse it only when both the link and
+  // settings are still there. A known device keeps its own drafts and pending edits.
+  const known = learnerDbs()[learner] ?? (await deviceGames()).find(g => g.learner === learner)?.id;
+  if (known) {
+    const existing = new DB(known);
+    try {
+      const [linked, profile] = await existing.kv.bulkGet(['cloud', 'settings']);
+      if ((linked?.value as Link)?.learner === learner && (profile?.value as { onboarded?: boolean })?.onboarded) {
+        if (snapshot) await existing.kv.put({ key: 'cloud', value: { learner, since: 0 } });
+        rememberDb(learner, known);
+        return switchDb(known);
+      }
+    } finally { existing.close(); }
+  }
+  // Never switch to a blank island if downloading the selected learner failed.
+  const copy = snapshot ?? await savedCopy(learner);
+  if (!copy.settings?.onboarded) throw new Error('No completed setup was saved for this learner.');
+  const name = 'ltf-' + crypto.randomUUID();
+  const fresh = new DB(name);
+  try {
+    await fresh.transaction('rw', [fresh.events, fresh.notes, fresh.kv], async () => {
+      await fresh.events.bulkPut(copy.events);
+      await fresh.notes.bulkPut(copy.notes);
+      await fresh.kv.put({ key: 'settings', value: copy.settings });
+      for (const [id, value] of Object.entries(copy.modules ?? {})) await fresh.kv.put({ key: 'settings:' + id, value });
+      await fresh.kv.put({ key: 'cloud', value: { learner, since: copy.since } satisfies Link });
+    });
+  } finally { fresh.close(); }
   rememberDb(learner, name);
   switchDb(name);
 }

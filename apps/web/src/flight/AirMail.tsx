@@ -3,7 +3,8 @@ import { useBookmarkState } from '../Bookmark';
 import { sfx, stopSpeaking } from '../media';
 import { Btn } from '../ui';
 import { FlightScene, places, ports, start, type Port, type Trip } from './FlightScene';
-import { FlightVoice, NightFlight, StarLink } from './NightFlight';
+import { FlightVoice } from './FlightVoice';
+import { NightFlight, StarLink } from './NightFlight';
 
 type Letter = {
   port: Port; title: string; item: string; clue: string; need: string; total: number; reply: string;

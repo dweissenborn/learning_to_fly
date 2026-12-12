@@ -225,6 +225,9 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
 
   // Read-to-me reads whatever is on screen.
   const readLines = current ? [...passageText(pool.passages.get(current.passage)!), current.prompt]
+    : step === 'plan' ? planSpeech(steps, off).lines
+    : step === 'choose' ? [STEP_META.choose.say, ...options.map(c => c.kind === 'checkup' ? 'Check-up flight'
+      : c.kind === 'gatecheck' ? 'Peak check' : STRAND[c.strand].region + '. ' + STRAND[c.strand].intro)]
     : step === 'watch' && plan?.model ? [plan.model.steps[watchStep].say] : [STEP_META[step].say];
   const helpOn = !!current && (step === 'warmup' || step === 'together' || step === 'yourturn');
   const hintMode: HintMode = step === 'together' ? 'auto' : step === 'gatecheck' || step === 'checkup' ? 'none' : 'request';
@@ -326,12 +329,17 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
   </>;
 }
 
-function PlanStep({ guide, steps, off, onKeep, onGo }: { guide: Settings['guide']; steps: Step[]; off: 'pictures' | 'readAloud' | null; onKeep: () => void; onGo: () => void }) {
+function planSpeech(steps: Step[], off: 'pictures' | 'readAloud' | null) {
   const say = `Here is today's plan. There are ${steps.length} steps. It takes about ten minutes. You can stop at any time.`;
   const test = off === 'pictures' ? 'Test flight: no pictures with the answers for a few flights. Points stay the same.'
     : off === 'readAloud' ? "Test flight: I won't read aloud by myself for a few flights. Tap 🔊 to hear any part. Points stay the same." : '';
-  return <div className="stack">
-    <div className="guide-row"><Guide id={guide} size={72} /><div className="bubble">{say} <SpeakBtn lines={[say, ...(test ? [test] : []), ...steps.map((s) => `${STEP_META[s].label}. ${STEP_META[s].say}`)]} k="plan" label="" className="small iconbtn" /></div></div>
+  return { say, test, lines: [say, ...(test ? [test] : []), ...steps.map(s => STEP_META[s].label + '. ' + STEP_META[s].say)] };
+}
+
+function PlanStep({ guide, steps, off, onKeep, onGo }: { guide: Settings['guide']; steps: Step[]; off: 'pictures' | 'readAloud' | null; onKeep: () => void; onGo: () => void }) {
+  const { say, test, lines } = planSpeech(steps, off);
+  return <div className="stack reading-plan">
+    <div className="guide-row"><Guide id={guide} size={72} /><div className="bubble">{say} <SpeakBtn lines={lines} k="plan" label="" className="small iconbtn" /></div></div>
     {test && <div className="card row test-flight" role="note"><span aria-hidden>🧪</span><span>{test}</span>
       <Btn className="quiet small" onPress={onKeep}>{off === 'pictures' ? 'Keep my pictures' : 'Keep reading aloud'}</Btn></div>}
     <ol className="card stack" style={{ listStyle: 'none', margin: 0 }}>
