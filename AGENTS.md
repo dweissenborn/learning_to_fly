@@ -16,6 +16,8 @@ Start by reading the repository documentation. The short path through the game i
 - Check the actual family backup in `apps/web/src/db.ts`, `cloud.ts`, `questSync.ts`, `questBoards.ts` and `api/src/quests.js`. Register every new side quest in the client and server allowlists. Include only authored game fields and keep unfinished lesson answers, private drafts and photos off this path. Use synthetic learners for development and tests. Do not put a child's data, name, private writing, account details or exports in the repository.
 - Verify a populated previous save, a fresh learner, repeated import, reload during play and a return from another activity. Confirm earlier builds and unfinished work survive. Test automatic upload, a missing acknowledgement, reconnect, fresh-device restore and two same-named learners with a fake family service. Never clear a real profile to test an upgrade.
 
+Test reconnecting before an earlier save returns. The same revision should retry before the periodic sync. Try My island → Fly the mail immediately after another device sends a parade. In WebKit, block service workers for tests that intercept the family API. Test installed updates separately with the worker enabled and a local server answering the family requests.
+
 ## Verify the experience
 
 Use `npm run ci` and the relevant Playwright tests. Run the full desktop and touch-phone suite with `npm run e2e` for a release. Check the built offline app, keyboard focus, narrow and large-text layouts, accessibility and motion off. Inspect animation in motion. Report any checks you could not run. Distinguish local tests, the deployment result and an authenticated family session.

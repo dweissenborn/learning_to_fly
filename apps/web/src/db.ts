@@ -1,5 +1,5 @@
 // Progress lives on this device: an append-only event log, a notes store with retention limits, and settings.
-// The family outbox carries learning records, notes and settings. Game boards stay local.
+// The family outbox carries learning records, notes and settings. Linked side quests use separate receipts.
 import Dexie, { type EntityTable } from 'dexie';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';

@@ -130,7 +130,7 @@ The live site is open only to Microsoft accounts invited to the `family` role (`
 
 To invite someone, open the Static Web App in the Azure portal, then Role management, then Invite. Choose Microsoft Entra ID as the provider, enter their email and the role `family`, and send them the link. The link is valid for up to seven days. The Free plan allows up to 25 invited users. The same can be done with `az staticwebapp users invite --roles family`.
 
-After a grown-up signs in once on a device, the app's offline copy keeps opening without asking again. The app looks for a new version every 30 minutes and whenever it comes back to the front, and switches to it only on the home screen with nothing open, or while it is in the background, never during a session (`apps/web/src/update.ts`). Fetching a new version needs the family sign-in, so while that has expired, the new version arrives after the next sign-in. The grown-ups' Settings shows when the running copy was built.
+After a grown-up signs in once on a device, the app's offline copy keeps opening without asking again. The app looks for a new version every 30 minutes and whenever it comes back to the front, and switches to it only on the home screen with nothing open, never during a session (`apps/web/src/update.ts`). Fetching a new version needs the family sign-in, so while that has expired, the new version arrives after the next sign-in. The grown-ups' Settings shows when the running copy was built.
 
 Pictures (LTF-51) need the app setting `ANTHROPIC_API_KEY`, which only the API reads; without it, the app says pictures are not set up. Set it without printing the app's settings back:
 
@@ -151,7 +151,7 @@ Each device keeps its learner's progress in the browser (IndexedDB), so the app 
 
 If the island looks new after a browser reset, open [Find my progress](https://victorious-hill-0c4aff11e.3.azurestaticapps.net/?recover=1) before making another learner. An invited grown-up signs in with Microsoft. The check lists family games by creation date and previews the number of answers, notes and side quest boards without sending local changes. **Find games on this device** also checks for surviving local games in the current browser profile. Opening an existing game never matches by nickname. A browser whose site data was deleted can recover only what was previously synced or exported.
 
-The cloud copy needs a Cosmos DB for NoSQL account (serverless is enough) with database `learning-to-fly` and container `data`, partitioned on `/learner`. The Static Web App reads the connection string from the app setting `COSMOS_CONNECTION`. `api/test/live-check.mjs` checks a real account end to end.
+The cloud copy needs a Cosmos DB for NoSQL account (serverless is enough) with database `learning-to-fly` and container `data`, partitioned on `/learner`. The Static Web App reads the connection string from the app setting `COSMOS_CONNECTION`. With a configured connection, `api/test/live-check.mjs` uses a disposable learner to check the database adapter. It also saves two versions of a Seal Rocks ticket, retries the older one and checks that the finished act comes back.
 
 ## Licence
 

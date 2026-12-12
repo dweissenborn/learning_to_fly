@@ -7,7 +7,7 @@ import type { Flight } from '../apps/web/src/Session';
 
 /** No speech during tests. */
 export async function quiet({ page }: { page: Page }) {
-  await page.addInitScript(() => { window.speechSynthesis.speak = () => {}; });
+  await page.addInitScript(() => { if (window.speechSynthesis) window.speechSynthesis.speak = () => {}; });
 }
 
 // WCAG 2.2 AA is the plan's baseline: accessibility regressions fail the build.

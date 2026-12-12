@@ -230,7 +230,9 @@ export function useCloudSync(home:boolean) {
   useQuestReturn(home,link?.learner,on && !!quests?.waiting && !needsUpload);
   useEffect(() => {
     void checkSignIn();
-    const online = () => { void checkSignIn().then(() => syncNow()); };
+    // A reconnect can beat the response to the last offline write. Wait for
+    // that attempt to settle so the retry cannot simply join the old request.
+    const online = () => { void Promise.all([running, checkSignIn()]).then(() => syncNow()); };
     const offline = () => set({ state: 'offline' });
     addEventListener('online', online);
     addEventListener('offline', offline);

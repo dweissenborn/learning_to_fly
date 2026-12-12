@@ -17,7 +17,7 @@ type Ledger = {
   saved:Record<string,Receipt>; received:Record<string,number>; waiting:Move[];
 };
 export const questKey = 'quest-sync';
-const keys = questNames.map(name=>'bookmark:'+name);
+const keys = new Set(questNames.map(name=>'bookmark:'+name));
 // The extensions import SaveMenu from the host. Resolve their save hook
 // at startup, after all manifests have loaded, to avoid an import cycle.
 let story:ModuleManifest['questFields'];
@@ -33,12 +33,14 @@ async function ledgerFor(base:DB, learner:string) {
   return ledger?.learner === learner ? ledger : undefined;
 }
 async function localBoards(base:DB) {
-  const rows = await base.kv.bulkGet(keys);
-  const shelf = rows[questNames.indexOf('story-shelf')]?.value as Board | undefined;
+  // Fetch the bookmark range in one read. Individual IndexedDB gets can
+  // outlast a quick visit home on WebKit. Only game keys enter projection.
+  const rows = await base.kv.where('key').startsWith('bookmark:').toArray();
+  const shelf = rows.find(row=>row.key==='bookmark:story-shelf')?.value as Board | undefined;
   const boards = new Map<string,Board>();
   const unreadable = new Set<string>();
   for (const row of rows) {
-    if (!row) continue;
+    if (!keys.has(row.key)) continue;
     const name = row.key.slice('bookmark:'.length);
     const value = project(name,row.value,story,shelf?.fields);
     if (value) boards.set(name,value);

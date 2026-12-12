@@ -12,6 +12,7 @@ function family() {
   const requests: string[] = [];
   const api = {
     legacy: false,
+    beforeLegacyReply: Promise.resolve(),
     repo,
     async add(id: string) {
       await createLearner(repo, { id, name: profile.name });
@@ -30,6 +31,7 @@ function family() {
         if (!api.legacy) return r.fulfill({ json: await sync(repo, body) });
         // An older server can save learning records without acknowledging the new boards.
         const { quests, questAcks, ...old } = await sync(repo, { ...body, quests: undefined });
+        if (body.quests?.length) await api.beforeLegacyReply;
         await r.fulfill({ json: old });
       });
     },
@@ -156,6 +158,29 @@ test('an unacknowledged move survives reconnect and the next move saves automati
   await expect(page.locator('.mail-hold .loaded')).toHaveCount(2);
   await page.context().setOffline(false);
   await expect.poll(cargo, untilSynced).toBe(2);
+});
+
+test('a reconnect during a slow save retries the same move without waiting for the periodic sync', async ({ page }) => {
+  const api = await startMail(page);
+  let release!: () => void;
+  api.legacy = true;
+  api.beforeLegacyReply = new Promise<void>(done => { release = done; });
+  const moves = () => api.requests.flatMap(data => JSON.parse(data).quests ?? []);
+  try {
+    await button(page, 'Add one').click();
+    await expect.poll(() => moves().length, untilSynced).toBe(1);
+    // The network recovers before the older in-flight request has returned.
+    const refreshed = page.waitForResponse('**/.auth/me');
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await (await refreshed).finished();
+  } finally {
+    api.legacy = false;
+    release();
+  }
+  await expect.poll(async () => (await api.copy('first')).quests.length, untilSynced).toBe(1);
+  expect(moves()).toEqual([moves()[0], moves()[0]]);
+  await button(page, 'Save').click();
+  await expect(page.getByRole('dialog', { name:'Save' })).toContainText('1 side quest backed up.');
 });
 
 test('a parade from another device waits for the island without moving flags under his hands', async ({ page }) => {
