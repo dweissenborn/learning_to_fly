@@ -1,11 +1,11 @@
 import { useFlightLeg } from './flight/ActivitySky';
 // One session: the same seven steps in the same order, stoppable at any point without penalty.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { Item, LogEvent, SkillId, Strand } from '@wayfinder/schema';
 import { pointsFor, minReadMs, flightPeak, ALL_SKILLS, checkupDue, choices, flightPoints, gate, isInterest, levelFor, levelPeak, mulberry32, planCheckup, planGateCheck, planSession, RULES, strandOf, testFlight, type Choice, type Progress, type SessionPlan, type StepName, type WordCard as WordCardT } from '@wayfinder/engine';
 import { addNote, buildId, db, log, saveBuild, saveSettings, type GuideId, type Settings } from './db';
-import { pool, passageText, SKILL, STRAND } from './content';
+import { itemPassage, pool, passageText, SKILL, STRAND } from './content';
 import { ItemView, NextSlot, type HintMode, type Result } from './ItemView';
 import { Guide, GUIDES, islandOf, PIECES, pieceById, freeTiles, type Placed } from './art';
 import { Miniature } from './islands/Miniature';
@@ -126,6 +126,12 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
   const points = flightPoints(events), peak = flightPeak(events);
   // LTF-38: fast wrong answers in a row, and when the session began (for ending on a success at a set time).
   const readingPage = useRef<HTMLElement>(null);
+  // Carry on, word cards, and Next can all replace a scrolled screen.
+  // Start at the question in both the page and phone reading area.
+  useLayoutEffect(() => {
+    readingPage.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [step, idx, wordDone]);
   const rapidRun = useRef(0);
   const [pauseAfterAnswer, setPauseAfterAnswer] = useState(false);
   const begun = useRef(resume ? Date.now() - resume.elapsed : 0); // time away does not count toward the set length
@@ -165,8 +171,6 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
     if (s === 'yourturn' && p && !p.yourturn.length && !p.express.length) s = 'finish';
     if (settings.rewardPace === 'step' && !['plan', 'choose', 'warmup'].includes(s)) sfx.lantern();
     setStep(s);
-    readingPage.current?.scrollTo(0, 0);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const nextPhase = (s: Step) => go(({ warmup: 'watch', watch: 'together', together: 'yourturn', yourturn: 'finish', gatecheck: 'finish', checkup: 'finish' } as Record<string, Step>)[s] ?? 'finish');
 
@@ -193,7 +197,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
     if (rapidRun.current >= 2) setPauseAfterAnswer(true);
     // LTF-38: a grown-up can end sessions on a success after a set time, before guessing tends to start.
     if (mode === 'lesson' && settings.endAt && r.firstRight && Date.now() - begun.current >= settings.endAt * 60_000) return go('finish');
-    if (idx + 1 < (lists[step]?.length ?? 0)) { setIdx(idx + 1); readingPage.current?.scrollTo(0, 0); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (idx + 1 < (lists[step]?.length ?? 0)) setIdx(idx + 1);
     else nextPhase(step);
   };
 
@@ -228,7 +232,7 @@ function Flying({ settings, events, progress, onExit, onBreak, resume, strand }:
   };
 
   // Read-to-me reads whatever is on screen.
-  const readLines = current ? [...passageText(pool.passages.get(current.passage)!), current.prompt]
+  const readLines = current ? [...passageText(itemPassage(current).passage), current.prompt]
     : step === 'plan' ? planSpeech(steps, off).lines
     : step === 'choose' ? [STEP_META.choose.say, ...options.map(c => c.kind === 'checkup' ? 'Check-up flight'
       : c.kind === 'gatecheck' ? 'Peak check' : STRAND[c.strand].region + '. ' + STRAND[c.strand].intro)]

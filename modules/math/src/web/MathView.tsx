@@ -44,7 +44,7 @@ export const MATH_HINT: Record<MathError, string> = {
 // The denominator is part of the question. Only the missing numerator is learner input.
 export const keypadEntry = (p: MathProblem, v: Entry): Entry => p.op === 'equiv' ? { ...v, den: String(p.b[0]) } : v;
 
-export function Keypad({ shape, givenBottom, value, onChange, onCheck, wholeOptional }: { givenBottom?: number; shape: MathProblem['shape']; value: Entry; onChange: (e: Entry) => void; onCheck: () => void; wholeOptional?: boolean }) {
+export function Keypad({ shape, givenBottom, value, onChange, onCheck, wholeOptional, locked }: { givenBottom?: number; shape: MathProblem['shape']; value: Entry; onChange: (e: Entry) => void; onCheck: () => void; wholeOptional?: boolean; locked?: boolean }) {
   const boxes: Box[] = givenBottom ? ['num'] : BOXES[shape];
   const [selected, setAt] = useBookmarkState<Box>('box', shape === 'mixed' ? 'num' : boxes[0]);
   const at = boxes.includes(selected) ? selected : boxes[0];
@@ -52,7 +52,7 @@ export function Keypad({ shape, givenBottom, value, onChange, onCheck, wholeOpti
   const type = (k: string) => onChange({ ...value, [at]: ((value[at] ?? '') + k).slice(0, 3) });
   const del = () => onChange({ ...value, [at]: (value[at] ?? '').slice(0, -1) });
   const optional = (b: Box) => b === 'whole' && shape === 'mixed' && wholeOptional; // only the extra box beside a fraction
-  const box = (b: Box) => <ToggleButton key={b} className={`kp-box ${b} ${optional(b) ? 'optional' : ''}`} isSelected={at === b} onChange={() => setAt(b)} aria-label={`${name[b]}: ${value[b] || 'empty'}`}>
+  const box = (b: Box) => <ToggleButton key={b} className={`kp-box ${b} ${optional(b) ? 'optional' : ''}`} isDisabled={locked} isSelected={at === b} onChange={() => setAt(b)} aria-label={`${name[b]}: ${value[b] || 'empty'}`}>
     {value[b] || (!optional(b) && <span aria-hidden className="kp-empty">?</span>)}</ToggleButton>;
   return <div className="stack keypad">
     <div className="kp-answer" role="group" aria-label="Your answer">
@@ -61,13 +61,13 @@ export function Keypad({ shape, givenBottom, value, onChange, onCheck, wholeOpti
       {boxes.includes('num') && <span className="kp-frac">{box('num')}<span className="kp-bar" aria-hidden />
         {givenBottom ? <strong className="kp-given"><span className="sr-only">Bottom number </span>{givenBottom}</strong> : box('den')}</span>}
     </div>
-    <div className="kp-keys" role="group" aria-label="Keypad">
+    {!locked && <div className="kp-keys" role="group" aria-label="Keypad">
       {['7', '8', '9', '4', '5', '6', '1', '2', '3'].map((k) => <Btn key={k} className="kp-key" onPress={() => type(k)}>{k}</Btn>)}
       <Btn className="kp-key" aria-label="Delete" onPress={del}>⌫</Btn>
       <Btn className="kp-key" onPress={() => type('0')}>0</Btn>
       {boxes.length > 1 && <Btn className="kp-key" aria-label="Next box" onPress={() => setAt(boxes[(boxes.indexOf(at) + 1) % boxes.length])}>→</Btn>}
-    </div>
-    <Btn className="primary big" onPress={onCheck}>Check</Btn>
+    </div>}
+    {!locked && <Btn className="primary big" onPress={onCheck}>Check</Btn>}
   </div>;
 }
 
@@ -114,15 +114,14 @@ export function TimesTable() {
   return <>
     <Btn className="small" onPress={() => setOpen(true)}><span aria-hidden>✖️</span> Times table</Btn>
     <ModalOverlay className="overlay" isOpen={open} onOpenChange={setOpen} isDismissable>
-      <Modal><Dialog className="dialog" aria-label="Times table">
-        <div className="stack">
-          <Heading slot="title" style={{ margin: 0 }}>Times table</Heading>
-          <div className="table-wrap" tabIndex={0}><table className="times-table">
-            <thead><tr><th scope="col"><span aria-hidden>×</span><span className="sr-only">times</span></th>{n.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-            <tbody>{n.map((r) => <tr key={r}><th scope="row">{r}</th>{n.map((c) => <td key={c}>{r * c}</td>)}</tr>)}</tbody>
-          </table></div>
-          <div className="row"><span className="spacer" /><Btn className="primary" autoFocus onPress={() => setOpen(false)}>Done</Btn></div>
-        </div>
+      <Modal><Dialog className="dialog stack math-table" aria-label="Times table">
+        <Heading slot="title" style={{ margin: 0 }}>Times table</Heading>
+        <div className="table-wrap" tabIndex={0}><table className="times-table">
+          <thead><tr><th scope="col"><span aria-hidden>×</span><span className="sr-only">times</span></th>{n.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
+          <tbody>{n.map((r) => <tr key={r}><th scope="row">{r}</th>{n.map((c) => <td key={c}>{r * c}</td>)}</tr>)}</tbody>
+        </table></div>
+        <div className="row"><span className="spacer"><span className="table-tip">Scroll across to 12.</span></span>
+          <Btn className="primary" autoFocus onPress={() => setOpen(false)}>Done</Btn></div>
       </Dialog></Modal>
     </ModalOverlay>
   </>;

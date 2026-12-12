@@ -1,5 +1,5 @@
 // A passage: prose with sentence and word highlighting, or a functional text drawn like the real thing.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Passage as P, Sign } from '@wayfinder/schema';
 import { useReading } from './media';
 import { passageText } from './content';
@@ -51,7 +51,7 @@ export function Passage({ passage: p, marks = {}, wordMarks = {}, tap, focus, pi
   const cls = (m?: Mark) => (m === 'hinted' ? 'hl' : m ?? '');
   return <article className={`passage ${tap ? 'tappable' : ''} ${listenOnly ? 'listen-only' : ''}`} aria-label={p.title}>
     <div className="passage-head">
-      {pictures && p.picture && <span className="picture" aria-hidden>{p.picture}</span>}
+      {pictures && p.picture && <span className="passage-symbol" aria-hidden>{p.picture}</span>}
       <h3>{listenOnly ? 'Listen' : p.title}</h3>
       <SpeakBtn lines={passageText({ ...p, sentences })} k={speakKey ?? p.id} label={listenOnly ? 'Hear it again' : 'Read to me'} className="small" />
     </div>
@@ -132,19 +132,49 @@ export function creditLine(p: P) {
 }
 
 // ---------------------------------------------------------------- visuals
+function ReadingTable({ children }: { children: ReactNode }) {
+  const area = useRef<HTMLDivElement>(null);
+  const [left, setLeft] = useState(false);
+  const [right, setRight] = useState(false);
+  function measure() {
+    const el = area.current!;
+    setLeft(el.scrollLeft > 1);
+    setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }
+  useLayoutEffect(() => {
+    const el = area.current!;
+    const size = new ResizeObserver(measure);
+    size.observe(el);
+    size.observe(el.querySelector('table')!);
+    return () => size.disconnect();
+  }, []);
+  const slide = (direction: number) => {
+    const el = area.current!;
+    el.scrollBy(direction * el.clientWidth * .75, 0);
+  };
+  return <>
+    {(left || right) && <div className="column-controls">
+      <Btn className="small" isDisabled={!left} aria-label="Show columns to the left" onPress={() => slide(-1)}>←</Btn>
+      <span>More columns</span>
+      <Btn className="small" isDisabled={!right} aria-label="Show columns to the right" onPress={() => slide(1)}>→</Btn>
+    </div>}
+    <div ref={area} className="table-wrap" tabIndex={0} onScroll={measure}>{children}</div>
+  </>;
+}
+
 function Visual({ p, marks, onRow }: { p: P; marks: Record<number, Mark>; onRow?: (i: number) => void }) {
   const v = p.visual!;
   const rc = (i: number) => `vrow ${marks[i] === 'hinted' ? 'hl' : marks[i] ?? ''}`;
   const rowProps = (i: number) => onRow ? { onClick: () => onRow(i), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRow(i); } }, tabIndex: 0, role: 'button' } : {};
   switch (v.type) {
     case 'signs':
-      return <div className="v-signs">{v.signs.map((s, i) => <div key={i} className={`v-sign ${rc(i)}`} {...rowProps(i)} aria-label={onRow ? s.text : undefined}><SignSvg s={s} /></div>)}</div>;
+      return <div className="v-signs">{v.signs.map((s, i) => <div key={i} className={`v-sign ${rc(i)}`} {...rowProps(i)} aria-label={onRow ? s.text : undefined}><SignFace s={s} /></div>)}</div>;
     case 'table':
-      return <div className="table-wrap" tabIndex={0}><table className="v-table">
-        {v.title && <caption>{v.title}</caption>}
+      return <>{v.title && <h4 className="table-title">{v.title}</h4>}
+      <ReadingTable><table className="v-table" aria-label={v.title}>
         <thead><tr>{v.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{v.rows.map((r, i) => <tr key={i} className={rc(i)} {...rowProps(i)}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>)}</tbody>
-      </table>{v.note && <div className="v-note">{v.note}</div>}</div>;
+      </table></ReadingTable>{v.note && <div className="v-note">{v.note}</div>}</>;
     case 'list': {
       const L = v.ordered ? 'ol' : 'ul';
       return <div>{v.title && <h4 style={{ margin: '0 0 0.4rem' }}>{v.title}</h4>}<L className="v-list">{v.rows.map((r, i) => <li key={i} className={rc(i)} {...rowProps(i)}>{r}</li>)}</L>{v.note && <div className="v-note">{v.note}</div>}</div>;
@@ -172,38 +202,28 @@ function Visual({ p, marks, onRow }: { p: P; marks: Record<number, Mark>; onRow?
 }
 
 const SIGN_FILL = { red: '#c8322f', yellow: '#f4c430', green: '#1f7a4a', blue: '#1f5fa8', white: '#fafafa', orange: '#f28c28', brown: '#7a4a2a', black: '#222' };
-export function SignSvg({ s }: { s: Sign }) {
+export function SignFace({ s }: { s: Sign }) {
   const fill = SIGN_FILL[s.color];
   const ink = ['yellow', 'white', 'orange'].includes(s.color) ? '#111' : '#fff';
+  const style = { backgroundColor: fill, color: ink };
+  const label = `Sign: ${s.text}`;
+  // The sign is the text he has to read. Let it wrap at his chosen size,
+  // including the last line of a timetable or a long safety instruction.
+  if (s.shape === 'rect' || s.shape === 'square') return <span role="img" aria-label={label} className="sign-face sign-board" style={style}>
+    {s.icon && <span aria-hidden>{s.icon}</span>}
+    <span>{s.text}</span>
+  </span>;
   const shape = {
-    octagon: <polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" fill={fill} stroke="#fff" strokeWidth="4" />,
-    triangle: <polygon points="50,6 96,90 4,90" fill={fill} stroke={ink === '#fff' ? '#fff' : '#111'} strokeWidth="4" strokeLinejoin="round" />,
-    diamond: <polygon points="50,3 97,50 50,97 3,50" fill={fill} stroke="#111" strokeWidth="3" />,
-    circle: <circle cx="50" cy="50" r="46" fill={fill} stroke={ink === '#fff' ? '#fff' : '#111'} strokeWidth="4" />,
-    rect: <rect x="3" y="18" width="94" height="64" rx="8" fill={fill} stroke={ink === '#fff' ? '#fff' : '#111'} strokeWidth="3" />,
-    square: <rect x="5" y="5" width="90" height="90" rx="10" fill={fill} stroke={ink === '#fff' ? '#fff' : '#111'} strokeWidth="3" />,
+    octagon: <polygon points="30,4 70,4 96,30 96,70 70,96 30,96 4,70 4,30" />,
+    triangle: <polygon points="50,6 96,90 4,90" />,
+    diamond: <polygon points="50,3 97,50 50,97 3,50" />,
+    circle: <circle cx="50" cy="50" r="46" />,
   }[s.shape];
-  // Text must sit inside the shape: each shape has a usable width and a line length.
-  const fit = { octagon: [70, 8], circle: [68, 8], triangle: [52, 8], diamond: [56, 7], rect: [86, 12], square: [76, 9] }[s.shape];
-  const lines = wrap(s.text, fit[1]);
-  const longest = Math.max(3, ...lines.map((l) => l.length));
-  const fs = Math.min(s.shape === 'triangle' ? 14 : 19, fit[0] / (longest * 0.76), (s.shape === 'rect' ? 52 : 60) / (lines.length * 1.1 + (s.icon ? 1.2 : 0)));
-  const cy = s.shape === 'triangle' ? 66 : 50;
-  const block = lines.length * fs * 1.05 + (s.icon ? 22 : 0);
-  const top = cy - block / 2 + (s.icon ? 22 : 0) + fs * 0.8;
-  const iconY = cy - block / 2 + 17;
-  return <svg viewBox="0 0 100 100" role="img" aria-label={`Sign: ${s.text}`}>
-    {shape}
-    {s.icon && <text x="50" y={iconY} textAnchor="middle" fontSize="19">{s.icon}</text>}
-    {lines.map((l, i) => <text key={i} x="50" y={top + i * fs * 1.05} textAnchor="middle" fontSize={fs} fontWeight="800" fill={ink} fontFamily="Arial, Helvetica, sans-serif">{l}</text>)}
-  </svg>;
-}
-function wrap(t: string, max: number) {
-  const out: string[] = [];
-  for (const w of t.split(/\s+/)) {
-    const last = out.at(-1);
-    if (last && (last + ' ' + w).length <= max) out[out.length - 1] = last + ' ' + w;
-    else out.push(w);
-  }
-  return out.slice(0, 4);
+  return <span role="img" aria-label={label} className="sign-face sign-symbol">
+    <svg viewBox="0 0 100 100" aria-hidden fill={fill} stroke={ink} strokeWidth="4" strokeLinejoin="round">
+      {shape}
+      <text x="50" y={s.shape === 'triangle' ? 77 : 64} textAnchor="middle" fontSize="38" fill={ink} stroke="none">{s.icon ?? '!'}</text>
+    </svg>
+    <span>{s.text}</span>
+  </span>;
 }

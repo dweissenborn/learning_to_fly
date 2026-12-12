@@ -1,6 +1,9 @@
 // Helpers every e2e spec shares: the app's own (e2e/) and each module's (modules/*/e2e/).
 import { expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+import type { Item } from '@wayfinder/schema';
+import type { Flight } from '../apps/web/src/Session';
 
 /** No speech during tests. */
 export async function quiet({ page }: { page: Page }) {
@@ -46,4 +49,48 @@ export async function setSettings(page: Page, patch: Record<string, unknown>) {
     await new Promise((r) => { g.onsuccess = () => { g.result.value = { ...g.result.value, ...patch }; st.put(g.result).onsuccess = r; }; });
     db.close();
   }, patch);
+}
+
+/** Resume a real bank question as Warm up 4 of 6 in an onboarded test profile. */
+export async function resumeWarmup(page: Page, id: string) {
+  const bank = id.split('-')[0].toUpperCase();
+  const items: Item[] = JSON.parse(readFileSync(`content/bank/${bank}.json`, 'utf8')).items;
+  const item = items.find(i => i.id === id);
+  if (!item) throw new Error(`Unknown warm-up item ${id}`);
+  const warmup = items.filter(i => i !== item).slice(0, 5);
+  warmup.splice(3, 0, item);
+  await page.evaluate(async warmup => {
+    const flight: Flight = {
+      sid: 'test-' + warmup[3].id, ts: Date.now(), elapsed: 0, mode: 'lesson', step: 'warmup', idx: 3, watchStep: 0, wordDone: true,
+      plan: { strand: 'functional', skill: 'F1', level: 1, skipWatch: true, skipTogether: false, newSkill: false,
+        review: [warmup[3].skill], warmup, together: [], yourturn: [], express: [] },
+      before: { mastered: new Set(), opened: false, finished: 0 }, checkItems: [], done: [], asked: [],
+    };
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const r = indexedDB.open('wayfinder');
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put({ key: 'flight', value: flight });
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  }, warmup);
+  await page.reload();
+  await page.getByRole('button', { name: /Start reading/ }).click();
+  await page.getByRole('button', { name: /Carry on where I was/ }).click();
+  await expect(page.getByText('Warm up · 4 of 6')).toBeVisible();
+}
+
+export async function visibleFeedback(page: Page, text: string) {
+  const feedback = page.locator('.feedback');
+  await expect(feedback).toContainText(text);
+  // A sticky toolbar can cover a message that's technically inside the viewport.
+  await expect.poll(() => feedback.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return [r.top + 2, r.bottom - 2].every(y => el.contains(document.elementFromPoint(r.x + r.width / 2, y)));
+  }), { message: 'Both ends of the feedback should be readable without scrolling' }).toBe(true);
 }

@@ -6,8 +6,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, DropIndicator, GridList, GridListItem, isTextDropItem, useDragAndDrop, type DropItem, type DropTarget, type Key } from 'react-aria-components';
 import type { Item } from '@wayfinder/schema';
-import { pool, passageText, praiseFor } from './content';
-import { Passage, SignSvg, norm, type Mark } from './Passage';
+import { itemPassage, passageText, praiseFor } from './content';
+import { Passage, SignFace, norm, type Mark } from './Passage';
 import { Btn, SpeakBtn, shuffled } from './ui';
 import { sfx, speak, stopSpeaking } from './media';
 import { Guide } from './art';
@@ -70,7 +70,7 @@ export function ItemView(props: ItemViewProps) {
 }
 
 function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick = 0, demo, autoRead, listenOnly, noPassage, praiseIndex = 0, onDone, clueAtOnce, whosWho }: ItemViewProps) {
-  const passage = pool.passages.get(item.passage)!;
+  const { passage, sourceRows } = itemPassage(item);
   const [hint, setHint] = useBookmarkState('ItemView.hint', 0);
   const [tries, setTries] = useBookmarkState('ItemView.tries', 0);
   const [solved, setSolved] = useBookmarkState<null | 'right' | 'helped' | 'shown' | 'answered'>('ItemView.solved', null);
@@ -92,10 +92,29 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
 
   // Help button.
   const lastTick = useRef(helpTick);
+  const feedback = useRef<HTMLDivElement>(null);
+  const revealFeedback = useRef(false);
   useEffect(() => {
-    if (helpTick !== lastTick.current && !solved && (mode === 'auto' || mode === 'request')) setHint((h) => Math.min(3, h + 1));
+    if (helpTick !== lastTick.current && !solved && (mode === 'auto' || mode === 'request')) {
+      if (hint === 3) feedback.current?.querySelector('.feedback')?.scrollIntoView({ block: 'nearest' });
+      else {
+        revealFeedback.current = true;
+        setHint((h) => Math.min(3, h + 1));
+      }
+    }
     lastTick.current = helpTick;
-  }, [helpTick, solved, mode]);
+  }, [helpTick, solved, mode, hint]);
+
+  // Make an answer or requested clue visible without moving a passage as he
+  // reads it. Timed hints never scroll the page or take keyboard focus.
+  useEffect(() => {
+    if (!solved && !revealFeedback.current) return;
+    const frame = requestAnimationFrame(() => {
+      feedback.current?.querySelector('.feedback')?.scrollIntoView({ block: 'nearest' });
+      revealFeedback.current = false;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [hint, solved, tries]);
 
   // Timed hints in "together": wait, then step from light to strategy (R6). The full answer only comes after a miss or a request.
   useEffect(() => {
@@ -106,6 +125,7 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
 
   /** `left`: choices still untried after this tap, where a format knows. One left is no real second try, so it shows the answer. */
   const submit = (right: boolean, left?: number) => {
+    revealFeedback.current = true;
     const t = tries + 1;
     setTries(t);
     setPoke((p) => p + 1);
@@ -163,16 +183,18 @@ function Question({ item, mode, guide, hintDelay = 8, pictures = true, helpTick 
     : `Here is the answer. ${item.explain}`;
 
   const showPassage = !noPassage && (item.format !== 'scene' || passage.sentences.length > 0 || !!passage.visual);
+  const prompt = <div className="prompt"><SpeakBtn lines={[item.prompt]} k={'q-' + item.id} label="" className="small iconbtn speak" /><span>{item.prompt}</span></div>;
   return <div className="lesson">
-    <div className={`lesson-grid ${showPassage ? 'two' : ''}`}>
-      {showPassage && <Passage passage={passage} marks={marks} wordMarks={words} focus={item.focus} pictures={pictures} listenOnly={listenOnly}
+    <div className={`lesson-grid ${showPassage ? 'two' : ''} ${highlight ? 'find-text' : ''}`}>
+      {highlight && prompt}
+      {showPassage && <Passage passage={passage} marks={sourceRows ? sourceRows.map(i => marks[i]) : marks} wordMarks={words} focus={item.focus} pictures={pictures} listenOnly={listenOnly}
         refs={whosWho && whosWhoOn({ ...whosWho, skill: item.skill, mode, level: passage.level, hint }) ? { skip: item.focus } : undefined}
         names={!!whosWho?.names && passage.level === 1 && item.skill !== 'N4' && mode !== 'none'}
         tap={highlight && !isDemo && !solved ? { unit: item.unit ?? 'sentence', onTap: onTapPassage } : undefined} />}
       <div className="stack">
-        <div className="prompt"><SpeakBtn lines={[item.prompt]} k={'q-' + item.id} label="" className="small iconbtn speak" /><span>{item.prompt}</span></div>
+        {!highlight && prompt}
         {body}
-        <div aria-live="polite" className="stack">
+        <div ref={feedback} aria-live="polite" className="stack">
           {!isDemo && hintText && !solved && <div className="feedback hint appear" key={hint}><Guide id={guide} mood="think" size={44} /><span>{hintText}</span></div>}
           {item.reason && (isDemo ? !!demo?.fill?.length : hint >= 2 && !solved) && <ReasonCard id={item.id} reason={item.reason}
             filled={isDemo ? demo!.fill! : hint >= 3 ? ['clue', 'know', 'so'] : ['clue', 'know']} />}
@@ -241,15 +263,16 @@ function Scene({ item, hint, solved, shown, submit, demo, reveal, none }: Format
     if (j === seq[k]) { if (k + 1 === seq.length) submit(true); setK(k + 1); }
     else { if (seq.length === 1 && !none) setTried((t) => new Set(t).add(j)); submit(false, seq.length === 1 ? item.objects!.length - tried.size - 1 : undefined); }
   };
-  return <div className={`scene scene-${item.scene}`} role="group" aria-label="Scene">
+  return <div className={`scene scene-${item.scene}${seq.length > 1 ? ' scene-sequence' : ''}`} role="group" aria-label="Scene">
     {item.objects!.map((o, j) => {
       const step = seq.slice(0, done).indexOf(j);
       const cls = ['sobj', step >= 0 && 'right', tried.has(j) && 'tried', hint >= 3 && (!solved || shown) && (shown ? seq.slice(k).includes(j) : seq[k] === j) && 'hinted', faded === j && 'tried'].filter(Boolean).join(' ');
-      return <Button key={j} className={cls} isDisabled={demo || solved || tried.has(j) || faded === j} onPress={() => press(j)} aria-label={o.sign ? `${o.label}, sign says ${o.sign.text}` : o.label}>
+      return <Button key={j} className={cls} isDisabled={demo || solved || tried.has(j) || faded === j || (step >= 0 && !seq.slice(k).includes(j))} onPress={() => press(j)}
+        aria-description={step >= 0 && seq.length > 1 ? `Step ${step + 1} of ${seq.length}` : undefined}
+        aria-label={o.sign ? `${o.label}, sign says ${o.sign.text}` : o.label}>
         {step >= 0 && seq.length > 1 && <span className="stepn" aria-hidden>{step + 1}</span>}
-        {o.sign ? <SignSvg s={o.sign} /> : <span className="semoji" aria-hidden>{o.emoji ?? '⬜'}</span>}
-        {o.sign && o.emoji && <span aria-hidden style={{ fontSize: '1.8rem' }}>{o.emoji}</span>}
-        <span>{o.label}</span>
+        {o.sign ? <SignFace s={o.sign} /> : <span className="semoji" aria-hidden>{o.emoji ?? '⬜'}</span>}
+        <span>{o.sign && o.emoji && <span aria-hidden>{o.emoji} </span>}{o.label}</span>
       </Button>;
     })}
   </div>;
@@ -400,6 +423,17 @@ function Sort({ item, hint, solved, submit, demo, reveal, poke, none }: FormatPr
   const [bin, setBin] = useBookmarkState<(number | undefined)[]>('Sort.bin', []);
   const [sel, setSel] = useBookmarkState<number | null>('Sort.sel', null);
   const [locked, setLocked] = useBookmarkState<Set<number>>('Sort.locked', new Set());
+  const board = useRef<HTMLDivElement>(null);
+  const previous = useRef(sel);
+  useEffect(() => {
+    if (previous.current === sel) return;
+    previous.current = sel;
+    const frame = requestAnimationFrame(() => {
+      const target = sel !== null ? '.sort-targets' : bin.filter(b => b !== undefined).length === cards.length ? '.primary' : '.order-pool .scard';
+      board.current?.querySelector(target)?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [sel, bin, cards.length]);
   useEffect(() => {
     if (solved || demo) return;
     if (hint === 2) {
@@ -424,13 +458,18 @@ function Sort({ item, hint, solved, submit, demo, reveal, poke, none }: FormatPr
     {cards[i].emoji && <span aria-hidden style={{ fontSize: '1.4rem' }}>{cards[i].emoji}</span>}{cards[i].text}
   </GridListItem>;
   const tapCard = (k: Key) => { const i = Number(k); if (!locked.has(i)) setSel(sel === i ? null : i); };
-  return <div className="stack">
-    {live && <p className="muted" style={{ margin: 0 }}>Tap a card, then tap “Put here” on a box. You can also drag the cards.</p>}
+  return <div className="stack" ref={board}>
+    {live && <p className="muted" style={{ margin: 0 }}>Tap a card, then choose a box. You can also drag the cards.</p>}
     <CardList label="Cards to sort" className="gl order-pool" ids={order.filter((i) => shown[i] === undefined)} live={live} render={card} onAction={tapCard}
       onDrop={(keys) => put(keys.map(Number), undefined)} empty="All cards are sorted." />
+    {live && sel !== null && <div className="sort-targets stack" role="group" aria-labelledby={`sort-${item.id}`}>
+      <strong id={`sort-${item.id}`}>Where does “{cards[sel].text}” go?</strong>
+      <div className="sort-bins">{item.bins!.map((name, b) =>
+        <Btn key={b} onPress={() => put([sel], b)}>{name}</Btn>)}</div>
+      <Btn className="small quiet" onPress={() => setSel(null)}>Pick another card</Btn>
+    </div>}
     <div className="sort-bins">{item.bins!.map((name, b) => <section key={b} className={`bin ${sel !== null ? 'armed' : ''}`} aria-label={name}>
       <h4>{name}</h4>
-      {live && sel !== null && <Btn className="small" onPress={() => put([sel], b)}>Put “{cards[sel].text}” here</Btn>}
       <CardList label={name} className="gl" ids={order.filter((i) => shown[i] === b)} live={live} render={card} onAction={tapCard} onDrop={(keys) => put(keys.map(Number), b)} empty="Empty" />
     </section>)}</div>
     {live && <Btn className="primary" isDisabled={shown.filter((x) => x !== undefined).length < cards.length} onPress={check}>Check</Btn>}

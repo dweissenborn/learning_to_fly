@@ -55,6 +55,18 @@ export function praiseFor(item: Item, n: number) {
   return list[n % list.length].replace('{focus}', item.focus ?? 'the word');
 }
 
+/** Only rearrange a matching set of signs. A station board with extra
+ * instructions stays in its original order. Keep source row numbers for
+ * hints, including saved flights made before the doors were aligned. */
+export function itemPassage(item: Item): { passage: Passage; sourceRows?: number[] } {
+  const passage = pool.passages.get(item.passage)!;
+  const v = passage.visual;
+  if (item.format !== 'scene' || v?.type !== 'signs' || item.objects?.length !== v.signs.length) return { passage };
+  const sourceRows = item.objects.map(o => v.signs.findIndex(s => s.text === o.sign?.text));
+  if (sourceRows.includes(-1) || new Set(sourceRows).size !== sourceRows.length) return { passage };
+  return { passage: { ...passage, visual: { ...v, signs: sourceRows.map(i => v.signs[i]) } }, sourceRows };
+}
+
 /** Plain text of a passage for read-aloud. */
 export function passageText(p: Passage): string[] {
   const v = p.visual;

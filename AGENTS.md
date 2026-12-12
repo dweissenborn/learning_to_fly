@@ -18,3 +18,5 @@ Start by reading the repository documentation. The short path through the game i
 ## Verify the experience
 
 Use `npm run ci` and the relevant Playwright tests. Run the full desktop and touch-phone suite with `npm run e2e` for a release. Check the built offline app, keyboard focus, narrow and large-text layouts, accessibility and motion off. Inspect animation in motion. Report any checks you could not run. Distinguish local tests, the deployment result and an authenticated family session.
+
+For lesson changes, run `npm run e2e -- e2e/lesson-layout.spec.ts e2e/reading-feedback.spec.ts modules/math/e2e/lesson-layout.spec.ts`. Also inspect a short laptop screen and a narrow phone with large type. Read the last line of a sign, check that its position agrees with the spoken clue, ask for Help, and return after a detour. Test the actual tap area above the footer. An element can exist on the page while a toolbar covers it.
