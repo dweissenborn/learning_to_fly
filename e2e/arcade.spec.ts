@@ -116,6 +116,73 @@ test('hop in both directions, count from a safe landing and resume the same trai
   await expect(button(page,'Pixel arcade')).toContainText('1 / 3');
 });
 
+async function holdBookmarkWrites(page: Page) {
+  // Hold the bookmark store until the document goes away. This reproduces
+  // a reload on the last frame without depending on the speed of the disk.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('wayfinder');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('kv','readwrite');
+      const kv = tx.objectStore('kv');
+      const end = performance.now() + 10000;
+      function hold() {
+        kv.get('settings').onsuccess = () => {
+          if (performance.now() < end) hold();
+          resolve();
+        };
+      }
+      hold();
+      tx.oncomplete = () => db.close();
+    };
+  }));
+}
+
+test('closing during a pending first move keeps the landing for this learner', async ({ page, hasTouch }) => {
+  await onboard(page);
+  const { press, meter } = controller(page,hasTouch);
+  await press('Pixel arcade');
+  await press('Play Cloud Hop');
+  await holdBookmarkWrites(page);
+  await press('Hop 2 right');
+  await expect(meter).toContainText('1 of 3');
+  await page.reload();
+  await press('Pixel arcade');
+  await expect(button(page,'Continue Cloud Hop')).toBeVisible();
+  await press('Continue Cloud Hop');
+  await expect(meter).toContainText('1 of 3');
+  await expect(page.getByText(/On 3, facing right/)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('ltf.arcade.')))).toEqual([]);
+});
+
+test('a star survives starting the next trail before the winning move saves', async ({ page, hasTouch }) => {
+  await onboard(page);
+  const { press, meter } = controller(page,hasTouch);
+  const star = page.getByRole('img',{ name:'Star found' });
+  const trail = page.getByRole('heading',{ name:'Milo · Trail 2' });
+  await press('Pixel arcade');
+  await press('Play Cloud Hop');
+  await press('Hop 2 right');
+  await expect(meter).toContainText('1 of 3');
+  await holdBookmarkWrites(page);
+  await press('Hop 1 right');
+  await expect(star).toBeVisible();
+  await press('Hop 2 right');
+  await press('Turn');
+  await press('Hop 1 left');
+  await press('Next trail');
+  await expect(trail).toBeVisible();
+  await page.reload();
+  await press('Pixel arcade');
+  const jump = button(page,'Continue Cloud Hop');
+  await expect(jump.getByRole('img',{ name:'Star found' })).toBeVisible();
+  await expect(jump).toContainText('Kite patch');
+  await press('Continue Cloud Hop');
+  await expect(trail).toBeVisible();
+  await expect(star).toHaveCount(0);
+});
+
 test('game backup merges patches and absent games while keeping an active trail', async ({ page, browser }) => {
   const data = async (p: Page) => {
     await button(p,'Grown-ups').click();

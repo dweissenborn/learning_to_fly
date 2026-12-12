@@ -4,7 +4,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { LogEvent } from '@wayfinder/schema';
-import { DB, currentDb, db, forgetDb, learnerDbs, rememberDb, switchDb, type Note } from './db';
+import { DB, db, forgetDb, learnerDbs, rememberDb, switchDb, type Note } from './db';
 
 export interface Me { userDetails: string; userRoles: string[] }
 export interface Learner { id: string; name: string; created: number }
@@ -58,7 +58,7 @@ export async function link(learner: string, mode: 'new' | 'join' | 'empty') {
     }
     await db.kv.put({ key: 'cloud', value: { learner, since: 0 } satisfies Link });
   });
-  rememberDb(learner);
+  rememberDb(learner, db.name);
   set({ state: 'idle' });
   await syncNow();
 }
@@ -192,7 +192,7 @@ async function run() {
     else if (e instanceof CloudError && (e.status === 404 || e.status === 403)) {
       // Removed from the cloud (or this account lost access): keep what is on this device, stop syncing it.
       await db.kv.delete('cloud');
-      forgetDb(currentDb());
+      forgetDb(db.name);
       set({ state: 'gone' });
     } else set({ state: 'offline' });
   }

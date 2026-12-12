@@ -10,8 +10,8 @@ const Context = createContext<Store | null>(null);
 const pages = new Map<string, Page>();
 const writers = new Map<string, Store>();
 // IndexedDB commits can be interrupted by closing the tab on the very last frame.
-// Keep only the pending flight board until its write completes. Other activities never
-// go through localStorage. Cross-tab changes replace this book, not the current lesson.
+// Keep only the pending flight board until its write completes. Arcade moves
+// have a separate checkpoint in arcade/book.ts. Lessons stay in IndexedDB.
 const mailKey = 'bookmark:airmail';
 let refreshMail: (() => void) | undefined;
 function receiveFlight(raw: string | null) {

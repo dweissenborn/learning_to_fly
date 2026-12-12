@@ -253,6 +253,29 @@ test('a device that already has a learner saves it by itself when the cloud copy
   await expect(page.getByRole('button', { name: /Start reading/ })).toBeVisible(); // he never sees any of this
 });
 
+test('a family save stays with the open lesson when another tab switches learners', async ({ page }) => {
+  await onboard(page);
+  const repo = memoryRepo();
+  await familyDevice(page, repo);
+  await page.route('**/api/learners', async route => {
+    if (route.request().method() === 'POST') {
+      // The shared default changes while this tab still has wayfinder open.
+      await page.evaluate(() => {
+        localStorage.setItem('ltf.dbs', JSON.stringify({ other: 'ltf-other' }));
+        localStorage.setItem('ltf.db', 'ltf-other');
+      });
+    }
+    await route.fallback();
+  });
+  await page.reload();
+  await expect.poll(async () => (await learners(repo)).length).toBe(1);
+  const [saved] = await learners(repo);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ltf.dbs') ?? '{}')))
+    .toEqual({ other: 'ltf-other', [saved.id]: 'wayfinder' });
+  await expect.poll(async () => (await sync(repo, { learner: saved.id, since: 0 })).settings?.onboarded).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('ltf.db'))).toBe('ltf-other');
+});
+
 test('he spends flight points on a picture he asks for, and the grown-ups see what he asked (LTF-51)', async ({ page }) => {
   await page.addLocatorHandler(page.getByRole('dialog', { name: /New flight gear/ }), async (d) => {
     await d.getByRole('button', { name: /Keep going/ }).click({ timeout: 5000 }).catch(() => {});

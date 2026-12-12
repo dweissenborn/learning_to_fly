@@ -10,8 +10,10 @@ import './flight/flight.css';
 import { App, Safe } from './App';
 import { GearProvider } from './gear';
 import { Recovery } from './Recovery';
+import { recoverArcade } from './arcade/book';
 
 const recovering = new URLSearchParams(location.search).has('recover');
+if (!recovering) void recoverArcade();
 createRoot(document.getElementById('root')!).render(<StrictMode><Safe>
   {recovering ? <Recovery /> : <GearProvider><App /></GearProvider>}
 </Safe></StrictMode>);

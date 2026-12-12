@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import type { LogEvent, Topic } from '@wayfinder/schema';
 import { derive, JOURNEY_START, type GateOverride, type JourneyAnchor } from '@wayfinder/engine';
-import { cartridges, validBook, type GameBook } from './arcade/games';
+import { cartridges, harbours, validBook, type Game, type GameBook } from './arcade/games';
 
 export type GuideId = 'bolt' | 'rook' | 'moss';
 export interface Settings {
@@ -119,8 +119,8 @@ const store = {
 export const currentDb = () => store.get('ltf.db') ?? 'wayfinder';
 /** Which local database holds each cloud learner. */
 export const learnerDbs = (): Record<string, string> => { try { return JSON.parse(store.get('ltf.dbs') ?? '{}'); } catch { return {}; } };
-export const rememberDb = (learner: string, name = currentDb()) => store.set('ltf.dbs', JSON.stringify({ ...learnerDbs(), [learner]: name }));
-export const forgetDb = (name = currentDb()) => store.set('ltf.dbs', JSON.stringify(Object.fromEntries(Object.entries(learnerDbs()).filter(([, n]) => n !== name))));
+export const rememberDb = (learner: string, name: string) => store.set('ltf.dbs', JSON.stringify({ ...learnerDbs(), [learner]: name }));
+export const forgetDb = (name: string) => store.set('ltf.dbs', JSON.stringify(Object.fromEntries(Object.entries(learnerDbs()).filter(([, n]) => n !== name))));
 /** Open another learner's database. The page reloads so every screen starts clean. */
 export const switchDb = (name: string) => {
   store.set('ltf.db', name);
@@ -145,8 +145,10 @@ export class DB extends Dexie {
   }
 }
 export const db = new DB();
-// Just the flight board (no name, writing, lessons or scores), scoped to the open learner.
+// Interrupted board writes only. Use this tab's open database even if a
+// different tab has since switched the device to another learner.
 export const flightCheckpoint = 'ltf.flight.' + db.name;
+export const arcadeCheckpoint = (id: string, game: Game) => `ltf.arcade.${db.name}.${id}.${game}`;
 
 const mark = (keys: string[]) => db.outbox.bulkPut(keys.map((key) => ({ key, v: crypto.randomUUID() })));
 type NewEvent = LogEvent extends infer E ? (E extends LogEvent ? Omit<E, 'id' | 'ts'> : never) : never;
@@ -382,6 +384,9 @@ export const wipeAll = async () => {
   await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox, db.photos], async () => {
     await db.events.clear(); await db.notes.clear(); await db.kv.clear(); await db.outbox.clear(); await db.photos.clear();
   });
-  try { localStorage.removeItem(flightCheckpoint); } catch { /* storage may be disabled */ }
-  forgetDb();
+  try {
+    localStorage.removeItem(flightCheckpoint);
+    for (const id of harbours) for (const game of cartridges) localStorage.removeItem(arcadeCheckpoint(id,game));
+  } catch { /* storage may be disabled */ }
+  forgetDb(db.name);
 };
