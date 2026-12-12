@@ -8,6 +8,7 @@ import { derive, JOURNEY_START, type GateOverride, type JourneyAnchor } from '@w
 import { cartridges, harbours, validBook, type Game, type GameBook } from './arcade/games';
 import { rippleAlbum, rippleKey } from './flight/rippleSave';
 import { sealAlbum, sealKey } from './flight/sealSave';
+import { passports, replyKeys } from './flight/replies/passport';
 import { flagAlbum, flagKey } from './flight/flagSave';
 import { moonAlbum, moonKey } from './flight/moonSave';
 
@@ -139,7 +140,7 @@ export class DB extends Dexie {
   notes!: EntityTable<Note, 'id'>;
   kv!: EntityTable<{ key: string; value: unknown }, 'key'>;
   /** Local changes not yet in the cloud copy: 'event:<id>', 'note:<id>' or 'settings'. v changes on every edit. */
-  outbox!: EntityTable<{ key: string; v: string }, 'key'>;
+  outbox!: EntityTable<{ key: string; v: string; changed?:string[] }, 'key'>;
   /** LTF-57: photo cues for Today. This device only: never queued for the cloud, never exported, deleted after 7 days. */
   photos!: EntityTable<{ id: string; ts: number; blob: Blob }, 'id'>;
   constructor(name = currentDb()) {
@@ -154,8 +155,13 @@ export const db = new DB();
 // different tab has since switched the device to another learner.
 export const flightCheckpoint = 'ltf.flight.' + db.name;
 export const arcadeCheckpoint = (id: string, game: Game) => `ltf.arcade.${db.name}.${id}.${game}`;
-const albums = { [rippleKey]: rippleAlbum, [moonKey]: moonAlbum, [flagKey]: flagAlbum, [sealKey]: sealAlbum };
+const albums = { [rippleKey]: rippleAlbum, [moonKey]: moonAlbum, [flagKey]: flagAlbum, [sealKey]: sealAlbum,
+  [replyKeys.zig]:passports.zig, [replyKeys.flick]:passports.flick,
+  [replyKeys.rusty]:passports.rusty, [replyKeys.fern]:passports.fern,
+};
 export const islandPrefixes = {
+  [replyKeys.zig]: `ltf.reply-zig.${db.name}.`, [replyKeys.flick]: `ltf.reply-flick.${db.name}.`,
+  [replyKeys.rusty]: `ltf.reply-rusty.${db.name}.`, [replyKeys.fern]: `ltf.reply-fern.${db.name}.`,
   [sealKey]: `ltf.seal.${db.name}.`,
   [rippleKey]: `ltf.ripple.${db.name}.`, [moonKey]: `ltf.moon.${db.name}.`, [flagKey]: `ltf.flag.${db.name}.`,
 };
@@ -191,20 +197,21 @@ export const saveRecount = (id: string, note: Omit<Note, 'id' | 'ts'>, event: Ex
   });
 export const updateNote = (id: string, patch: Partial<Note>) => db.transaction('rw', db.notes, db.outbox, async () => { await db.notes.update(id, patch); await mark([`note:${id}`]); });
 export const deleteNote = (id: string) => db.transaction('rw', db.notes, db.outbox, async () => { await db.notes.delete(id); await mark([`note:${id}`]); });
-export const saveModuleSettings = (module: string, patch: Record<string, unknown>) => db.transaction('rw', db.kv, db.outbox, async () => {
-  const key = `settings:${module}`;
-  const cur = ((await db.kv.get(key))?.value ?? {}) as Record<string, unknown>;
+// Keep a small list of changed fields in the same transaction. Old queued
+// rows, explicit file restores and brand-new profiles still send a full copy.
+const updatePreferences = (key:string,patch:object) => db.transaction('rw', db.kv, db.outbox, async () => {
+  const cur = (await db.kv.get(key))?.value as Record<string, unknown> | undefined;
+  const prior = await db.outbox.get(key);
   await db.kv.put({ key, value: { ...cur, ...patch } });
-  await mark([key]);
+  if ((prior && !prior.changed) || (key==='settings' && !cur?.onboarded)) return mark([key]);
+  const changed=[...new Set([...(prior?.changed??[]),...Object.keys(patch)])];
+  await db.outbox.put({key,v:crypto.randomUUID(),changed});
 });
+export const saveModuleSettings = (module:string,patch:Record<string,unknown>) => updatePreferences('settings:'+module,patch);
 export const useModuleSettings = <T,>(module: string) => useLiveQuery(async () => ((await db.kv.get(`settings:${module}`))?.value ?? {}) as T, [module]);
 /** Every module's own settings document, by module id. */
 export const useAllModuleSettings = () => useLiveQuery(async () => Object.fromEntries((await db.kv.where('key').startsWith('settings:').toArray()).map((r) => [r.key.slice('settings:'.length), r.value as Record<string, unknown>])), []);
-export const saveSettings = (patch: Partial<Settings>) => db.transaction('rw', db.kv, db.outbox, async () => {
-  const cur = ((await db.kv.get('settings'))?.value ?? {}) as Partial<Settings>;
-  await db.kv.put({ key: 'settings', value: { ...cur, ...patch } });
-  await mark(['settings']);
-});
+export const saveSettings = (patch:Partial<Settings>) => updatePreferences('settings',patch);
 
 // The settings and event live queries can refresh in either order on a
 // restore or cloud pull. Recheck the rare automatic journey writes against

@@ -17,6 +17,13 @@ async function setup() {
 }
 
 describe('Side-quest backups', () => {
+  it('distinguishes a newer help request from a game move without changing the receipt',async()=>{
+    const {run}=await setup();
+    const help={...quest(4),played:2};
+    expect(await run([help])).toMatchObject({quests:[help],questAcks:[ack(help)]});
+    for(const played of [-1,1.2,'Hello',null])
+      await expect(run([{...help,played}])).rejects.toMatchObject({status:400});
+  });
   it('keeps four replies independent of the show and all nine local arcades', async () => {
     const { run } = await setup();
     const islands = ['home','gull','cape','fossil','reef','star','rail','airfield','australia'];

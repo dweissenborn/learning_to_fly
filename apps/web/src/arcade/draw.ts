@@ -51,7 +51,7 @@ function icon(p: Pen, name: string, x: number, y: number, scale = 1) {
 }
 const digits = ['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001',
   '111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
-function number(p: Pen, n: number, x: number, y: number, color: string) {
+export function number(p: Pen, n: number, x: number, y: number, color: string) {
   const s = String(n);
   [...s].forEach((c,i) => [...digits[+c]].forEach((bit,j) => {
     if (bit === '1') rect(p, x - (s.length === 1 ? 3 : 7) + i*8 + 2*(j%3), y-5+Math.floor(j/3)*2,2,2,color);

@@ -14,6 +14,7 @@ import { recoverArcade } from './arcade/book';
 import { recoverRipple } from './flight/rippleBook';
 import { recoverFlags } from './flight/flagBook';
 import { recoverSeal } from './flight/SealRocks';
+import { recoverReplies } from './flight/replies/book';
 import { recoverMoon } from './flight/moonBook';
 import { recoverAnswers } from './db';
 import { MODULES } from './modules';
@@ -28,6 +29,7 @@ if (!recovering) {
   void recoverMoon();
   void recoverFlags();
   void recoverSeal();
+  void recoverReplies();
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Safe>
   {recovering ? <Recovery /> : <GearProvider><App /></GearProvider>}

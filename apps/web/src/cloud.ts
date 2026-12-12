@@ -11,7 +11,7 @@ import { acceptQuests, useQuestReturn, prepareQuests, questKey, restoreQuests, u
 export interface Me { userDetails: string; userRoles: string[] }
 export interface Learner { id: string; name: string; created: number }
 export interface Link { learner: string; since: number }
-interface Pull extends QuestPull { events: LogEvent[]; notes: Note[]; gone: string[]; settings: Record<string, unknown> | null; modules?: Record<string, Record<string, unknown>>; since: number }
+interface Pull extends QuestPull { events: LogEvent[]; notes: Note[]; gone: string[]; settings: Record<string, unknown> | null; modules?: Record<string, Record<string, unknown>>; since: number; preferenceAcks?:string[] }
 
 /** me: undefined until checked or where there is no sign-in at all; null when signed out. */
 interface Status { checked: boolean; me?: Me | null; state: 'idle' | 'syncing' | 'ok' | 'offline' | 'unconfirmed' | 'signed-out' | 'gone'; at?: number }
@@ -164,14 +164,20 @@ async function run() {
       const events: LogEvent[] = [], notes: Note[] = [], gone: string[] = [];
       let settings: unknown;
       const modules: Record<string, unknown> = {}; // LTF-39: `settings:<module>` documents
-      for (const { key } of box) {
+      const edits:{key:string;v:string;changed:string[];values:Record<string,unknown>}[]=[];
+      for (const { key, v, changed } of box) {
         const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
         if (kind === 'event') { const e = await db.events.get(id); if (e) events.push(e); }
         else if (kind === 'note') { const n = await db.notes.get(id); if (n) notes.push(n); else gone.push(id); }
+        else if (changed && (key==='settings' || kind==='settings')) {
+          const prefs = (await db.kv.get(key))?.value as Record<string,unknown> | undefined;
+          if (prefs) edits.push({key,v,changed,values:Object.fromEntries(changed.map(k=>[k,prefs[k]]))});
+        }
         else if (key === 'settings') settings = (await db.kv.get('settings'))?.value;
         else if (kind === 'settings') { const v = (await db.kv.get(key))?.value; if (v) modules[id] = v; }
       }
-      const body = { learner:link.learner, since:batch.full ? 0 : link.since, events, notes, gone, settings, modules };
+      const body = { learner:link.learner, since:batch.full ? 0 : link.since, events, notes, gone, settings, modules,
+        ...(edits.length ? { preferenceEdits:edits } : {}) };
       const send = (data:object) => api<Pull>('sync', { method:'POST', body:JSON.stringify(data) });
       let r:Pull;
       try { r = await send(batch.quests.length ? { ...body, quests:batch.quests } : body); }
@@ -183,8 +189,12 @@ async function run() {
       const confirmed = await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox], async () => {
         const current = (await db.kv.get('cloud'))?.value as Link | undefined;
         if (current?.learner !== link.learner) throw new Error('Learner changed');
-        const accepted = await acceptQuests(link.learner,batch,r);
-        for (const b of box) if ((await db.outbox.get(b.key))?.v === b.v) await db.outbox.delete(b.key); // sent, and not edited since
+        let accepted = await acceptQuests(link.learner,batch,r);
+        for (const b of box) {
+          if ((await db.outbox.get(b.key))?.v !== b.v) continue; // edited again during sync
+          if (b.changed && !r.preferenceAcks?.includes(b.v)) { accepted=false; continue; }
+          await db.outbox.delete(b.key);
+        }
         const pending = new Set(await db.outbox.toCollection().primaryKeys());
         // Write only what is new, so screens do not redraw for nothing. Events never change once written.
         const have = new Set(await db.events.where('id').anyOf(r.events.map((e) => e.id)).primaryKeys());
@@ -201,7 +211,7 @@ async function run() {
         await db.kv.put({ key:'cloud', value:link });
         return accepted;
       });
-      if (!confirmed && box.length < 1000) { set({ state:'unconfirmed' }); return; }
+      if (!confirmed && (box.length < 1000 || edits.length)) { set({ state:'unconfirmed' }); return; }
       if (box.length < 1000) break;
     }
     set({ state: 'ok', at: Date.now() });

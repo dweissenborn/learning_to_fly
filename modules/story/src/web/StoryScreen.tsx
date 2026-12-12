@@ -1,7 +1,7 @@
 // LTF-65: a chapter a sitting. He reads the pages, each with a picture of the same hilltop; where a plan falls through he
 // picks what to do next, and the story follows his pick; then two questions from the chapter (a key detail, and what it
 // was mostly about) and a new line for his clue notebook. A chapter finishes like any session: the journey moves.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { ALL_SKILLS, minReadMs, pointsFor } from '@wayfinder/engine';
 import { useFlightLeg, Bookmark, useBookmarkState, useTimeOnQuestion, useBookmarkRef, Btn, Finish, finishedCount, Guide, GUIDES, log, saveModuleSettings, sfx, SpeakBtn, stopSpeaking, useReading, type ScreenProps } from '@wayfinder/web/host';
@@ -32,6 +32,26 @@ export function Notebook({ upTo, picks, guide, fresh }: { upTo: number; picks: P
   </section>;
 }
 
+function ChapterReply({ result, children, actions }: { result?: string | null; children: ReactNode; actions: ReactNode }) {
+  const response = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!result) return;
+    // After a chapter resumes, its page reset must finish before we reveal the clue.
+    const frame = requestAnimationFrame(() => {
+      const panel = response.current;
+      if (!panel) return;
+      panel.focus({ preventScroll: true });
+      const line = panel.querySelector('.hl');
+      (line ?? panel).scrollIntoView({ block: line ? 'center' : 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [result]);
+  return <div className="stack story-response">
+    <div ref={response} tabIndex={-1} aria-live="polite">{children}</div>
+    {actions && <div className="story-actions">{actions}</div>}
+  </div>;
+}
+
 interface Result { correct: boolean; shown: boolean; tries: number; ms: number; rapid: boolean }
 /** One question from the chapter. A miss opens a clue for one more try; a second miss shows the answer and why.
  * A first tap faster than the question and its choices could be read is a guess (LTF-38), by the same rule as Reading. */
@@ -43,6 +63,12 @@ function Ask({ ch, kind, picks, guide, guideId, guessCheck, onDone }: { ch: Chap
   const done = state !== null && state !== 'clue';
   const prompt = q.prompt ? say(q.prompt, picks, guide) : MAIN_PROMPT;
   const options = q.options.map((o) => say(o, picks, guide)), explain = say(q.explain, picks, guide);
+  const answers = useRef<HTMLDivElement>(null);
+  function retry() {
+    const answer = answers.current?.querySelector<HTMLButtonElement>('button:enabled');
+    answer?.focus({ preventScroll: true });
+    answer?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
   const pick = (i: number) => {
     first.current ??= timeOnQuestion();
     if (i === q.answer) { if (tried.length) setState('helped'); else { setState('right'); sfx.good(); } return; }
@@ -50,21 +76,22 @@ function Ask({ ch, kind, picks, guide, guideId, guessCheck, onDone }: { ch: Chap
     setState(tried.length ? 'shown' : 'clue');
   };
   const [pg, ln] = q.evidence ?? [0, 0], from = Math.max(0, ln - 2);
+  const next = () => onDone({ correct: state === 'right', shown: state === 'shown', tries: tried.length + (state === 'shown' ? 0 : 1), ms: timeOnQuestion(),
+    rapid: guessCheck && (first.current ?? Infinity) < minReadMs({ prompt, options }) });
   return <div className="stack">
     <div className="row"><h2 style={{ margin: 0, flex: 1, fontSize: '1.3rem' }}>{prompt}</h2><SpeakBtn lines={[prompt, ...options]} k={`story-q-${kind}`} label="" className="small iconbtn" /></div>
-    <div className="options" role="group" aria-label="Answers">{options.map((o, i) =>
+    <div ref={answers} className="options story-answers" role="group" aria-label="Answers">{options.map((o, i) =>
       <Button key={i} className={['opt', tried.includes(i) && 'tried', done && i === q.answer && (state === 'shown' ? 'hinted' : 'right')].filter(Boolean).join(' ')}
         isDisabled={done || tried.includes(i)} onPress={() => pick(i)}><span>{o}</span></Button>)}</div>
-    <div aria-live="polite" className="stack">
+    <ChapterReply result={state} actions={done ? <Btn className="primary" onPress={next}>Next <span aria-hidden>→</span></Btn>
+      : state === 'clue' && <Btn className="primary" onPress={retry}>Back to answers</Btn>}>
       {state === 'clue' && <div className="feedback hint appear"><Guide id={guideId} mood="think" size={44} /><div className="stack" style={{ gap: '0.5rem' }}>
         {q.evidence ? <><span>Read this part again. Try once more.</span><Lines lines={ch.pages[pg].text.slice(from, ln + 3).map((t) => say(t, picks, guide))} hl={ln - from} /></> : <span>{MAIN_CLUE} Try once more.</span>}
       </div></div>}
       {state === 'right' && <div className="feedback good appear"><Guide id={guideId} mood="happy" size={44} /><span><b>Right.</b> {explain}</span></div>}
       {state === 'helped' && <div className="feedback neutral appear"><Guide id={guideId} size={44} /><span><b>You found it with the clue.</b> {explain}</span></div>}
       {state === 'shown' && <div className="feedback neutral appear"><Guide id={guideId} mood="think" size={44} /><span><b>Here is the answer.</b> {explain}</span></div>}
-    </div>
-    {done && <Btn className="primary big appear" autoFocus onPress={() => onDone({ correct: state === 'right', shown: state === 'shown', tries: tried.length + (state === 'shown' ? 0 : 1), ms: timeOnQuestion(),
-      rapid: guessCheck && (first.current ?? Infinity) < minReadMs({ prompt, options }) })}>Next <span aria-hidden>→</span></Btn>}
+    </ChapterReply>
   </div>;
 }
 
@@ -178,8 +205,9 @@ function ChapterBook({ settings, events, progress, onExit, onBreak, own, limited
             setMine({ ...mine, [choice.key]: o.value });
             void saveModuleSettings('story', { picks: { ...picks, [choice.key]: o.value } }); // the whole map: the save merges one level deep
           }}><span>{o.label}</span></Button>)}</div>
-        <div aria-live="polite">{chosen && <div className="feedback good appear"><Guide id={settings.guide} mood="happy" size={44} /><span>{chosen.reply}</span></div>}</div>
-        {nav(!!chosen)}
+        <ChapterReply result={chosen?.value} actions={nav(!!chosen)}>
+          {chosen && <div className="feedback good appear"><Guide id={settings.guide} mood="happy" size={44} /><span>{chosen.reply}</span></div>}
+        </ChapterReply>
       </main>{again === null && breakBar}</>;
     }
     const page = at as number, lines = ch.pages[page].text.map(text), key = `story-${k}-${page}`;

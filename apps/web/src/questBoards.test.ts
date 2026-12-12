@@ -1,14 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { combine, project, questNames, type Board } from './questBoards';
+import { combine, differentArrangements, gameTime, project, questNames, type Board } from './questBoards';
 import { sealAlbum } from './flight/sealSave';
 
 const wrap = (fields:Board['fields'],ts=9):Board => ({ page:'',ts,fields });
 const book = (contents:object) => wrap({book:contents});
 
 describe('the family side quest copy', () => {
+  it('distinguishes alternate layouts from extra flags and reordered places',()=>{
+    const flags=(...places:string[])=>book({trail:{step:'flags',flags:places},parades:[]});
+    const sun=flags('sunLeft','sunRight');
+    expect(differentArrangements('flag',sun,flags('pearl','zip'))).toBe(true);
+    expect(differentArrangements('flag',sun,flags('sunRight','sunLeft'))).toBe(false);
+    expect(differentArrangements('flag',sun,flags('sunLeft'))).toBe(false);
+    expect(differentArrangements('flag',sun,flags('sunLeft','sunRight','pearl'))).toBe(false);
+  });
+  it('a later example or hint does not steal the next turn from a second device',()=>{
+    const first=wrap({move:'A',book:{trail:{pad:1,count:true}}},5);
+    const hint=wrap({move:'B',book:{trail:{pad:1,count:false,hint:true}}},9);
+    const move=wrap({move:'C',book:{trail:{pad:2}}},7);
+    const shared={serial:JSON.stringify(first)};
+    expect(gameTime(first)).toBe(5);
+    expect(gameTime(hint,shared)).toBe(5);
+    expect(gameTime(move,shared)).toBe(7);
+    const receipt={serial:JSON.stringify(hint),played:5};
+    expect(gameTime({...hint,ts:15},receipt)).toBe(5);
+    expect(gameTime({...move,ts:2},receipt)).toBe(6);
+  });
   it('keeps the list closed to lessons, free writing, settings and made-up islands', () => {
-    expect(questNames.length).toBe(25);
-    expect(new Set(questNames).size).toBe(25);
+    expect(questNames.length).toBe(29);
+    expect(new Set(questNames).size).toBe(29);
     for (const name of ['settings','today','lesson','reading-answer','arcade-reef-old','animal-test','story-answer','__proto__'])
       expect(project(name,sealAlbum.start)).toBeUndefined();
     expect(project('seal',{...sealAlbum.start,fields:{...sealAlbum.start.fields, draft:'free writing'}})).toBeUndefined();
@@ -67,7 +87,7 @@ describe('the family side quest copy', () => {
     const early = book({games:{tower:{...climb,round:0,y:3,won:true}},patches:['jump'],stars:['maze']});
     const both = combine('arcade-reef',latest,early);
     expect(both).toEqual(book({games:{tower:climb},patches:['tower','jump'],stars:['tower','maze']}));
-    expect(project('arcade-reef',both)).toEqual(both);
+    expect(JSON.stringify(project('arcade-reef',both))).toBe(JSON.stringify(both));
     expect(combine('arcade-reef',both,early)).toEqual(both);
   });
 });

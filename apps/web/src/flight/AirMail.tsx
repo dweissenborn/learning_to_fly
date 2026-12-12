@@ -52,8 +52,8 @@ export function IslandStarLink({ onPress }: { onPress: () => void }) {
   return book.stamps.includes('math') ? <StarLink onPress={onPress} /> : null;
 }
 
-export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, onFlag, onSeal, stars, pictures }: {
-  onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; onMoon: () => void; onFlag: () => void; onSeal: () => void; stars: boolean; pictures: boolean;
+export function AirMail({ post, onExit, onMail, onStars, onRipple, onMoon, onFlag, onSeal, stars, pictures }: {
+  post?: React.ReactNode; onExit: () => void; onMail: () => void; onStars: () => void; onRipple: () => void; onMoon: () => void; onFlag: () => void; onSeal: () => void; stars: boolean; pictures: boolean;
 }) {
   const [book, save] = useBookmarkState('mail', blank);
   const { packed, here, delivered, stamps, next } = book;
@@ -106,6 +106,7 @@ export function AirMail({ onExit, onMail, onStars, onRipple, onMoon, onFlag, onS
         <FlagLink onPress={onFlag} />
         <SealLink onPress={onSeal} />
       </div>
+      {post}
     </div>
     <div className="dispatch">
       <section className="air-paper stack mail-note" aria-label="Island letter">

@@ -1,0 +1,186 @@
+/* Letter paper, brass trim and the same pixel window from the arcade. */
+.reply { --post-blue:#193158; --post-coral:#b84444; padding-bottom:2rem; }
+.reply * { box-sizing:border-box; }
+.reply :is(h1,h2,h3) { scroll-margin-block:1rem; }
+.post-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.post-top h1 { flex:1 auto; text-align:center; outline:none; }
+.post-stage { display:grid; gap:clamp(12px,1.6vw,26px); grid-template-columns:minmax(0,1.4fr) minmax(352px,1fr);
+  align-items:start; padding-block:.28rem; line-height:var(--lh); min-width:0; }
+.post-pane, .post-mail, .dock-mail {
+  display:grid; min-width:0; background:var(--surface); color:var(--ink); border:1px solid var(--line);
+  border-radius:1.15rem; padding:clamp(.68rem,1.4vw,1.3rem); box-shadow:var(--shadow);
+  gap:.58rem; position:relative; overflow-wrap:anywhere;
+}
+.post-pane::before,.dock-mail::before,.post-mail::before {
+  content:""; display:block; height:6px; border-radius:4px;
+  background:repeating-linear-gradient(120deg,#c84343 0 12px,transparent 12px 19px,#1666a1 19px 31px,transparent 31px 38px);
+}
+.post-frame { min-width:0; position:sticky; top:4.7rem; align-self:start; border:3px solid #171937;
+  padding:clamp(6px,1vw,14px) clamp(6px,1vw,14px) 0; border-radius:1rem; color:white;
+  box-shadow:inset 0 4px #6276a2, 0 4px #121a37,var(--shadow);
+  background:linear-gradient(165deg,#435c94,#21315a 65%,#192843); }
+.post-meter { display:flex; align-items:center; justify-content:center; gap:.52rem; font-weight:800;
+  font-size:1rem; line-height:1.16; padding:.54em .15em; text-align:center; }
+.post-meter::before { content:""; display:block; width:.55rem; height:.55rem; background:#85fad1; border-radius:50%;
+  box-shadow:0 0 0 3px #121737; flex:none; }
+.post-picture,.post-thumb { min-width:0; aspect-ratio:16/9; border-radius:.55rem; overflow:hidden; background:#171e48; }
+.post-frame .post-picture { box-shadow:0 0 0 3px #10182f; }
+.post-picture[data-play="true"] { cursor:pointer;touch-action:manipulation; }
+.post-picture canvas,.post-thumb canvas,.post-card canvas { width:100%;height:auto;display:block;image-rendering:pixelated; }
+.post-label { color:var(--accent-deep); font-size:.85rem; line-height:1.25; font-weight:850; letter-spacing:.025em; }
+.post-letter { display:grid; gap:.34rem; line-height:var(--lh); }
+.post-letter p[data-clue="true"] { box-shadow:inset .25rem 0 #e4a22e; padding-left:.63rem; }
+.post-label + h2:focus { outline:none; }
+.post-question { line-height:1.32; }
+.post-detail { font-size:.94rem; }
+.post-feedback { background:var(--accent-soft); border-radius:.6rem; padding:.5rem .7rem; line-height:1.36; }
+.post-answers,.post-tools { display:flex; align-items:stretch; flex-wrap:wrap; gap:.46rem; }
+.post-tools { gap:.34rem; }
+.post-answers .btn,.post-tools .btn,.post-top .btn { display:inline-flex; flex-wrap:wrap; gap:.3em; line-height:1.18;
+  min-height:46px; min-width:0; padding:.58em .66em; }
+.post-answers .btn { flex:1 auto; border-radius:.78rem; }
+.post-answers .btn[aria-pressed="true"] { outline:3px solid var(--accent-deep); outline-offset:-4px; }
+.post-tools .btn,.post-top .btn { padding:.41em .62em; }
+.post-pad.btn { border:2px solid #101932; background:linear-gradient(#36558b,#213665); color:#fffbea;
+  box-shadow:inset 0 2px #667fa9,0 3px #12203b; }
+.post-pad.btn[data-hovered] { background:#122a50; }
+.post-pad.btn[data-pressed] { transform:translateY(2px); box-shadow:none; }
+.bell-state { font-size:.78em; font-weight:600; }
+.post-answers .btn[data-speaking="true"] { background:#ffdc5b; color:#181426; }
+.post-pane span[data-speaking="true"] { background:#ffdc5b; color:#181426; border-radius:.22em; }
+.post-pane :is(.btn,.post-feedback,span) { scroll-margin-block:10px; }
+
+.post-ticket .btn { display:flex; align-items:center; width:100%; gap:.7em; line-height:1.18; justify-content:center;
+  padding:.36em .6em; border-radius:.88rem; }
+.post-ticket .post-thumb { width:min(28%,5.2rem); flex:none; box-shadow:0 0 0 2px #402d36; }
+.post-ticket .btn>span:last-child { display:grid; text-align:left; gap:.15em; }
+.post-ticket .btn>span:last-child>span { font-size:.88em; }
+.post-shortcut { display:flex;align-items:center; }
+.post-shortcut .btn { width:100%; min-height:46px; border:2px solid #42294d; color:#fffbdb; gap:.5em;
+  background:linear-gradient(#7c4978,#553367); box-shadow:inset 0 2px #a97896,0 3px #321f4a; }
+.post-shortcut .btn[data-hovered] { background:#42294d; }
+.post-envelope { display:inline-block; position:relative; width:1.6em; height:1.05em; flex:none; border-radius:.1em;
+  background:linear-gradient(145deg,transparent 47%,#c4946b 48% 52%,transparent 53%),
+    linear-gradient(215deg,transparent 47%,#c4946b 48% 52%,transparent 53%),#fff4c4; box-shadow:0 .1em #402036; }
+.post-envelope::after { content:""; position:absolute; left:38%; top:32%;width:24%; height:36%; border-radius:50%;background:#bc2c40; }
+.post-map { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.9rem; margin-block:1rem; }
+.post-mail { display:flex;flex-direction:column; padding:.7rem; }
+.post-mail::before { flex:none; }
+.post-mail h2 { font-size:1.12rem; }
+.post-mail .row { font-size:.85rem; justify-content:space-between; }
+.post-card.btn { flex:1; width:100%; border-radius:.8rem; display:flex; flex-flow:column; justify-content:flex-start;
+  gap:.38rem; align-items:stretch; padding:.48rem; font-size:.92rem; line-height:1.36; font-weight:500; }
+.post-card canvas { margin:0 auto; border-radius:.4rem; }
+.post-byline { font-size:1.02rem; font-weight:800; }
+.post-card b { margin-top:auto; color:var(--accent-deep); }
+.post-closed { display:grid; place-content:center; aspect-ratio:16/9; border-radius:.5rem; background:#34456c; }
+.post-closed .post-envelope { font-size:3rem; }
+.dock-mail { display:flex;flex-wrap:wrap;align-items:center; gap:.85rem; margin:0; }
+.dock-mail::before { position:absolute;top:0;left:1rem;right:1rem;}
+.dock-mail .post-picture { flex:1 1 13rem; max-width:20rem; }
+.post-dock-text { display:grid; gap:.45rem;flex:2 1 15rem; min-width:0; }
+.post-dock-text :is(h3,p) {margin:0;}
+[data-theme=contrast] .post-pad.btn { border-color:var(--ink); }
+[data-theme=contrast] .post-label, [data-theme=contrast] .post-card b { color:var(--ink); }
+@media (max-height:700px) {
+  html:has(.reply) { scroll-padding-block:0; }
+  .shell:has(.reply) .activity-tools { position:static; }
+  .post-frame { top:7px; }
+  .post-pane { padding:.62rem;gap:.42rem; }
+  .post-top { margin-block:.32rem; }
+}
+@media (max-width:810px) {
+  .post-stage { grid-template-columns:minmax(0,1fr); max-width:640px;margin-inline:auto; }
+  .post-frame { position:static;width:min(100%,590px);justify-self:center; }
+  .post-frame .post-meter { font-size:.9rem; }
+  .post-pane { padding:.7rem;gap:.45rem; }
+  .post-top h1 { font-size:1.22rem; }
+  .post-top .btn { padding-inline:.55em; }
+  .post-stage[data-step=game] .post-frame { position:sticky;z-index:2; width:min(100%,calc((42svh - 2rem)*1.75)); }
+  .post-stage[data-step=game] .post-meter { padding:.32em 0; }
+}
+@media (min-width:540px) and (max-width:940px) and (orientation:landscape) {
+  .post-stage { grid-template-columns:minmax(0,1.13fr) minmax(0,1fr); gap:10px; max-width:none; }
+  .post-stage .post-frame,.post-stage[data-step=game] .post-frame { position:sticky; top:7px; width:min(100%,calc((100svh - 4rem)*1.72)); justify-self:center; }
+  .post-pane { padding:.48rem; }
+  .post-meter { font-size:.84rem; }
+}
+@media (max-width:420px) {
+  .post-top h1 { flex:100%; order:-1; }
+  .post-tools .btn { font-size:.85rem; }
+}
+
+.post-letter { scroll-margin-top:5rem; }
+.post-letter:focus { outline:none; }
+.post-pane .post-letter>.btn { min-height:44px; justify-self:start; }
+.post-map { grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+@media (max-height:700px) {
+  .post-letter { scroll-margin-top:8px; }
+}
+@media (max-width:810px) {
+  .post-stage[data-step=game][data-note=true] .post-frame { position:static; }
+  .post-stage[data-step=game] .post-answers { scroll-margin-top:48svh; }
+  .post-stage[data-step=game] .post-pane :is(.btn,.post-feedback,span) { scroll-margin-top:calc(46svh + 6px); }
+  .post-stage[data-step=game][data-note=true] .post-pane :is(.btn,span) { scroll-margin-top:5px; }
+}
+@media (max-width:539px), (max-height:450px) {
+  .post-map { gap:.62rem; margin-top:.55rem; }
+  .post-mail { gap:.4rem; padding:.55rem; }
+  .post-intro { font-size:.94rem; }
+  .post-mail h2 { font-size:1.02rem; }
+  .post-card.btn { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); align-items:center; text-align:left; }
+  .post-card .post-closed,.post-card canvas { width:100%; height:auto; grid-area:1/1; }
+  .post-card .post-envelope { font-size:1em; }
+  .post-card .post-byline { grid-area:1/2; }
+  .post-card .post-byline~* { grid-column:1/-1; }
+  .post-mail .row { gap:.3rem; }
+}
+@media (min-width:540px) and (orientation:landscape) {
+  .post-stage[data-step=game] .post-pane :is(.btn,.post-feedback,span) { scroll-margin-top:.4rem; }
+}
+
+.post-pane .post-jump.btn { display:none; }
+.dock-mail .post-picture { scroll-margin-block:10px; }
+.post-pane .post-detail { scroll-margin-block:7px; }
+@media (max-width:810px), (max-height:530px) {
+  :root:is([data-size="3"],[data-size="4"]) .post-pane .post-jump.btn { display:inline-flex; justify-self:start; min-height:44px; }
+  .post-stage[data-step="game"] .post-answers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .post-stage[data-step="game"] .post-answers .btn { padding:.28em .18em; font-size:.9rem; min-height:47px; }
+  .post-stage[data-step="game"] .post-answers .btn:last-child:nth-child(odd) { grid-column:1/-1; }
+  .post-stage[data-step="game"] .post-pane .post-detail { scroll-margin-top:calc(46svh + 6px); }
+  .post-stage[data-step="game"] .post-pane h2 { scroll-margin-top:calc(46svh + 6px); }
+  .post-stage[data-step="game"] .post-answers .bell-state { font-size:.79em; }
+  :root:is([data-size="3"],[data-size="4"]) .post-map .post-byline { grid-column:1/-1;grid-row:2; }
+  :root:is([data-size="3"],[data-size="4"]) .post-map .post-card .post-closed,
+  :root:is([data-size="3"],[data-size="4"]) .post-map .post-card canvas { grid-column:1/-1; width:100%; }
+  :root:is([data-size="3"],[data-size="4"]) .post-map .post-card .post-closed { max-height:3.2rem; }
+}
+@media (min-width:540px) and (orientation:landscape) {
+  .post-stage[data-step=game][data-note=true] .post-frame { position:sticky; }
+  .post-stage[data-step=game] .post-pane :is(.post-detail,h2) { scroll-margin-top:8px; }
+}
+@media (max-width:539px) and (max-height:700px) {
+  .post-pane .post-jump.btn { display:inline-flex; justify-self:start; min-height:44px; }
+  .post-intro { display:none; }
+}
+
+.post-demo { display:grid;gap:.7rem; }
+.post-demo .btn { min-height:46px; }
+@media (max-width:810px) {
+  .shell:has(.reply) .activity-tools { position:static; }
+  .post-stage[data-step="game"] .post-frame { top:7px; }
+  .post-letter { scroll-margin-top:7px; }
+}
+
+.next-act { display:flex; gap:.6rem; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:.78rem;
+  margin-bottom:.65rem; border-radius:1rem; background:var(--accent-soft); border:2px solid var(--accent-deep); }
+.next-act .btn:focus-visible { outline:3px solid var(--ink);outline-offset:2px; }
+@media (max-height:660px) {
+  :root:is([data-size="3"],[data-size="4"]) .post-pane .post-jump.btn { display:inline-flex;justify-self:start;min-height:44px; }
+}
+
+/* A completed show can have both a reply and a waiting act. Let the
+   player swipe down to both even when the stack is taller than the phone. */
+@media (min-width:540px) and (max-height:450px) {
+  .seal-trip[data-step="show"] .seal-play { position:static; }
+}

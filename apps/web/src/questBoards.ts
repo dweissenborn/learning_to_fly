@@ -5,13 +5,37 @@ import { places, ports } from './flight/mailMap';
 import { rippleAlbum } from './flight/rippleSave';
 import { moonAlbum } from './flight/moonSave';
 import { sealAlbum } from './flight/sealSave';
+import { passports } from './flight/replies/passport';
 import { flagAlbum } from './flight/flagSave';
 
 type Fields = Record<string, unknown>;
 type Story = (key: string, primary: unknown, secondary?: unknown, sourceShelf?: unknown) => Fields | undefined;
 export type Board = { page: ''; ts: number; fields: Fields };
 export type Quest = { name: string; value: Board };
+// Hints, worked examples and the random identity of an autosave are useful
+// to restore, but none should take precedence over a newer game move. This
+// compares projected boards only, never a learner's open-ended answers.
+const supports = new Set(['move','help','hint','model','missed','count','countMail']);
+export function gameTime(value:Board, prior?:{serial:string; played?:number}) {
+  if (!prior) return value.ts;
+  const last:Board = JSON.parse(prior.serial);
+  const played=prior.played ?? last.ts;
+  const position=(board:Board)=>JSON.stringify(board.fields,(key,v)=>supports.has(key)?undefined:v);
+  return position(value)===position(last) ? played : Math.max(played+1,value.ts);
+}
+// The flag puzzle allows several equally full arrangements. If they differ,
+// remember which one the player last counted. Taking back a flag, placing
+// another one or reaching a parade is still decided by the actual move.
+export function differentArrangements(name:string,a:Board,b:Board) {
+  if (name!=='flag' || !flagAlbum.valid(a) || !flagAlbum.valid(b)) return false;
+  const left=a.fields.book.trail, right=b.fields.book.trail;
+  return left.step==='flags' && right.step==='flags' && left.flags.length===right.flags.length
+    && left.flags.some(f=>!right.flags.includes(f));
+}
+const reply = (rules:typeof passports.zig) => ({rules,list:'stamps',keys:'edition first second'});
 const albums = {
+  'reply-zig':reply(passports.zig), 'reply-flick':reply(passports.flick),
+  'reply-rusty':reply(passports.rusty), 'reply-fern':reply(passports.fern),
   seal: { rules:sealAlbum, list:'acts', keys:'letter row crew mark ticket help model sent' },
   ripple: { rules:rippleAlbum, list:'scenes', keys:'letter step pad shore pick hint count missed jumpedFrom' },
   moon: { rules:moonAlbum, list:'shows', keys:'bridge step arch wet group count wave' },
@@ -103,7 +127,7 @@ export function combine(name: string, current: Board, incoming: Board, story?: S
   if (isVoyage(name)) return { ...current, fields: story?.('bookmark:'+name,a,b) ?? a };
   if (Object.hasOwn(albums,name)) {
     const rules = albums[name as keyof typeof albums].rules;
-    return rules.restore(current,incoming) as Board;
+    return ('reconcile' in rules ? rules.reconcile(current,incoming) : rules.restore(current,incoming)) as Board;
   }
   if (name === 'airmail') {
     const fields = { ...b, ...a };
@@ -126,7 +150,9 @@ export function combine(name: string, current: Board, incoming: Board, story?: S
       if (main.games[id]) book = recordMove(book,main.games[id]!);
     }
     for (const k of ['patches','stars'] as const) book[k] = [...new Set([...book[k], ...extra[k]])];
-    return { ...current,fields:{ book } };
+    // recordMove builds an equivalent object in a different key order.
+    // Store exactly the projection the next local read will compare.
+    return { ...current,fields:arcade(name.slice(7),book) ?? a };
   }
   const book = a.book as Fields;
   const sketches = collect(book.sketches as number[],(b.book as Fields).sketches as number[]);

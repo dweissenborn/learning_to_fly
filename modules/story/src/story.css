@@ -23,6 +23,26 @@
 .story-preview summary { cursor: pointer; padding: 0.4rem 0; }
 .story-preview .story-scene { max-width: 22rem; }
 
+/* The clue can span several screens. Keep the way back beside the passage. */
+.story-response { gap: 0; }
+.story-response .feedback { padding: .65rem .75rem; gap: .45rem; }
+.story-actions { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
+.story-actions .btn { min-height: 48px; padding: .45em; font-size: 1rem; line-height: 1.25; }
+.story-actions > .btn { width: 100%; }
+.story-response > [aria-live], .story-answers .opt { scroll-margin-top: 4rem; }
+.shell:has(.story-response) > .bottombar { position: static; }
+@media (max-width: 460px) {
+  .story-response .feedback { display: flow-root; }
+  .story-response .feedback > .stack { display: block; }
+  .story-response .guide { float: left; margin-right: .45rem; }
+  .story-actions .row { gap: .25rem; }
+}
+@media (max-width: 840px), (max-height: 700px) {
+  .shell:has(.story-response) > .activity-tools { position: static; }
+  html:has(.story-response) { scroll-padding-block: 8px; }
+  .story-response > [aria-live], .story-answers .opt { scroll-margin-top: 0; }
+}
+
 .letter-desk { max-width: 760px; width: 100%; margin-inline: auto; }
 .letter-rack { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: .8rem; }
 .letter-card { cursor: pointer; color: var(--ink); font: inherit; text-align: start; padding: 0; overflow: hidden; }

@@ -23,7 +23,7 @@ Read [why it works](why-it-works.md) for teaching evidence, uncertainty and asse
 
 ## How the islands fit together
 
-The paintings are the persistent home. Commit an earned build once. Keep its old tile and ID. A numbered flight visits builds in order. A gold marker means he placed it. A green marker means a quest opened it. The five familiar animals should remain recognisable in a sketch, a large painting and a tiny sprite.
+The paintings are the persistent home. Commit an earned build once. Keep its old tile and ID. A numbered flight visits builds in order. A gold marker means he placed it. A green marker means a quest opened it. All nine familiar animals should remain recognisable in a sketch, a large painting and a tiny sprite.
 
 For a new story, draw the path from each decision to the next letter. In [Ripple Island](ripple-island.md) two clues narrow the choice of boat, then either shore is a valid plan. The same tap changes the story, the animation and the next calculation. Record the actual landing before animating. Keep the album separate from the active trip. A replay must leave the next question exactly where he put it. A story proposal still needs a playable check on short screens with speech and large type.
 
@@ -54,3 +54,11 @@ The code in [arcade](../apps/web/src/arcade) keeps the move rules in `games.ts` 
 - Can he take a detour to Today or a lesson, reload, switch islands, then return to the same position with the same finds? Verify the game backup in a second synthetic profile. Confirm what stays local and what actually syncs.
 - Does the first island after an update still look like his? Test both a populated save and an empty one. Check the story he sees against his actual build IDs, arrival dates and route choices.
 - Did he use the clue or just discover a button sequence? A grown-up can try a different small example later. Respect his choice to stop. Keep observations private and avoid adding telemetry to answer a design question.
+
+## Designing a letter the player can use
+
+Work from the [letters](../apps/web/src/flight/replies/letters.ts) through the [controls](../apps/web/src/flight/replies/play.ts) to the [return visit](../apps/web/src/flight/replies/homecoming.ts). For each animal, the second request changes the relevant words and the numerical answer. The same fish has different tail markings, the train crosses on a different side of the river, the sled travels in the other direction, and Fern needs a different group of stars. A player who memorised the first solution should have a reason to read again.
+
+Use the lenses under [Why these choices](#why-these-choices) to review a new game. The quantity has to do work. Each gust should move the kite through the bows it collects. Each pair of ants should get seats on the train. Confirm both the active animation and its final still. Let the player choose either rail, steer back, turn a bend again or reverse a switch. Separate an example’s objects from the current turn and offer an explicit way back. Leave the whole note available while playing.
+
+The [save](../apps/web/src/flight/replies/passport.ts) keeps both letters, each partly played position and two independently earned stamps per animal. Any new controls should be reachable on the picture, on labelled buttons and by keyboard. Verify a hint reaches the end from every reachable position. Check that clicking a number actually operates its bend or bell. Keep the lesson engine out of the loop.

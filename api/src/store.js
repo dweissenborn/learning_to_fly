@@ -5,11 +5,12 @@
 //   { id: 'profile',  learner, kind: 'profile', name, created }
 //   { id: 'e:<id>',   learner, kind: 'event',   data: LogEvent }            append-only
 //   { id: 'n:<id>',   learner, kind: 'note',    data: Note | null }         null = deleted
-//   { id: 'settings', learner, kind: 'settings', data: Settings }           last write wins
-//   { id: 'settings:<module>', learner, kind: 'module', data: object }     LTF-39: one per module, last write wins
+//   { id: 'settings', learner, kind: 'settings', data: Settings }
+//   { id: 'settings:<module>', learner, kind: 'module', data: object }     LTF-39: one per module
 // Events and notes from a module other than reading carry `module` in their data (missing means reading).
 
 import { isStoryQuest, questDocuments, saveQuest } from './quests.js';
+import { saveEdit, validateEdits } from './preferences.js';
 
 export const ROLE = 'family';
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -65,6 +66,9 @@ export async function sync(repo, body) {
   const settings = body.settings && typeof body.settings === 'object' ? body.settings : null;
   const modules = body.modules && typeof body.modules === 'object' ? Object.entries(body.modules) : [];
   for (const [m, v] of modules) if (!MODULE.test(m) || m === 'reading' || !v || typeof v !== 'object') throw bad('bad module settings');
+  const edits=list(body.preferenceEdits,'preference edits');
+  if (edits.length>MAX) throw bad('too many preference edits');
+  validateEdits(edits,[...(settings?['settings']:[]), ...modules.map(([m])=>'settings:'+m)],bad);
 
   const profile = await repo.get(learner, 'profile');
   if (!profile) throw new HttpError(404, 'this learner is not in the cloud');
@@ -74,9 +78,14 @@ export async function sync(repo, body) {
     ...gone.map((g) => ({ id: `n:${g}`, learner, kind: 'note', data: null })),
     ...modules.map(([m, v]) => ({ id: `settings:${m}`, learner, kind: 'module', data: v })),
   ];
-  if (settings) {
-    docs.push({ id: 'settings', learner, kind: 'settings', data: settings });
-    const name = typeof settings.name === 'string' ? settings.name.trim().slice(0, 40) : '';
+  let rename = settings?.name;
+  if (settings) docs.push({ id: 'settings', learner, kind: 'settings', data: settings });
+  for(const edit of edits) {
+    const saved=await saveEdit(repo,learner,edit);
+    if (edit.key==='settings' && edit.changed.includes('name')) rename=saved.name;
+  }
+  if (typeof rename==='string') {
+    const name = rename.trim().slice(0, 40);
     if (name && name !== profile.name) docs.push({ id: 'profile', learner, kind: 'profile', name, created: profile.created });
   }
   if (docs.length) await repo.put(learner, docs);
@@ -87,6 +96,7 @@ export async function sync(repo, body) {
     questAcks.push({ name, device, revision });
   }
   const out = { events: [], notes: [], gone: [], settings: null, modules: {}, quests: [], questAcks, since };
+  if (edits.length) out.preferenceAcks=edits.map(e=>e.v);
   for (const d of await repo.changes(learner, since)) {
     out.since = Math.max(out.since, d._ts);
     if (d.kind === 'event') out.events.push(d.data);

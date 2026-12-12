@@ -10,10 +10,18 @@ const profile = { name: 'Tester', onboarded: true, sound: false, motion: 'off' }
 function family() {
   const repo = memoryRepo();
   const requests: string[] = [];
+  // A fulfilled browser mock can answer even in WebKit offline mode.
+  // Disconnect the fake service too, independently on each device.
+  const disconnected=new Set<Page>();
   const api = {
     legacy: false,
     beforeLegacyReply: Promise.resolve(),
     repo,
+    async offline(page:Page,value:boolean) {
+      if(value) disconnected.add(page);
+      else disconnected.delete(page);
+      await page.context().setOffline(value);
+    },
     async add(id: string) {
       await createLearner(repo, { id, name: profile.name });
       await sync(repo, { learner: id, settings: profile });
@@ -26,6 +34,7 @@ function family() {
       } } }));
       await page.route('**/api/learners', async r => r.fulfill({ json: await learners(repo) }));
       await page.route('**/api/sync', async r => {
+        if(disconnected.has(page)) return r.abort('internetdisconnected');
         const body = r.request().postDataJSON();
         requests.push(JSON.stringify(body));
         if (!api.legacy) return r.fulfill({ json: await sync(repo, body) });
@@ -325,4 +334,100 @@ test('a linked installation catches up on previously unknown arcades once, witho
   const next = page.waitForRequest(r=>r.url().endsWith('/api/sync'));
   await page.reload();
   expect((await next).postDataJSON().since).toBeGreaterThanOrEqual(since);
+});
+
+test('every reply retries automatically, then restores on the right family game with its own position', async ({page,browser})=>{
+  test.setTimeout(90_000);
+  const api=await startMail(page);
+  await api.add('second');
+  const press=async(p:Page,...labels:string[])=>{for(const name of labels) await button(p,name).click();};
+  await press(page,'Skip’s note','Seals','Suns','4 out of 5',
+    'Another note','Stars','1 out of 5','Try the gulls','Suns','4 out of 5',
+    'Another note','Stars','1 out of 5','My island','Show mail','Read Zig’s letter');
+  const boards=async()=>Object.fromEntries((await api.copy('first')).quests.map(q=>[q.name,q.value.fields.book]));
+  await expect.poll(async()=>(await boards()).seal?.acts.length,untilSynced).toBe(4);
+  api.legacy=true;
+  const attempts=()=>api.requests.flatMap(raw=>JSON.parse(raw).quests??[]).filter(q=>q.name==='reply-zig');
+  await press(page,'Shell track','Bend 4','Jump high');
+  await expect.poll(()=>attempts().at(-1)?.value.fields.book.trail.first.game?.path,untilSynced).toEqual([1]);
+  await api.offline(page,true);
+  expect((await boards())['reply-zig']).toBeUndefined();
+  api.legacy=false;
+  await api.offline(page,false);
+  await expect.poll(async()=>(await boards())['reply-zig']?.trail.first.game.path,untilSynced).toEqual([1]);
+  expect(attempts().at(-1)).toEqual(attempts().at(-2));
+
+  await api.offline(page,true);
+  await press(page,'Back to Show mail','Read Flick’s letter','Striped bows','4 bows','Up',
+    'Back to Show mail','Read Rusty’s letter','Bridge','3 cars','All aboard',
+    'Back to Show mail','Read Fern’s letter','Shining stars','5 stars','Bell 1, off','Bell 2, off','Bell 5, off',
+    'Open another letter','Covered stars','Show me how');
+  expect(Object.keys(await boards()).sort()).toEqual(['reply-zig','seal']);
+  await api.offline(page,false);
+  await expect.poll(async()=>Object.keys(await boards()).sort(),untilSynced)
+    .toEqual(['reply-fern','reply-flick','reply-rusty','reply-zig','seal']);
+  const saved=await boards();
+  expect(saved['reply-fern']).toMatchObject({stamps:['first'],trail:{edition:1,second:{model:true}}});
+  expect(saved['reply-flick'].trail.first.game).toMatchObject({at:0,caught:[14]});
+  expect(saved['reply-rusty'].trail.first.game.ride).toBe(true);
+  expect((await api.copy('second')).quests).toEqual([]);
+  const other=await browser.newPage();
+  try {
+    await api.connect(other);
+    await other.goto('/?recover=1');
+    await other.getByRole('button',{name:/^Tester .*Game 1/}).click();
+    await expect(other.getByText('Side quests in this family copy · 5')).toBeVisible();
+    await press(other,'Open saved game','Show mail','Continue Shell Sled');
+    await expect(other.locator('.post-meter')).toContainText('1 shell');
+    await press(other,'Back to Show mail','Continue Fish Kite');
+    await expect(other.locator('.post-meter')).toContainText('3 of 6');
+    await press(other,'Back to Show mail','Continue Acorn Express');
+    await expect(other.locator('.post-detail')).toContainText('train stopped');
+    await press(other,'Back to Show mail','Continue Fern’s letter');
+    await expect(other.locator('.post-meter')).toHaveText('Example');
+    await press(other,'Back to my turn','3 stars','Bell 3, off','Bell 2, off');
+    await expect(other.getByRole('heading',{name:'Moon crown'})).toBeVisible();
+    await expect.poll(async()=>(await api.copy('first')).quests.filter(q=>q.name==='reply-fern')
+      .map(q=>q.value.fields.book.stamps.length).sort(),untilSynced).toEqual([1,2]);
+    await expect(page.locator('.post-meter')).toHaveText('Example');
+  } finally { await other.close(); }
+});
+
+test('a hint on an older offline device keeps the real move and the other device’s comfort choice',async({page,browser})=>{
+  test.setTimeout(90_000);
+  const api=await startMail(page);
+  const press=async(p:Page,...labels:string[])=>{for(const name of labels) await button(p,name).click();};
+  const restore=async(p:Page)=>{
+    await api.connect(p);
+    await p.goto('/');
+    await press(p,'Tester','Show mail','Continue Shell Sled');
+  };
+  const copy=()=>api.copy('first');
+  const games=async()=>(await copy()).quests.filter(q=>q.name==='reply-zig');
+  const pathOf=(q:Awaited<ReturnType<typeof games>>[number])=>q.value.fields.book.trail.second?.game?.path?.join('');
+  await press(page,'Skip’s note','Seals','Suns','4 out of 5','Read Zig’s letter','Shell track','Bend 4',
+    ...[...'100101101'].map(c=>c==='0'?'Slide low':'Jump high'),'Open another letter','Leaf track','Bend 6','Slide low');
+  await expect.poll(async()=>(await games()).map(pathOf),untilSynced).toEqual(['0']);
+  const b=await browser.newPage(), c=await browser.newPage();
+  try {
+    await restore(b);
+    await expect(b.locator('.post-meter')).toContainText('1 leaf');
+    for(const p of [page,b]) await api.offline(p,true);
+    await press(page,'Jump high','Jump high','Slide low','My island','Comfort settings','Large');
+    await page.keyboard.press('Escape');
+    await press(b,'Hint','My island','Comfort settings','Calm');
+    await b.keyboard.press('Escape');
+    await api.offline(page,false);
+    await expect.poll(async()=>(await games()).map(pathOf),untilSynced).toEqual(['0110']);
+    await expect.poll(async()=>(await copy()).settings.size,untilSynced).toBe(3);
+    await api.offline(b,false);
+    await expect.poll(async()=>(await games()).length,untilSynced).toBe(2);
+    await expect.poll(async()=>(await copy()).settings,untilSynced).toMatchObject({theme:'calm',size:3});
+    const records=await games();
+    expect(records.find(q=>pathOf(q)==='0110')?.played).toBeGreaterThan(records.find(q=>pathOf(q)==='0')?.played);
+    await restore(c);
+    await expect(c.locator('.post-meter')).toContainText('4 leaves');
+    await press(c,'Jump high','Jump high');
+    await expect(c.getByRole('heading',{name:'Leaf beetle'})).toBeVisible();
+  } finally { await b.close();await c.close(); }
 });

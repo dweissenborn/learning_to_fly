@@ -138,3 +138,9 @@ The backlog (`docs/backlog.md`) lists features approved from a 2026 research rev
 | --- | --- |
 | Coherence and skill checks for new content | Maheshwary et al. 2026; Ma, Flor & Wang 2025 |
 | A scoring test set for typed answers | Henkel et al. 2025; Gurin Schleifer et al. 2026 |
+
+## From Skip’s show to a game
+
+The teaching rationale comes from the reading and maths guidance linked in [the game design guide](game-design.md#why-these-choices). Each reply pairs a short contrast in the text with an action. The player can point instead of explaining aloud. A wrong turn draws attention to the relationship in the note, a hint supports counting, and the optional worked example has its own quantities and no answer buttons. Returning to the original request leaves the decision to the player.
+
+Try the second letter with the same animal. Did the player notice that the spots moved from the fins to the tail? Can he find the group under the wing as well as the group outside it? He can listen, use a picture, try a button or stop. These are informal observations to guide design. A stamp records a game he completed. We cannot tell from it whether he read independently, accepted help, remembered a position or explored every option. No learning record, points or mastery decision follows from a stamp.

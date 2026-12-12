@@ -9,6 +9,8 @@ import { drawSeal, drawSkip } from './sealArt';
 import { sealAct, sealLines, sealNotes, type Crew, type Mark, type NoteId } from './sealStory';
 import { finished, opened, requested, sealAlbum, sealKey, sealRows,
   type Row, type SealAct, type SealBook, type SealTrail, type Ticket } from './sealSave';
+import { type Writer, invited, islands, showName } from './replies/letters';
+import { LetterButton } from './replies/PostOffice';
 import './seal.css';
 
 const { useBook, recover:recoverSeal } = islandBook(sealKey,sealAlbum);
@@ -25,7 +27,8 @@ export function SealLink({ onPress,send=false }: { onPress:()=>void; send?:boole
   </Btn>;
 }
 
-type Props = { sent?:boolean; onExit:()=>void; onMail?:()=>void };
+type Props = { sent?:boolean; backLabel?:string; onExit:()=>void; onMail?:()=>void; page?:Writer|'list'; wanted?:Writer; focus?:boolean;
+  onPage:(page?:Writer|'list')=>void; onLetter:(writer:Writer,replay?:Writer)=>void };
 
 export function SealRocks(props:Props) {
   const {book,save,saveFailed}=useBook();
@@ -44,8 +47,9 @@ function Fraction({part,whole}:{part:number; whole:number}) {
   return <span className="seal-fraction" aria-hidden><span>{part}</span><span>{whole}</span></span>;
 }
 
-function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(t:SealTrail)=>void }) {
-  const [album,setAlbum]=useState<'list'|SealAct>();
+function Theatre({book,save,sent,backLabel,onExit,onMail,page,focus,wanted,onPage,onLetter}: Props & { book:SealBook; save:(t:SealTrail)=>void }) {
+  const [album,setAlbum]=useState<'list'|SealAct|undefined>(()=>
+    page==='list' ? page : book.acts.find(a=>invited(a)===page));
   const [take,setTake]=useState(0);
   const root=useRef<HTMLDivElement>(null);
   const title=useRef<HTMLHeadingElement>(null);
@@ -57,6 +61,12 @@ function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(
   const copy=viewing ? viewing.sent : sent || trail.sent;
   const act=viewing ?? finished(trail);
   const ending=act && sealAct(act.crew,act.mark);
+  const author=act && invited(act);
+  const goal=wanted && islands[wanted].act;
+  const matched=goal && goal.crew===crew && requested(trail)===goal.mark;
+  const prompt=wanted && !album && !matched && !book.acts.some(a=>invited(a)===wanted);
+  const target=useRef<HTMLButtonElement>(null);
+  const [returning,setReturning]=useState(false);
   const message=sealNotes[letter];
   const {windows,tickets}=sealRows[row];
   const open=opened(trail);
@@ -82,7 +92,7 @@ function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(
   const choices=!crew ? Object.values(groups) : count ? tickets.map(([a,b])=>a+' out of '+b) : Object.values(marks);
   const mail=[heading,...note];
   const stamp='Loop’s bat is on your moon!';
-  const lines=ending ? [ending.result,result,...(copy?[stamp]:[])] : [
+  const lines=ending ? [ending.result,result,...(copy?[stamp]:[]),islands[author!].name+' wrote back!'] : [
     ...(reply?[reply]:[]),...(model?[yours]:[]),...(!crew?[intro]:count?[rowWords]:mail),ask,...choices,
   ];
   const speaking=read.key===id ? lines[read.line] : read.key===id+'-letter' ? mail[read.line] : undefined;
@@ -104,6 +114,12 @@ function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(
   },[sent,book.trail.sent]);
 
   useLayoutEffect(()=>{
+    if (!returning && prompt && target.current) {
+      target.current.focus({preventScroll:true});
+      target.current.closest('section')?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    if (focus && author && root.current?.querySelector('.post-ticket button')===document.activeElement) return;
     title.current?.focus({preventScroll:true});
     window.scrollTo(0,0);
     // Keep the active step in view on a short screen. Never leave focus above it.
@@ -120,13 +136,13 @@ function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(
     const edge=nav && getComputedStyle(nav).position==='sticky' ? nav.getBoundingClientRect().bottom : 0;
     if (title.current && title.current.getBoundingClientRect().top<edge)
       (goal?.querySelector<HTMLButtonElement>('button') ?? play).focus({preventScroll:true});
-  },[phase,settings?.pictures]);
+  },[phase,settings?.pictures,prompt]);
   useLayoutEffect(()=>{
     if (speaking) root.current?.querySelector<HTMLElement>('[data-speaking="true"]')?.scrollIntoView({block:'nearest'});
   },[speaking]);
   useLayoutEffect(()=>{
     const hint=root.current?.querySelector<HTMLElement>('.seal-feedback');
-    if (!reply || !hint) return;
+    if (!reply || !hint || document.activeElement===target.current) return;
     if (who) root.current?.querySelector('.seal-choices')?.scrollIntoView({block:'nearest'});
     hint.scrollIntoView({block:'nearest'});
     const current=document.activeElement;
@@ -152,15 +168,25 @@ function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(
   }
   function change(next:SealTrail) {
     stopSpeaking();
+    if (prompt) setReturning(true);
     if (next.mark && finished(next)) chime(next.mark);
     else sfx.soft();
     save({...next,...(copy && {sent:true})});
   }
   function begin(pair:Crew,which=letter) { change({letter:which,row,crew:pair}); }
+  function startRequest() {
+    if(!goal) return;
+    if(crew && !ending) { setReturning(true); return jump(false); }
+    const pair=goal.crew;
+    begin(pair,goal.mark==='sun'?pair:other(pair));
+  }
   function rowChange(next:Row) { change({letter,row:next,crew,mark}); }
-  function openAlbum(next?:'list'|SealAct) { stopSpeaking();setAlbum(next); }
-  const back=<Btn className="small" onPress={onExit} aria-label={'Back to '+(sent?'Paper Moon Island':'Fly the mail')}>
-    <span aria-hidden>←</span> {sent?'Paper Moon Island':'Fly the mail'}
+  function openAlbum(next?:'list'|SealAct) {
+    stopSpeaking();setAlbum(next);onPage(next && next!=='list'?invited(next):next);
+  }
+  const returnTo=backLabel ?? (sent?'Paper Moon Island':'Fly the mail');
+  const back=<Btn className="small" onPress={onExit} aria-label={'Back to '+returnTo}>
+    <span aria-hidden>←</span> {returnTo}
   </Btn>;
   const header=<div className="row pond-top">
     <h1>Seal Rocks</h1><span className="spacer"/>
@@ -183,7 +209,18 @@ function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(
     </section>
   </>;
 
+  const request=prompt && wanted && goal && <section className="next-act" aria-label="Next act">
+      <div>
+        <h2>{showName(wanted)}</h2>
+        <p>{crew && !ending?'Your turn is still here. This show can wait.':
+          'The '+goal.crew+' have a part. Read which windows they want.'}</p>
+      </div>
+      <button ref={target} className="btn small sun-btn" onClick={startRequest}>
+        {crew && !ending?'Go to my turn':'Start '+showName(wanted)}
+      </button>
+    </section>;
   return <>{header}
+    {!(returning && ending) && request}
     <div className="pond-trip seal-trip" data-step={step} ref={root}>
       <section className="air-paper pond-letter stack seal-letter" aria-label={ending?'The show':'The letter'}>
         <h2 tabIndex={-1} ref={title} data-speaking={speaking===heading}>{heading}</h2>
@@ -216,6 +253,10 @@ function Theatre({book,save,sent,onExit,onMail}: Props & { book:SealBook; save:(
         <div className="seal-stage" data-speaking={speaking===rowWords && settings?.pictures!==false}>
           <PixelStage scene={scene} label={description} draw={(p,t,c)=>drawSeal(p,stage,t,c)}/>
         </div>
+        {author && <LetterButton id={author} focus={focus} open={()=>onLetter(author,viewing?author:undefined)}/>}
+        {returning && ending && prompt && wanted && <Btn className="small" onPress={startRequest}>
+          Start {showName(wanted)}
+        </Btn>}
         {!ending && <div className="seal-choices">
           <strong data-speaking={speaking===ask}>{ask}</strong>
           <div className="seal-options" role="group" aria-label={ask}>

@@ -1,0 +1,45 @@
+.stamp-back { min-width:0; max-width:100%; container-type:inline-size; }
+.stamp-back .btn { min-width:0; max-width:100%; padding:.44em .62em; line-height:1.23; white-space:normal; overflow-wrap:anywhere; }
+.stamp-back .stamp-turn { border:2px dashed var(--accent-deep); background:var(--accent-soft); }
+.stamp-turn span { font-size:1.25em; line-height:1; }
+.stamp-page {
+  box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem;
+  max-width:24rem; padding:.66rem; border:2px dashed var(--accent-deep); border-radius:.85rem;
+  background:var(--accent-soft); color:var(--ink); overflow-wrap:anywhere; scroll-margin-block:12px;
+}
+.stamp-page:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+.stamp-page p { margin:0; line-height:var(--lh); }
+.stamp-from { display:flex; align-items:center; justify-content:space-between; gap:.38rem; font-size:.9rem; }
+.stamp-page .stamp-from canvas {
+  flex:none; width:2.6rem; height:auto; aspect-ratio:4/3; object-fit:cover; image-rendering:pixelated;
+  border:3px dotted #fff8d3; border-radius:0; background:#264178; transform:rotate(4deg);
+}
+.stamp-page>canvas { display:block; width:min(100%,65svh); height:auto; justify-self:center; image-rendering:pixelated; border-radius:.5rem; }
+.stamp-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+.stamp-back .stamp-page [data-speaking=true] { background:#ffdc5b; color:#181426; border-radius:.3rem; }
+[data-motion=full] .stamp-page { animation:stamp-flip .24s ease-out; }
+@keyframes stamp-flip { from { transform:perspective(34rem) rotateY(-36deg); } to { transform:none; } }
+@media (min-width:811px) and (min-height:701px) {
+  .reply .stamp-page { scroll-margin-block-start:5rem; }
+}
+/* On a short phone, put the open card below the prize so it can use the
+   whole width. Closing the card restores the normal two-panel layout. */
+@media (min-width:540px) and (max-width:940px) and (orientation:landscape) {
+  .reply .post-stage[data-step=prize]:has(.stamp-page) { grid-template-columns:minmax(0,1fr); }
+  .reply .post-stage[data-step=prize]:has(.stamp-page) .post-frame { position:static; }
+}
+@media (max-height:430px) {
+  @container (min-width:410px) {
+    .stamp-page:has(>canvas) {
+      grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; padding:.42rem; gap:.27rem;
+    }
+    .stamp-page>canvas { width:min(100%,53svh); }
+    .stamp-page:has(>canvas) .stamp-actions { display:contents; }
+    .stamp-page:has(>canvas) .stamp-actions>:first-child { grid-area:1/2; }
+    .stamp-page:has(>canvas) p { grid-column:1/-1; }
+  }
+}
+/* Give long place names the whole line at large type sizes. */
+@container (max-width:13rem) {
+  .stamp-from canvas { display:none; }
+}

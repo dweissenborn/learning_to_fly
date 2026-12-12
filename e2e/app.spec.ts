@@ -1084,7 +1084,7 @@ test('a new island at each stop: its own look, a quest that opens places one ses
     return row?.value?.islandsSeen?.gull;
   })).toBe(5);
   await seedFinished(page, 6);
-  await expect(quest).toContainText('Done: The gull nests is open.');
+  await expect(quest).toContainText('Done. You can visit the gull nests.');
   await expect(page.getByRole('img', { name: /Still closed: Seal Rocks, The rock pools, The ranger hut\./ })).toBeVisible();
   await page.getByRole('button', { name: 'Home Island' }).click();
   await expect(page.getByRole('img', { name: /^Your island\./ })).toBeVisible();
@@ -1111,7 +1111,7 @@ test('each island its own place: its names, a quest of its own shown on its map,
     return row?.value?.islandsSeen?.gull;
   })).toBe(5);
   await seedFinished(page, 8); // three sessions there: the three steps that take a session
-  await expect(quest).toContainText('Done: The rock pools is open.');
+  await expect(quest).toContainText('Done. You can visit the rock pools.');
   await expect(quest).not.toContainText('Quest done');
   // One more session: the sailboat is offered first, and building it finishes the quest.
   await page.getByRole('button', { name: /Start reading/ }).click();

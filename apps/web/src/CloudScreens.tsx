@@ -76,7 +76,7 @@ export function CloudCard({ name }: { name: string }) {
   const load = () => listLearners().then(setOthers, () => setMsg('The cloud copy could not be reached. Try again when this device is online.'));
   const attempt = (f: () => Promise<unknown>) => f().catch(() => setMsg('That did not work. Check the connection and try again.'));
   const line = { idle: 'Connecting…', syncing: 'Saving…', ok: !sentEverything(pending, quests) ? 'Changes on this device are waiting.' : `Saved at ${time(s.at)}.`,
-    unconfirmed: 'The family copy has not confirmed every side quest. We will try again.', offline: 'Offline. Changes stay on this device and go up when the connection is back.',
+    unconfirmed: 'The family copy has not confirmed every change. We will try again.', offline: 'Offline. Changes stay on this device and go up when the connection is back.',
     'signed-out': 'The sign-in has expired. Sign in again to keep the cloud copy up to date.', gone: 'This learner was removed from the cloud copy. Progress on this device is kept.' }[s.state];
 
   return <section className="card stack">
@@ -149,7 +149,8 @@ function SaveLocation({ menu, requested }: { menu: boolean; requested?: number |
     : !link ? (pressed ? `Saved at ${time(requested)} on this device.` : 'This device only. A grown-up can set up a family copy.')
     : cloud.state === 'offline' || !navigator.onLine ? 'Offline. Your changes are here on this device.'
     : !isFamily(cloud.me) || cloud.state === 'signed-out' ? 'Saved on this device. A grown-up needs to sign in to update your family copy.'
-    : cloud.state === 'unconfirmed' || quests?.unreadable ? 'Saved on this device. Your family copy has not confirmed every side quest yet.'
+    : quests?.unreadable || (cloud.state === 'unconfirmed' && quests?.pending) ? 'Saved on this device. Your family copy has not confirmed every side quest yet.'
+    : cloud.state === 'unconfirmed' ? 'Saved on this device. Your family copy has not confirmed every change yet.'
     : cloud.state !== 'ok' || !sentEverything(pending, quests) ? 'Your family copy is updating…'
     : pressed ? `Saved at ${time(cloud.at)}, on this device and in your family's copy.`
     : 'Family copy updated at ' + time(cloud.at) + '.';

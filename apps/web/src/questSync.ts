@@ -5,13 +5,13 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type DB } from './db';
 import type { ModuleManifest } from './host';
-import { combine, isVoyage, project, questNames, type Board } from './questBoards';
+import { combine, differentArrangements, gameTime, isVoyage, project, questNames, type Board } from './questBoards';
 import { refreshQuestPages } from './Bookmark';
 
 type Ack = { device:string; revision:number; name:string };
-type Move = Ack & { value:Board };
+type Move = Ack & { value:Board; played?:number };
 export type QuestPull = { quests?: Move[]; questAcks?: Ack[] };
-type Receipt = { serial:string; revision:number; pending:boolean };
+type Receipt = { serial:string; revision:number; pending:boolean; played?:number };
 type Ledger = {
   learner:string; device:string; seq:number; ready:boolean; catalog?:string;
   saved:Record<string,Receipt>; received:Record<string,number>; waiting:Move[];
@@ -85,10 +85,10 @@ export function prepareQuests(learner:string) {
       if (!dirty.has(name) && !(pair && isVoyage(name))) continue;
       let item = ledger.saved[name];
       if (!item?.pending || item.serial !== serial(value)) {
-        item = ledger.saved[name] = { revision:++ledger.seq, serial:serial(value), pending:true };
+        item = ledger.saved[name] = { revision:++ledger.seq, serial:serial(value), pending:true, played:gameTime(value,item) };
         changed = true;
       }
-      quests.push({ device:ledger.device, name, revision:item.revision, value });
+      quests.push({ device:ledger.device, name, revision:item.revision, value, played:item.played });
     }
     if (changed) await db.kv.put({key:questKey,value:ledger});
     return { quests, full:!ledger.ready || ledger.catalog !== catalog, device:ledger.device };
@@ -134,10 +134,11 @@ export async function acceptQuests(learner:string, batch:Awaited<ReturnType<type
   return confirmed;
 }
 
-function mergeRemote(boards: Map<string,Board>, moves: Move[], unreadable:Set<string>) {
+function mergeRemote(boards: Map<string,Board>, ledger:Ledger, unreadable:Set<string>) {
   // Rebuild route references against the original device's shelf before
   // joining albums. An ordinal in one family's log can mean a different trip
   // on another device.
+  const moves=ledger.waiting;
   const shelves = new Map(moves.filter(m=>m.name === 'story-shelf').map(m=>[m.device,m.value?.fields]));
   const changed = new Map<string,Board>();
   for (const move of moves) {
@@ -145,21 +146,25 @@ function mergeRemote(boards: Map<string,Board>, moves: Move[], unreadable:Set<st
     const incoming = project(name,value,story,shelves.get(device));
     if (!incoming || unreadable.has(name)) continue;
     const current = boards.get(name);
-    const next = !current ? incoming : incoming.ts > current.ts
+    const localTime=ledger.saved[name]?.played ?? current?.ts ?? 0;
+    const remoteTime=move.played!==undefined && Number.isSafeInteger(move.played) && move.played>=0 ? move.played : incoming.ts;
+    const newer=current && (remoteTime===localTime || differentArrangements(name,current,incoming))
+      ? incoming.ts>current.ts : remoteTime>localTime;
+    const next = !current ? incoming : newer
       ? combine(name,incoming,current,story) : combine(name,current,incoming,story);
     if (!current || serial(current) !== serial(next)) {
       boards.set(name,next);
       changed.set('bookmark:'+name,next);
     }
+    ledger.saved[name] = { revision:ledger.saved[name]?.revision ?? 0, serial:serial(next), pending:false,
+      played:Math.max(localTime,remoteTime) };
   }
   return changed;
 }
 
 async function settle(base:DB, ledger:Ledger, boards:Map<string,Board>, unreadable:Set<string>) {
-  const changed = mergeRemote(boards,ledger.waiting,unreadable);
+  const changed = mergeRemote(boards,ledger,unreadable);
   for (const [key,value] of changed) {
-    const name = key.slice('bookmark:'.length);
-    ledger.saved[name] = { revision:ledger.saved[name]?.revision ?? 0, serial:serial(value), pending:false };
     await base.kv.put({key,value});
   }
   ledger.waiting = [];

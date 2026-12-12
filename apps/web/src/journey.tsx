@@ -128,7 +128,7 @@ export function IslandQuest({ def, state, current }: { def: IslandDef; state: Is
     <h3 style={{ margin: 0 }}>{def.name}</h3>
     <ul className="quest-list">{def.steps.map((s, i) => <li key={s.text} className={state.done[i] ? 'done' : ''}>
       <span aria-hidden>{state.done[i] ? '✅' : s.build ? '🔨' : '⬜'}</span><span><b>{i + 1}.</b> {s.text}
-        {state.done[i] ? <span className="muted"> Done{s.place ? `: ${s.place.name} is open` : ''}.</span>
+        {state.done[i] ? <span className="muted"> Done{s.place ? `. You can visit ${s.place.name.replace(/^The /,'the ')}` : ''}.</span>
           : s.build ? <span className="muted"> Pick the {pieceById.get(s.build)?.name.toLowerCase()} after a session, and build it here.</span>
           : state.count[i] ? <span className="muted"> {state.count[i]} of {s.sessions} sessions done. {s.then}</span>
           : (s.sessions ?? 1) > 1 ? <span className="muted"> It takes {s.sessions} sessions.</span> : <span className="sr-only"> Not yet.</span>}</span></li>)}</ul>

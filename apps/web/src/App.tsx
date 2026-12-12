@@ -35,16 +35,21 @@ import { AirMail, IslandStarLink } from './flight/AirMail';
 import { RippleIsland, RippleLink } from './flight/RippleIsland';
 import { LittleFlag } from './flight/LittleFlag';
 import { SealRocks } from './flight/SealRocks';
+import { ReplyIsland } from './flight/replies/ReplyIsland';
+import { IslandPost, MailLink, ShowMail, type StampScene } from './flight/replies/PostOffice';
+import type { Writer } from './flight/replies/letters';
 import { PaperMoon, type Origin } from './flight/PaperMoon';
 import type { SceneId } from './flight/rippleBook';
 import pilot from './flight/plane.webp';
 
-type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple' | 'moon' | 'flag' | 'seal';
+type Screen = 'home' | 'session' | 'today' | 'adult' | 'rescout' | 'regrammar' | 'map' | 'lounge' | 'module' | 'mail' | 'stars' | 'animal' | 'arcade' | 'ripple' | 'moon' | 'flag' | 'seal' | 'post';
 
 interface Route {
   screen: Screen; island?: string; ext?: string; strand?: Strand; mapFrom?: 'lounge'; breakFrom?: string;
   why?: 'break' | 'rapid'; waits?: string; settingsTab?: boolean;
   game?: Game; arcadeFrom?: string; rewardId?: string;
+  postFrom?: 'seal' | 'home' | 'mail'; writer?: Writer; viaMap?:boolean; postFocus?: Writer;
+  sealPage?: Writer | 'list'; wanted?: Writer; sealReturn?:'dock'|'post';
   visitFromMoon?: 'seal' | 'flag'; moonReplay?: { show:'pond-moon' | 'sea-shell'; wave:number };
   pondFrom?: 'home' | 'mail' | 'stars'; pondScene?: SceneId; origin?: Origin;
 }
@@ -98,11 +103,12 @@ export function App() {
   const [route, setRoute] = useState<Route>(home);
   const { screen, ext } = route;
   const previous = useRef(screen);
+  const stampPicks = useRef<Record<string,StampScene>>({});
   useEffect(() => {
     // Return keyboard players to the side trip they left, including browser Back.
     const from = previous.current;
     previous.current = screen;
-    if (screen === 'mail' && from !== 'ripple') {
+    if (screen === 'mail' && from !== 'ripple' && from !== 'post') {
       const target = from === 'moon' ? '.moon-link' : from === 'flag' ? '.flag-link' : from === 'seal' ? '.seal-link'
         : from === 'stars' ? '.star-link' : '.mail-head h1';
       document.querySelector<HTMLElement>(target)?.focus();
@@ -216,11 +222,42 @@ export function App() {
         </ActivityEntry>
       </ActivitySky></Bonus.Provider></div>;
   }
+  const islandMail=(writer?:Writer)=>{
+    history.replaceState({...history.state,route:{...route,writer}},'');
+    go('post',{postFrom:'home',writer});
+  };
+  if (screen === 'post') {
+    const {postFrom,writer,viaMap}=route;
+    const back=postFrom==='seal'?'Seal Rocks':postFrom==='mail'?'Fly the mail':'my island';
+    const exit=()=>go(postFrom??'home',route);
+    const map=()=>go('post',{...route,writer:undefined,viaMap:false,postFocus:writer});
+    return <div className="shell"><div className="activity-tools">{tools}</div>
+      {writer?<ReplyIsland key={writer} id={writer} back={viaMap?'Show mail':back} onExit={viaMap?map:exit} onLetters={map}/>:
+        <ShowMail back={back} onExit={exit} focus={route.postFocus}
+          open={id=>{
+            history.replaceState({...history.state,route:{...route,postFocus:id}},'');
+            go('post',{...route,writer:id,viaMap:true});
+          }} onSeal={wanted=>{
+            if(wanted) history.replaceState({...history.state,route:{...route,postFocus:wanted}},'');
+            go('seal',{...route,wanted,postFocus:wanted,sealPage:wanted?undefined:route.sealPage,sealReturn:'post'});
+          }}/>}
+    </div>;
+  }
   if (screen === 'flag' || screen === 'seal') {
     const fromMoon = route.visitFromMoon === screen;
-    const back = () => fromMoon ? go('moon',route) : go('mail');
+    const returnTo=screen==='seal' && route.sealReturn;
+    const back = () => {
+      if (returnTo==='dock') return go('home',{sealReturn:'dock'});
+      if (returnTo==='post') return go('post',{...route,sealReturn:undefined,writer:undefined,viaMap:false});
+      if (fromMoon) go('moon',route);
+      else go('mail');
+    };
     return <div className="shell"><div className="activity-tools">{tools}</div>
-      {screen === 'seal' ? <SealRocks sent={fromMoon} onExit={back} onMail={() => go('mail')} />
+      {screen === 'seal' ? <SealRocks sent={fromMoon} onExit={back} onMail={() => go('mail')}
+        backLabel={returnTo==='dock'?'my island':returnTo==='post'?'Show mail':undefined}
+        page={route.sealPage} wanted={route.wanted} focus={previous.current==='post' && !route.wanted}
+        onPage={sealPage=>history.replaceState({...history.state,route:{...route,sealPage}},'')}
+        onLetter={(writer,sealPage)=>go('post',{...route,postFrom:'seal',writer,sealPage,viaMap:false})} />
         : <LittleFlag source={available.find(m => m.reefMail)?.reefMail} whale={fromMoon} onExit={back} />}
     </div>;
   }
@@ -248,7 +285,7 @@ export function App() {
             go('moon', { pondFrom:from, pondScene, origin });
           }}
           back={from === 'stars' ? 'Whalesong Island' : from === 'mail' ? 'Fly the mail' : 'my island'} /> :
-          <AirMail stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')}
+          <AirMail post={<MailLink open={()=>go('post',{postFrom:'mail'})} focus={previous.current==='post'}/>} stars={screen === 'stars'} pictures={settings.pictures} onStars={() => go('stars')}
             onMail={() => go('mail')} onMoon={() => go('moon')} onFlag={() => go('flag')} onSeal={() => go('seal')} onRipple={() => go('ripple', { pondFrom: screen })} onExit={() => go('home')} />}
       </Bookmark>
     </div>;
@@ -384,6 +421,7 @@ export function App() {
               <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
               <RippleLink onPress={() => go('ripple')} />
             </div>
+            <MailLink open={islandMail} focus={previous.current==='post' && !route.writer}/>
             <IslandStarLink onPress={() => go('stars')} />
             {view.current && jn.next && !jn.fork && <LegDots now={jn} />}
           </div>
@@ -393,6 +431,11 @@ export function App() {
         <p className="muted" style={{ textAlign: 'center', margin: 0 }}>
           {placed.length ? `${isle === 'home' ? 'Your island' : view.def.name} has ${placed.length} ${placed.length === 1 ? 'thing' : 'things'} you added. ${newest ? `The newest is the ${newest}.` : ''}` : view.current ? `Finish a session to add your first thing to ${isle === 'home' ? 'the island' : view.def.name}.` : 'New builds go on ' + ISLANDS[atIsle].name + ', your current island.'}
         </p>
+        <IslandPost port={isle} picks={stampPicks.current} onSeal={wanted=>{
+          history.replaceState({...history.state,route:{...route,sealReturn:'dock'}},'');
+          go('seal',{wanted,sealReturn:'dock'});
+        }} open={islandMail}
+          focus={(previous.current==='post' && !!route.writer) || (previous.current==='seal' && route.sealReturn==='dock')}/>
         {view.def.steps.length > 0 && !previousJourney && <IslandQuest def={view.def} state={view.state} current={view.current} />}
         {keepsakes.length > 0 && <Keepsakes items={keepsakes} />}
       </div>

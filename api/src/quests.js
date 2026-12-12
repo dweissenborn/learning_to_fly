@@ -39,6 +39,12 @@ export function questDocuments(learner, list, bad) {
     if (fields.some(k => !allow.test(k)) || (allow.test('book') && !object(value.fields.book)))
       throw bad('unexpected game fields');
     const data = { name, device, revision, value: { page: '', ts: value.ts, fields: value.fields } };
+    // Older copies only send the save time. Newer ones also distinguish
+    // asking for help from changing the course of a game.
+    if (q.played !== undefined) {
+      if (!Number.isSafeInteger(q.played) || q.played < 0) throw bad('bad play time');
+      data.played = q.played;
+    }
     if (Buffer.byteLength(JSON.stringify(data)) > 1_500_000) throw bad('side quest too large');
     return { id: 'quest:' + device + ':' + name, learner, kind:'quest', data };
   });

@@ -7,7 +7,7 @@ export function memoryRepo(clock = () => Math.floor(Date.now() / 1000)) {
   return {
     profiles: async () => [...parts.values()].map((p) => p.get('profile')).filter(Boolean),
     get: async (learner, id) => part(learner).get(id) ?? null,
-    put: async (learner, docs) => { for (const d of docs) part(learner).set(d.id, { ...structuredClone(d), _ts: clock() }); },
+    put: async (learner, docs) => { for (const d of docs) part(learner).set(d.id, { ...structuredClone(d), _ts: clock(), _etag:String(++etag) }); },
     saveIfCurrent: async (doc, tag) => {
       const rows = part(doc.learner);
       if (rows.get(doc.id)?._etag !== tag) return false;

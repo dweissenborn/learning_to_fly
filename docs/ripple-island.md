@@ -121,3 +121,24 @@ Keep [Skip’s request](backlog.md#ltf-12-understand-the-message-then-act-on-it)
 Pick **Paper waves** or **Sliding seals**, one per spare clip. Two waves lift to reveal wet noses, or two paper seals slide down Jo’s tab. Both draw on [Skip’s two Gull Island stories](../apps/web/src/islands/gull.ts).
 
 On return, Jo adds a fourth moon. Keep the first scene. Start with hints folded away and available again. Five clips now leave one wave or seal.
+
+## The audience writes back
+
+The [crew and symbol](../apps/web/src/flight/replies/letters.ts) decide who writes next. Existing acts count whether Loop sent the paper moon or Skip already had one. Neither the row nor the order of performances changes the audience. A new letter does not place a building, mark a journey stop visited or replace a partly filled ticket. A game can be played before its writer’s permanent home is on the flight path.
+
+| Performance | First letter | Second letter | Where the earned stamps act out another scene |
+| --- | --- | --- | --- |
+| Seals on suns | Take Zig down the shell track | Go up to the leaf beetle | Fossil Bay and Cloud Hill |
+| Seals under stars | Finish Flick’s striped tail | Swap the patterns | Windy Cape and Reef Island |
+| Gulls on suns | Take six ants across the bridge | Take eight under the river | Rail Coast and Australia |
+| Gulls under stars | Find the stars outside Fern’s wing | Find the ones under it | Star Point and Gull Island |
+
+Milo opens all eight at Home. A return scene follows an earned stamp even while the next game is in progress. Test a locked letter, an older performance, a new ticket, a detour and both directions through the two letters. Check a stamp from the bottom of the collection on a phone. The picture should come back into view. A player can tap any stamp again without spending it.
+
+Keep the first-stage choice, the current move in each edition and the stamp collection together on the writer’s board. The four boards travel independently of Seal Rocks. When a client starts supporting previously unknown boards, it fetches a complete family copy once. That catches older uploads that fell before its last sync time.
+
+**Turn my stamp over** appears once Pip or Dot has seen both the right stamp and a landing. Pip needs the rescue in the mist. Dot needs the exact shore in the scene album. A destination chosen during a hop is too soon. The back holds one short question, an action and the animal’s reply. Check the earned stamp on the island and beside the game. A partial second letter should stay exactly where it was.
+
+A request for help has its own save receipt. It keeps the time of the last game move so a late hint on an offline copy cannot turn the clock back on a different device. A letter also keeps a round and move count. Starting again after winning advances the round. On a family restore, compare each letter independently and keep all stamps. On a file import, keep the local turn and add missing discoveries.
+
+The [family service](../api/src/preferences.js) applies changes to individual settings against the current copy. It checks the version before replacing the document and retries if another save arrived. New profiles, older clients and explicit file preference restores can still send whole settings. Update both devices before testing disconnected play.
