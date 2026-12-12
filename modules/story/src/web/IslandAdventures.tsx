@@ -6,14 +6,14 @@ import { invitation, openVoyage, voyageKey, type Invitation, type IslandId, type
 import { IslandVoyage, VoyageShelf, type FollowLetter } from './IslandVoyage';
 import { land, letterKey, nextLetter, openLetter, type Postbook } from '../letterVoyages';
 import { LetterShelf, LetterVoyage, PortMemory } from './LetterVoyage';
-import { moveSearch, newSearch } from '../bellBoat';
+import { bellIndex, bellView, moveSearch, newSearch, type BellView } from '../bellBoat';
 import { BellMystery, BellShelf } from './BellMystery';
 import { Workshop } from './Workshop';
 import { messageOn, type Inboxes } from './PostBoat';
 
 interface Trip { draft?: Draft; books: Edition[] }
 type Trips = Partial<Record<AdventureId, Trip>>;
-type View = { page: 'rack' | 'show' } | { page: 'trip'; id: AdventureId } | { page: 'book'; id: AdventureId; edition: Edition } | { page: 'voyage' | 'letter'; key: string } | { page: 'bell'; index: number };
+type View = { page: 'rack' | 'show' } | { page: 'trip'; id: AdventureId } | { page: 'book'; id: AdventureId; edition: Edition } | { page: 'voyage' | 'letter'; key: string } | BellView;
 const blank: Trip = { books: [] };
 
 export function IslandAdventures({ onShelf, onBreak, fromLetter, pictures, arrival, onArrive, postbook, setPostbook }: {
@@ -28,8 +28,9 @@ export function IslandAdventures({ onShelf, onBreak, fromLetter, pictures, arriv
   const [logbook, setLogbook] = useBookmarkState<Logbook>('islandLogbook', {});
   const voyage = view.page === 'voyage' ? logbook[view.key] : undefined;
   const letter = view.page === 'letter' ? postbook.trips[view.key] : undefined;
-  const tide = view.page === 'bell' ? postbook.landings[view.index] : undefined;
-  const search = view.page === 'bell' ? postbook.bellSearches?.[view.index] ?? newSearch : undefined;
+  const index = view.page === 'bell' ? bellIndex(postbook.landings, view) : -1;
+  const tide = postbook.landings[index];
+  const search = tide ? postbook.bellSearches?.[index] ?? newSearch : undefined;
   const mail = useModuleSettings<{ inboxes?: Inboxes }>('story');
   const title = useRef<HTMLHeadingElement>(null);
   const a = 'id' in view ? ADVENTURES.find(a => a.id === view.id) : undefined;
@@ -99,8 +100,9 @@ export function IslandAdventures({ onShelf, onBreak, fromLetter, pictures, arriv
     setView({ page: 'letter', key });
   };
   function openMystery(index: number) {
-    setPostbook(prev => moveSearch(prev, index, 'open'));
-    setView({ page: 'bell', index });
+    const target = bellView(postbook.landings, index);
+    setPostbook(prev => moveSearch(prev, bellIndex(prev.landings, target), 'open'));
+    setView(target);
   }
   const top = <header className="topbar strand-story"><h1 ref={title} tabIndex={-1}>{view.page === 'show' ? 'My harbour show' : tide ? 'The bell boat' : letter ? 'My letter voyage' : voyage ? invitation(voyage.id).title : a?.title ?? 'Island adventures'}</h1>
     <span className="spacer" />{view.page !== 'rack' && <Btn className="small" onPress={() => setView({ page: 'rack' })}>All adventures</Btn>}
@@ -116,8 +118,8 @@ export function IslandAdventures({ onShelf, onBreak, fromLetter, pictures, arriv
     change={patch => { stopSpeaking(); setPostbook(prev => ({ ...prev, trips: { ...prev.trips, [view.key]: { ...prev.trips[view.key], ...patch } } })); }}
     onLand={() => setPostbook(prev => land(prev, view.key))} onNext={() => setPostbook(prev => nextLetter(prev, view.key))} onMystery={openMystery}
     onSource={() => setView({ page: 'voyage', key: voyageKey(letter.id, letter.edition) })} onShow={() => setView({ page: 'show' })} onBreak={onBreak} /></>;
-  if (view.page === 'bell' && tide && search) return <>{top}<BellMystery key={view.index + '/' + search.step + '/' + search.port}
-    book={postbook} index={view.index} pictures={pictures} move={m => { stopSpeaking(); setPostbook(prev => moveSearch(prev, view.index, m)); }}
+  if (view.page === 'bell' && tide && search) return <>{top}<BellMystery key={index + '/' + search.step + '/' + search.port}
+    book={postbook} index={index} pictures={pictures} move={m => { stopSpeaking(); setPostbook(prev => moveSearch(prev, bellIndex(prev.landings, view), m)); }}
     onVoyage={() => setView({ page: 'letter', key: tide.letter })} onBreak={onBreak} /></>;
   if (!a || view.page === 'rack') return <>{top}<main className="stack adventure-desk">
     {books.length > 0 && <div className="row"><Btn className="primary" onPress={() => setView({ page: 'show' })}>Open my harbour show</Btn></div>}

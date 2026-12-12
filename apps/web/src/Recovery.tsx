@@ -60,6 +60,7 @@ export function Recovery() {
           <strong>{selected.learner.name}</strong>
           <p role="status">{answers.length} {answers.length === 1 ? 'answer' : 'answers'} · {selected.copy.notes.length} {selected.copy.notes.length === 1 ? 'note' : 'notes'}
             {last > 0 && <><br />Last answer on {date(last)}</>}</p>
+          {selected.copy.quests && <p>Side quests in this family copy · {new Set(selected.copy.quests.map(q=>q.name)).size}</p>}
           {selected.copy.settings?.onboarded
             ? <Btn className="sun-btn" isDisabled={opening} onPress={open}>{opening ? 'Opening…' : 'Open saved game'}</Btn>
             : <p>Setup was not finished for this name. Check another copy.</p>}

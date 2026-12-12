@@ -6,13 +6,15 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { LogEvent } from '@wayfinder/schema';
 import { DB, db, forgetDb, learnerDbs, rememberDb, switchDb, type Note } from './db';
 
+import { acceptQuests, useQuestReturn, prepareQuests, questKey, restoreQuests, useQuestStatus, type QuestPull } from './questSync';
+
 export interface Me { userDetails: string; userRoles: string[] }
 export interface Learner { id: string; name: string; created: number }
 export interface Link { learner: string; since: number }
-interface Pull { events: LogEvent[]; notes: Note[]; gone: string[]; settings: Record<string, unknown> | null; modules?: Record<string, Record<string, unknown>>; since: number }
+interface Pull extends QuestPull { events: LogEvent[]; notes: Note[]; gone: string[]; settings: Record<string, unknown> | null; modules?: Record<string, Record<string, unknown>>; since: number }
 
 /** me: undefined until checked or where there is no sign-in at all; null when signed out. */
-interface Status { checked: boolean; me?: Me | null; state: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'gone'; at?: number }
+interface Status { checked: boolean; me?: Me | null; state: 'idle' | 'syncing' | 'ok' | 'offline' | 'unconfirmed' | 'signed-out' | 'gone'; at?: number }
 let status: Status = { checked: false, state: 'idle' };
 const subs = new Set<() => void>();
 const set = (p: Partial<Status>) => { status = { ...status, ...p }; subs.forEach((f) => f()); };
@@ -51,6 +53,7 @@ export const drawPicture = (body: { learner: string; ask: string; day: string })
 export async function link(learner: string, mode: 'new' | 'join' | 'empty') {
   await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox], async () => {
     await db.outbox.clear();
+    await db.kv.delete(questKey);
     if (mode !== 'empty') {
       const keys = [...(await db.events.toCollection().primaryKeys()).map((k) => `event:${k}`), ...(await db.notes.toCollection().primaryKeys()).map((k) => `note:${k}`)];
       if (mode === 'new') keys.push('settings', ...(await db.kv.where('key').startsWith('settings:').primaryKeys()).map(String));
@@ -131,6 +134,7 @@ export async function openLearner(learner: string, snapshot?: Pull) {
       await fresh.notes.bulkPut(copy.notes);
       await fresh.kv.put({ key: 'settings', value: copy.settings });
       for (const [id, value] of Object.entries(copy.modules ?? {})) await fresh.kv.put({ key: 'settings:' + id, value });
+      await restoreQuests(fresh,learner,copy);
       await fresh.kv.put({ key: 'cloud', value: { learner, since: copy.since } satisfies Link });
     });
   } finally { fresh.close(); }
@@ -155,6 +159,7 @@ async function run() {
   set({ state: 'syncing' });
   try {
     for (let round = 0; round < 100; round++) {
+      const batch = await prepareQuests(link.learner);
       const box = await db.outbox.limit(1000).toArray();
       const events: LogEvent[] = [], notes: Note[] = [], gone: string[] = [];
       let settings: unknown;
@@ -166,8 +171,19 @@ async function run() {
         else if (key === 'settings') settings = (await db.kv.get('settings'))?.value;
         else if (kind === 'settings') { const v = (await db.kv.get(key))?.value; if (v) modules[id] = v; }
       }
-      const r = await api<Pull>('sync', { method: 'POST', body: JSON.stringify({ learner: link.learner, since: link.since, events, notes, gone, settings, modules }) });
-      await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox], async () => {
+      const body = { learner:link.learner, since:batch.full ? 0 : link.since, events, notes, gone, settings, modules };
+      const send = (data:object) => api<Pull>('sync', { method:'POST', body:JSON.stringify(data) });
+      let r:Pull;
+      try { r = await send(batch.quests.length ? { ...body, quests:batch.quests } : body); }
+      catch (error) {
+        // A rejected board must not hold back the learner's lessons or builds.
+        if (!batch.quests.length || !(error instanceof CloudError) || ![400,413].includes(error.status)) throw error;
+        r = await send(body);
+      }
+      const confirmed = await db.transaction('rw', [db.events, db.notes, db.kv, db.outbox], async () => {
+        const current = (await db.kv.get('cloud'))?.value as Link | undefined;
+        if (current?.learner !== link.learner) throw new Error('Learner changed');
+        const accepted = await acceptQuests(link.learner,batch,r);
         for (const b of box) if ((await db.outbox.get(b.key))?.v === b.v) await db.outbox.delete(b.key); // sent, and not edited since
         const pending = new Set(await db.outbox.toCollection().primaryKeys());
         // Write only what is new, so screens do not redraw for nothing. Events never change once written.
@@ -181,9 +197,11 @@ async function run() {
           const key = `settings:${m}`;
           if (!pending.has(key) && JSON.stringify((await db.kv.get(key))?.value) !== JSON.stringify(v)) await db.kv.put({ key, value: v });
         }
-        await db.kv.put({ key: 'cloud', value: { ...link, since: r.since } });
+        link.since = Math.max(current.since,r.since);
+        await db.kv.put({ key:'cloud', value:link });
+        return accepted;
       });
-      link.since = r.since;
+      if (!confirmed && box.length < 1000) { set({ state:'unconfirmed' }); return; }
       if (box.length < 1000) break;
     }
     set({ state: 'ok', at: Date.now() });
@@ -191,19 +209,25 @@ async function run() {
     if (e instanceof CloudError && e.status === 401) set({ state: 'signed-out' });
     else if (e instanceof CloudError && (e.status === 404 || e.status === 403)) {
       // Removed from the cloud (or this account lost access): keep what is on this device, stop syncing it.
-      await db.kv.delete('cloud');
-      forgetDb(db.name);
-      set({ state: 'gone' });
+      await db.transaction('rw',db.kv,async () => {
+        if (((await db.kv.get('cloud'))?.value as Link | undefined)?.learner !== link.learner) return;
+        await db.kv.bulkDelete(['cloud',questKey]);
+        forgetDb(db.name);
+        set({ state:'gone' });
+      });
     } else set({ state: 'offline' });
   }
 }
 
 /** Runs once in the app shell: checks the sign-in, then syncs on start, every 30 seconds, on reconnect, and soon after a change. */
-export function useCloudSync() {
+export function useCloudSync(home:boolean) {
   const s = useCloudStatus();
   const link = useLink();
   const pending = useLiveQuery(() => db.outbox.count(), [], 0);
   const on = isFamily(s.me) && !!link;
+  const quests = useQuestStatus(link?.learner);
+  const needsUpload = !!quests?.pending;
+  useQuestReturn(home,link?.learner,on && !!quests?.waiting && !needsUpload);
   useEffect(() => {
     void checkSignIn();
     const online = () => { void checkSignIn().then(() => syncNow()); };
@@ -219,14 +243,17 @@ export function useCloudSync() {
     if (!on) return;
     void syncNow();
     const t = setInterval(() => { if (document.visibilityState === 'visible') void syncNow(); }, 30_000);
-    const hide = () => { if (document.visibilityState === 'hidden') void syncNow(); };
+    const hide = () => { void syncNow(); };
     document.addEventListener('visibilitychange', hide);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', hide); };
   }, [on]);
   useEffect(() => {
-    if (!on || !pending) return;
-    const t = setTimeout(() => void syncNow(), 3000);
+    if (!on || s.state === 'syncing' || (!pending && !needsUpload)) return;
+    // A move can land while another request is on its way. Drain that
+    // change promptly, but leave failures to reconnect or the 30 s retry.
+    if (s.state !== 'idle' && s.state !== 'ok') return;
+    const t = setTimeout(() => void syncNow(), needsUpload ? 1100 : 3000);
     return () => clearTimeout(t);
-  }, [on, pending]);
+  }, [on, pending, needsUpload, s.state]);
   return { ...s, link };
 }

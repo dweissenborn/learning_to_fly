@@ -13,7 +13,7 @@ const writers = new Map<string, Store>();
 // Keep only the pending flight board until its write completes. Arcade moves
 // and lesson choices have separate checkpoints in arcade/book.ts and db.ts.
 const mailKey = 'bookmark:airmail';
-let refreshMail: (() => void) | undefined;
+const refreshers = new Map<string, () => void>();
 function receiveFlight(raw: string | null) {
   if (!raw) return;
   try {
@@ -21,7 +21,7 @@ function receiveFlight(raw: string | null) {
     if (board.page !== '' || !board.fields?.mail || !Number.isFinite(board.ts) ||
         board.ts <= (pages.get(mailKey)?.ts ?? 0)) return;
     pages.set(mailKey, board);
-    refreshMail?.();
+    refreshers.get(mailKey)?.();
   } catch { /* Interrupted or inaccessible checkpoint. Keep the IndexedDB copy. */ }
 }
 function checkFlight() {
@@ -61,15 +61,38 @@ export function reloadBookmarks() {
   return loadBookmarks();
 }
 
-/** One current page per activity or question. These rows never enter the family outbox. */
+// A family pull never invalidates live lesson controls. Update only the
+// side quests we actually merged while the island map was open.
+const arrivals = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined'
+  ? new BroadcastChannel('ltf-arrivals:' + db.name) : undefined;
+function updatePages(changes: Map<string, Page>) {
+  for (const [key, board] of changes) {
+    if ((pages.get(key)?.ts ?? 0) > board.ts) continue;
+    pages.set(key, board);
+    refreshers.get(key)?.();
+  }
+}
+if (arrivals) arrivals.onmessage = async ({data}) => {
+  // Pass only the changed keys between tabs. Re-read committed values.
+  if (!Array.isArray(data) || !data.every(k => typeof k === 'string' && k.startsWith('bookmark:'))) return;
+  const rows = await db.kv.bulkGet(data);
+  updatePages(new Map(rows.flatMap(row=>row ? [[row.key,row.value as Page]] : [])));
+};
+export function refreshQuestPages(changes: Map<string, Page>) {
+  updatePages(changes);
+  arrivals?.postMessage([...changes.keys()]);
+}
+
+/** One current page per activity or question. Only named side quests have a cloud projection. */
 export function Bookmark({ name, page = '', children }: { name: string; page?: string; children: ReactNode }) {
   const [hydrated, setHydrated] = useState(loaded);
   useEffect(() => { if (!hydrated) void loadBookmarks().then(() => setHydrated(true)); }, [hydrated]);
   const [revision, setRevision] = useState(0);
   useLayoutEffect(() => {
-    if (name !== 'airmail') return;
-    refreshMail = () => setRevision(n => n + 1);
-    return () => { refreshMail = undefined; };
+    if (name !== 'airmail' && !name.startsWith('animal-')) return;
+    const key = 'bookmark:' + name;
+    refreshers.set(key, () => setRevision(n => n + 1));
+    return () => { refreshers.delete(key); };
   }, [name]);
   return hydrated ? <OpenPage key={name + '/' + page + '/' + revision} name={name} page={page}>{children}</OpenPage> : null;
 }

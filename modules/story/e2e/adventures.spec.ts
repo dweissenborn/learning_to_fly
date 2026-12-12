@@ -558,6 +558,33 @@ test('ringing the bell brings two cargo requests and the split changes both isla
   await expect(ramp).toContainText('Your boats brought 3 boards in all'); await context.setOffline(false);
 });
 
+test('the cargo count and both controls fit together on a narrow phone at the largest text size', async ({ page: p, hasTouch }) => {
+  await rack(p, true);
+  await setSettings(p, { size: 4, font: 'lexend', spacing: 'wide' });
+  await restorePostbook(p, {
+    trips: { [savedEchoKey]: savedEcho },
+    landings: [{ letter: savedEchoKey, from: 'reef', to: 'rail', other: 'nursery', hand: 1, post: 2 }],
+    bellSearches: { 0: { step: 'cargo', port: 'star', visits: ['star'], hint: false, count: false, pocket: false, rang: true,
+      cargo: { page: 'pack', held: [0, 0], loads: [1, 0], sent: false, count: false, visits: [], port: null } } },
+  });
+  await p.setViewportSize({ width: 320, height: 568 });
+  await p.reload();
+  await islandStory(p).click();
+  await btn(p, /^Revisit tide 1/).click();
+  const group = p.getByRole('group', { name: 'Boards for Rail Coast' });
+  await group.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  const add = btn(p, 'Load one board for Rail Coast');
+  if (hasTouch) await add.tap();
+  else await add.click();
+  await expect(group.getByText('2 boards')).toBeVisible();
+  // Visibility alone passes behind a clipped scroll area or an overlapping plus button.
+  expect(await group.locator('button, b').evaluateAll(nodes => nodes.every(el => {
+    const r = el.getBoundingClientRect();
+    return el.scrollWidth <= el.clientWidth + 1 && [r.top + 3, r.bottom - 3].every(y =>
+      el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+  }))).toBe(true);
+});
+
 test('an old rung bell opens cargo mail and the next tide uses the boards already at each workshop', async ({ page: p }) => {
   test.setTimeout(90_000);
   await rack(p); await setSettings(p, { pictures: false, theme: 'contrast', size: 4 });

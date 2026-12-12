@@ -7,6 +7,7 @@ import type { LogEvent, Topic } from '@wayfinder/schema';
 import { derive, JOURNEY_START, type GateOverride, type JourneyAnchor } from '@wayfinder/engine';
 import { cartridges, harbours, validBook, type Game, type GameBook } from './arcade/games';
 import { rippleAlbum, rippleKey } from './flight/rippleSave';
+import { sealAlbum, sealKey } from './flight/sealSave';
 import { flagAlbum, flagKey } from './flight/flagSave';
 import { moonAlbum, moonKey } from './flight/moonSave';
 
@@ -153,8 +154,9 @@ export const db = new DB();
 // different tab has since switched the device to another learner.
 export const flightCheckpoint = 'ltf.flight.' + db.name;
 export const arcadeCheckpoint = (id: string, game: Game) => `ltf.arcade.${db.name}.${id}.${game}`;
-const albums = { [rippleKey]: rippleAlbum, [moonKey]: moonAlbum, [flagKey]: flagAlbum };
+const albums = { [rippleKey]: rippleAlbum, [moonKey]: moonAlbum, [flagKey]: flagAlbum, [sealKey]: sealAlbum };
 export const islandPrefixes = {
+  [sealKey]: `ltf.seal.${db.name}.`,
   [rippleKey]: `ltf.ripple.${db.name}.`, [moonKey]: `ltf.moon.${db.name}.`, [flagKey]: `ltf.flag.${db.name}.`,
 };
 export function islandCheckpoints(prefix: string) {

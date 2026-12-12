@@ -36,6 +36,8 @@ export interface ModuleManifest {
   freeReading?: boolean;
   /** Whether it shows, from its own settings document (for example, a grown-up turned it on). Missing: always. */
   enabled?: (own: Record<string, unknown>) => boolean;
+  /** Only the author's validated, non-writing side-quest fields may travel between devices. */
+  questFields?: (key: string, primary: unknown, secondary?: unknown, sourceShelf?: unknown) => Record<string, unknown> | undefined;
   reefMail?: { bookmark: string; read: (fields: Readonly<Record<string,unknown>>) => ReefMail };
   /** Its own screen, opened from the picker. */
   Screen?: ComponentType<ScreenProps>;

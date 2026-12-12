@@ -141,7 +141,7 @@ export function App() {
     return () => window.removeEventListener('popstate', back);
   }, [visitId]);
   const [dialog, setDialog] = useState<null | 'comfort' | 'shelf' | 'kit' | 'pictures'>(null);
-  const cloud = useCloudSync();
+  const cloud = useCloudSync(screen === 'home' && !dialog && !!settings?.onboarded);
   const [newHere, setNewHere] = useState(false);
   const [asked, setAsked] = useState<string>(); // the one "What do you think?" card for this visit
   // Keep an earlier island during detours. Finishing a session takes him to the island where he earned his build.

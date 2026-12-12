@@ -5,7 +5,7 @@ import { invitation } from '../encores';
 import { PORTS } from '../letters';
 import { StampPlace } from './BellMystery';
 import { CargoWorkshop } from './BellCargo';
-import { atPort, DOCKS, firstVisitLine, letterKey, memoryLine, parcel, planDelivery, type LetterTrip, type Postbook } from '../letterVoyages';
+import { atPort, DOCKS, firstVisitLine, lastLanding, letterKey, memoryLine, parcel, planDelivery, type LetterTrip, type Postbook } from '../letterVoyages';
 
 export function PortMemory({ port, book, atDock = true, pictures = false }: { port: string; book: Postbook; atDock?: boolean; pictures?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -44,8 +44,8 @@ export function LetterVoyage({ trip, book, slot, pictures, change, onLand, onNex
   onLand: () => void; onNext: () => void; onMystery: (index: number) => void; onSource: () => void; onShow: () => void; onBreak: () => void;
 }) {
   const v = invitation(trip.id), box = parcel(trip), dock = DOCKS[trip.from];
-  const last = book.landings.findLast(d => d.letter === slot);
-  const landed = trip.step === 'landed', port = landed ? last!.to : trip.from;
+  const last = lastLanding(book, slot);
+  const landed = trip.step === 'landed' && !!last, port = landed ? last.to : trip.from;
   const name = portName(port), host = PORTS.find(p => p.id === port)!.sender;
   const motif = v.act === 'tune' ? '♪' : v.act === 'lantern' ? '✦' : trip.edition.find ? '◎' : '❧';
   const welcome = last ? DOCKS[last.to].letter : v.replies[trip.page.trail];

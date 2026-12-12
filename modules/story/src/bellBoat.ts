@@ -34,6 +34,29 @@ export function stampFinds(port: string, stock: ReturnType<typeof stampStock>) {
 
 export interface DockCard { port: string; sign: Pick; number: number }
 
+export interface BellView { page: 'bell'; index: number; tide?: Landing & { occurrence: number } }
+
+// The same letter can make the same crossing more than once. An index alone is local
+// to one device's log. Keep it for old readers and use the crossing after a merge.
+export function sameCrossing(a: Landing, b: Landing) {
+  return a.letter === b.letter && a.from === b.from && a.to === b.to &&
+    a.other === b.other && a.hand === b.hand && a.post === b.post;
+}
+
+export function bellView(landings: Landing[], index: number): BellView {
+  const d = landings[index];
+  let occurrence = 0;
+  for (let i = 0; i < index; i++) if (sameCrossing(d, landings[i])) occurrence++;
+  return { page: 'bell', index, tide: { ...d, occurrence } };
+}
+
+export function bellIndex(landings: Landing[], view: BellView) {
+  const { tide } = view;
+  if (!tide) return view.index;
+  let n = 0;
+  return landings.findIndex(d => sameCrossing(d, tide) && n++ === tide.occurrence);
+}
+
 /** These four tide cards stay with their original sailing, even when later post changes an island. */
 export function bellTrail(d: Landing) {
   const sign: Pick = d.hand >= d.post ? 0 : 1;

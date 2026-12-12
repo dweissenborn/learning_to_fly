@@ -13,8 +13,8 @@ Start by reading the repository documentation. The short path through the game i
 ## Protect progress
 
 - A learner's log is the source of earned builds. Keep event IDs, island IDs, coordinates, choices, arrivals, scores and old backup formats intact. Project saved places into new artwork. Avoid resetting an existing board to add a feature.
-- Distinguish linked family data from local-only game boards. Check the actual data paths in `apps/web/src/db.ts`, `cloud.ts` and `Bookmark.tsx`. Use synthetic learners for development and tests. Do not put a child's data, name, private writing, account details or exports in the repository.
-- Verify a populated previous save, a fresh learner, repeated import, reload during play and a return from another activity. Confirm earlier builds and unfinished work survive. Test with a fake family service when changing sync. Never clear a real profile to test an upgrade.
+- Check the actual family backup in `apps/web/src/db.ts`, `cloud.ts`, `questSync.ts`, `questBoards.ts` and `api/src/quests.js`. Register every new side quest in the client and server allowlists. Include only authored game fields and keep unfinished lesson answers, private drafts and photos off this path. Use synthetic learners for development and tests. Do not put a child's data, name, private writing, account details or exports in the repository.
+- Verify a populated previous save, a fresh learner, repeated import, reload during play and a return from another activity. Confirm earlier builds and unfinished work survive. Test automatic upload, a missing acknowledgement, reconnect, fresh-device restore and two same-named learners with a fake family service. Never clear a real profile to test an upgrade.
 
 ## Verify the experience
 

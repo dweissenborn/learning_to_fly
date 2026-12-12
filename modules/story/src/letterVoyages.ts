@@ -9,6 +9,7 @@ interface LetterOrigin { id: IslandId; edition: Edition; page: PageMark }
 export interface LetterTrip extends LetterOrigin {
   from: string;
   step: 'read' | 'pack' | 'landed'; route: Pick | null; hand: number; clue: boolean; count: boolean;
+  landing?: number; // A merged history can include later tides from a different device.
 }
 export interface Landing { letter: string; from: string; to: string; other: string; hand: number; post: number }
 export interface Postbook { trips: Record<string, LetterTrip>; landings: Landing[]; bellSearches?: Record<number, BellSearch> }
@@ -50,11 +51,21 @@ export function land(book: Postbook, key: string): Postbook {
   return { ...book, trips: { ...book.trips, [key]: { ...t, step: 'landed' } }, landings: [...book.landings, delivery] };
 }
 
+/** Reopen the same tide for the letter, its bell boat and the next sailing. */
+export function lastLanding(book: Postbook, key: string) {
+  const trip = book.trips[key];
+  if (trip.step !== 'landed') return book.landings.findLast(d => d.letter === key && d.to === trip.from);
+  if (trip.landing !== undefined) return book.landings[trip.landing];
+  return book.landings.findLast(d => d.letter === key);
+}
+
 export function nextLetter(book: Postbook, key: string): Postbook {
   const t = book.trips[key];
   if (t?.step !== 'landed') return book;
-  const last = book.landings.findLast(d => d.letter === key)!;
-  return { ...book, trips: { ...book.trips, [key]: { ...t, from: last.to, step: 'read', route: null,
+  const last = lastLanding(book, key);
+  if (!last) return book;
+  const { landing: _landing, ...trip } = t;
+  return { ...book, trips: { ...book.trips, [key]: { ...trip, from: last.to, step: 'read', route: null,
     hand: Math.ceil(parcel(t).total / 2), clue: false, count: false } } };
 }
 

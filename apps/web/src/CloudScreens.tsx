@@ -6,6 +6,7 @@ import { hosted, recoveryPath, familyLogin } from './Recovery';
 import { Boarding } from './flight/Boarding';
 import { Btn } from './ui';
 import { db, useSettings } from './db';
+import { questStatus, useQuestStatus } from './questSync';
 import { cloudStatus, createAndLink, isFamily, link, listLearners, openLearner, startSomeoneNew, syncNow, useCloudStatus, useLink, type Learner } from './cloud';
 
 /** First screen on a device with no learner yet, when a family member is signed in: carry on as someone saved, or set up someone new. */
@@ -43,10 +44,21 @@ export function WhoIsLearning({ onNew }: { onNew: () => void }) {
 
 const time = (t?: number) => (t ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 
+function questLine(q:ReturnType<typeof useQuestStatus>) {
+  if (!q) return 'Checking side quests…';
+  if (q.unreadable) return 'A side quest could not be read. Keep this device and ask a grown-up for help.';
+  if (q.pending) return q.pending === 1 ? '1 side quest still needs to be sent.' : q.pending + ' side quests still need to be sent.';
+  if (q.waiting) return 'New side quests will open when you return to your island.';
+  if (q.saved) return q.saved === 1 ? '1 side quest backed up.' : q.saved + ' side quests backed up.';
+  return 'Side quests save as you play.';
+}
+
 /** Who is signed in, and where this learner's progress is kept. Hidden where there is no sign-in, such as a local dev server. */
 export function CloudCard({ name }: { name: string }) {
   const s = useCloudStatus();
   const lk = useLink();
+  const quests = useQuestStatus(lk?.learner);
+  const pending = useLiveQuery(() => db.outbox.count(), []);
   const [others, setOthers] = useState<Learner[] | null>(null);
   const [msg, setMsg] = useState('');
   if (!s.checked || (!hosted && s.me === undefined)) return null;
@@ -59,7 +71,8 @@ export function CloudCard({ name }: { name: string }) {
 
   const load = () => listLearners().then(setOthers, () => setMsg('The cloud copy could not be reached. Try again when this device is online.'));
   const attempt = (f: () => Promise<unknown>) => f().catch(() => setMsg('That did not work. Check the connection and try again.'));
-  const line = { idle: 'Connecting…', syncing: 'Saving…', ok: `Saved at ${time(s.at)}.`, offline: 'Offline. Changes stay on this device and go up when the connection is back.',
+  const line = { idle: 'Connecting…', syncing: 'Saving…', ok: pending || quests?.pending || quests?.unreadable ? 'Changes on this device are waiting.' : `Saved at ${time(s.at)}.`,
+    unconfirmed: 'The family copy has not confirmed every side quest. We will try again.', offline: 'Offline. Changes stay on this device and go up when the connection is back.',
     'signed-out': 'The sign-in has expired. Sign in again to keep the cloud copy up to date.', gone: 'This learner was removed from the cloud copy. Progress on this device is kept.' }[s.state];
 
   return <section className="card stack">
@@ -67,9 +80,9 @@ export function CloudCard({ name }: { name: string }) {
     <p style={{ margin: 0 }}>Signed in as <b>{s.me.userDetails}</b>.</p>
     <a className="btn small" href={recoveryPath}>Find my progress</a>
     {lk ? <>
-      <p style={{ margin: 0 }}>{name}'s progress is saved on this device and in your family's cloud copy. It opens on any device where a family member signs in.</p>
-      <p role="status" className="tagline">{line}</p>
-      <p className="tagline">This status is for {name} on this device. Learning records, island builds, saved notes and settings sync automatically. Use Download game backup for the sketchbook, flight stamps, Ripple scenes, Paper Moon shows, flag parades, arcade patches and unfinished games on this device.</p>
+      <p style={{ margin: 0 }}>This device is linked to {name} in your family’s cloud copy.</p>
+      <p role="status" className="tagline">{line} {questLine(quests)}</p>
+      <p className="tagline">Learning records, builds, saved notes, settings and side quests back up automatically for {name}. This includes sketches, mail, island shows, Story adventures and arcade games. Use Download game backup to keep a private file with unfinished lessons and writing too.</p>
       {s.state === 'signed-out' && <a className="btn primary" href={signIn}>Sign in again</a>}
       <div className="row"><Btn className="small" onPress={() => syncNow()}>Save now</Btn><Btn className="small" onPress={load}>Switch learner</Btn></div>
       {others && <div className="row">
@@ -104,14 +117,17 @@ export function SaveProgress({ close }: { close?: () => void } = {}) {
   const save = async () => {
     setMsg('Saving…');
     await navigator.storage?.persist?.().catch(() => false);
-    const linked = !!(await db.kv.get('cloud'));
+    const linked = (await db.kv.get('cloud'))?.value as {learner:string} | undefined;
     if (linked && isFamily(cloudStatus().me)) await syncNow();
+    const q = linked && await questStatus(linked.learner);
     const state = !linked ? 'local' : !isFamily(cloudStatus().me) ? 'signed-out'
-      : cloudStatus().state === 'ok' && await db.outbox.count() ? 'syncing' : cloudStatus().state;
+      : q?.unreadable ? 'unconfirmed'
+      : cloudStatus().state === 'ok' && (q?.pending || await db.outbox.count()) ? 'syncing' : cloudStatus().state;
     const at = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     setMsg(state === 'ok' ? `Saved at ${at}, on this device and in your family's copy.`
       : state === 'local' ? `Saved at ${at} on this device.`
       : state === 'syncing' ? 'Saved on this device. Still sending changes to your family’s copy.'
+      : state === 'unconfirmed' ? 'Saved on this device. Your family copy has not confirmed every side quest yet.'
       : state === 'gone' ? 'Saved on this device. Ask a grown-up to check the family copy.'
       : state === 'signed-out' ? `Saved at ${at} on this device. A grown-up needs to sign in again to send it to your family's copy.`
       : `Saved at ${at} on this device. The family copy was offline.`);
@@ -129,16 +145,19 @@ function SaveLocation() {
   const learner = useSettings()?.name;
   const link = useLink();
   const cloud = useCloudStatus();
+  const quests = useQuestStatus(link?.learner);
   const pending = useLiveQuery(() => db.outbox.count(), []);
   const status = !cloud.checked || link === undefined ? 'Checking your family copy…'
     : !link ? 'This device only. A grown-up can set up a family copy.'
     : cloud.state === 'offline' || !navigator.onLine ? 'Offline. Your changes are here on this device.'
     : !isFamily(cloud.me) || cloud.state === 'signed-out' ? 'A grown-up needs to sign in to update your family copy.'
-    : cloud.state === 'ok' && pending === 0 ? 'Family copy updated at ' + time(cloud.at) + '.'
+    : cloud.state === 'unconfirmed' || quests?.unreadable ? 'Some progress is still on this device.'
+    : cloud.state === 'ok' && pending === 0 && quests?.pending === 0 ? 'Family copy updated at ' + time(cloud.at) + '.'
     : 'Your family copy is updating…';
   return <>
     <strong>{learner && <span className="save-learner">{learner}</span>}{status}</strong>
-    <p>Every answer is saved the moment you give it. Your sketchbook, flight stamps, Ripple scenes, Paper Moon shows, flag parades, arcade patches and place in a game stay on this device. A grown-up can save them in a game backup.</p>
+    <p>{link ? questLine(quests) : 'Your side quests stay here. A grown-up can download a game backup.'}</p>
+    <p>Every answer is saved the moment you give it. Keep this browser for unfinished lessons and writing.</p>
     {(hosted || cloud.me !== undefined) && <a className="btn small" href={recoveryPath}>Find my progress</a>}
   </>;
 }
