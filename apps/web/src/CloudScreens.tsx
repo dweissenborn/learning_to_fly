@@ -6,7 +6,7 @@ import { hosted, recoveryPath, familyLogin } from './Recovery';
 import { Boarding } from './flight/Boarding';
 import { Btn } from './ui';
 import { db, useSettings } from './db';
-import { questStatus, useQuestStatus } from './questSync';
+import { useQuestStatus } from './questSync';
 import { cloudStatus, createAndLink, isFamily, link, listLearners, openLearner, startSomeoneNew, syncNow, useCloudStatus, useLink, type Learner } from './cloud';
 
 /** First screen on a device with no learner yet, when a family member is signed in: carry on as someone saved, or set up someone new. */
@@ -44,6 +44,10 @@ export function WhoIsLearning({ onNew }: { onNew: () => void }) {
 
 const time = (t?: number) => (t ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 
+function sentEverything(pending: number | undefined, quests: ReturnType<typeof useQuestStatus>) {
+  return pending === 0 && quests?.pending === 0 && !quests.unreadable;
+}
+
 function questLine(q:ReturnType<typeof useQuestStatus>) {
   if (!q) return 'Checking side quests…';
   if (q.unreadable) return 'A side quest could not be read. Keep this device and ask a grown-up for help.';
@@ -71,7 +75,7 @@ export function CloudCard({ name }: { name: string }) {
 
   const load = () => listLearners().then(setOthers, () => setMsg('The cloud copy could not be reached. Try again when this device is online.'));
   const attempt = (f: () => Promise<unknown>) => f().catch(() => setMsg('That did not work. Check the connection and try again.'));
-  const line = { idle: 'Connecting…', syncing: 'Saving…', ok: pending || quests?.pending || quests?.unreadable ? 'Changes on this device are waiting.' : `Saved at ${time(s.at)}.`,
+  const line = { idle: 'Connecting…', syncing: 'Saving…', ok: !sentEverything(pending, quests) ? 'Changes on this device are waiting.' : `Saved at ${time(s.at)}.`,
     unconfirmed: 'The family copy has not confirmed every side quest. We will try again.', offline: 'Offline. Changes stay on this device and go up when the connection is back.',
     'signed-out': 'The sign-in has expired. Sign in again to keep the cloud copy up to date.', gone: 'This learner was removed from the cloud copy. Progress on this device is kept.' }[s.state];
 
@@ -113,49 +117,45 @@ export function CloudCard({ name }: { name: string }) {
  * sends it to the family copy now when this device is linked, and says plainly where it is saved.
  */
 export function SaveProgress({ close }: { close?: () => void } = {}) {
-  const [msg, setMsg] = useState('');
+  const [requested, setRequested] = useState<number | 'saving'>();
   const save = async () => {
-    setMsg('Saving…');
+    setRequested('saving');
     await navigator.storage?.persist?.().catch(() => false);
-    const linked = (await db.kv.get('cloud'))?.value as {learner:string} | undefined;
+    const linked = (await db.kv.get('cloud'))?.value;
     if (linked && isFamily(cloudStatus().me)) await syncNow();
-    const q = linked && await questStatus(linked.learner);
-    const state = !linked ? 'local' : !isFamily(cloudStatus().me) ? 'signed-out'
-      : q?.unreadable ? 'unconfirmed'
-      : cloudStatus().state === 'ok' && (q?.pending || await db.outbox.count()) ? 'syncing' : cloudStatus().state;
-    const at = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    setMsg(state === 'ok' ? `Saved at ${at}, on this device and in your family's copy.`
-      : state === 'local' ? `Saved at ${at} on this device.`
-      : state === 'syncing' ? 'Saved on this device. Still sending changes to your family’s copy.'
-      : state === 'unconfirmed' ? 'Saved on this device. Your family copy has not confirmed every side quest yet.'
-      : state === 'gone' ? 'Saved on this device. Ask a grown-up to check the family copy.'
-      : state === 'signed-out' ? `Saved at ${at} on this device. A grown-up needs to sign in again to send it to your family's copy.`
-      : `Saved at ${at} on this device. The family copy was offline.`);
+    setRequested(Date.now());
   };
-  return <div className="stack" style={{ gap: '0.3rem' }}>
+  return <div className="stack" style={close ? undefined : { gap: '0.3rem' }}>
     {close ? <div className="row save-actions">
       <Btn className="primary small" onPress={save}>Save my progress</Btn>
       <Btn className="small" onPress={close}>Done</Btn>
     </div> : <Btn className="big" onPress={save}><span className="ico" aria-hidden>💾</span>Save my progress</Btn>}
-    <p role="status" className="tagline" style={{ margin: 0 }}>{msg}</p>
+    {(close || requested !== undefined) && <SaveLocation menu={!!close} requested={requested} />}
   </div>;
 }
 
-function SaveLocation() {
+// Keep one live message. A reply to an earlier button press must not outlast
+// the warning it described, or claim a family save while a retry is pending.
+function SaveLocation({ menu, requested }: { menu: boolean; requested?: number | 'saving' }) {
   const learner = useSettings()?.name;
   const link = useLink();
   const cloud = useCloudStatus();
   const quests = useQuestStatus(link?.learner);
   const pending = useLiveQuery(() => db.outbox.count(), []);
-  const status = !cloud.checked || link === undefined ? 'Checking your family copy…'
-    : !link ? 'This device only. A grown-up can set up a family copy.'
+  const pressed = typeof requested === 'number';
+  const status = requested === 'saving' ? 'Saving…'
+    : !cloud.checked || link === undefined ? 'Checking your family copy…'
+    : cloud.state === 'gone' ? 'Saved on this device. Ask a grown-up to check the family copy.'
+    : !link ? (pressed ? `Saved at ${time(requested)} on this device.` : 'This device only. A grown-up can set up a family copy.')
     : cloud.state === 'offline' || !navigator.onLine ? 'Offline. Your changes are here on this device.'
-    : !isFamily(cloud.me) || cloud.state === 'signed-out' ? 'A grown-up needs to sign in to update your family copy.'
-    : cloud.state === 'unconfirmed' || quests?.unreadable ? 'Some progress is still on this device.'
-    : cloud.state === 'ok' && pending === 0 && quests?.pending === 0 ? 'Family copy updated at ' + time(cloud.at) + '.'
-    : 'Your family copy is updating…';
+    : !isFamily(cloud.me) || cloud.state === 'signed-out' ? 'Saved on this device. A grown-up needs to sign in to update your family copy.'
+    : cloud.state === 'unconfirmed' || quests?.unreadable ? 'Saved on this device. Your family copy has not confirmed every side quest yet.'
+    : cloud.state !== 'ok' || !sentEverything(pending, quests) ? 'Your family copy is updating…'
+    : pressed ? `Saved at ${time(cloud.at)}, on this device and in your family's copy.`
+    : 'Family copy updated at ' + time(cloud.at) + '.';
+  if (!menu) return <p role="status" className="tagline" style={{ margin: 0 }}>{status}</p>;
   return <>
-    <strong>{learner && <span className="save-learner">{learner}</span>}{status}</strong>
+    <strong>{learner && <span className="save-learner">{learner}</span>}<span role="status">{status}</span></strong>
     <p>{link ? questLine(quests) : 'Your side quests stay here. A grown-up can download a game backup.'}</p>
     <p>Every answer is saved the moment you give it. Keep this browser for unfinished lessons and writing.</p>
     {(hosted || cloud.me !== undefined) && <a className="btn small" href={recoveryPath}>Find my progress</a>}
@@ -168,10 +168,7 @@ export function SaveMenu() {
     <Btn className="quiet small save-btn"><span aria-hidden>💾</span><span className="lbl"> Save</span></Btn>
     <Popover placement="bottom end" className="save-menu">
       <Dialog aria-label="Save" className="stack">
-        {({ close }) => <>
-          <SaveProgress close={close} />
-          <SaveLocation />
-        </>}
+        {({ close }) => <SaveProgress close={close} />}
       </Dialog>
     </Popover>
   </DialogTrigger>;

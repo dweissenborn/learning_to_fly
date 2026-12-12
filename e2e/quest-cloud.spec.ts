@@ -183,6 +183,27 @@ test('a reconnect during a slow save retries the same move without waiting for t
   await expect(page.getByRole('dialog', { name:'Save' })).toContainText('1 side quest backed up.');
 });
 
+test('an open Save menu replaces its warning when the same side quest is confirmed', async ({ page }) => {
+  const api = await startMail(page);
+  api.legacy = true;
+  await button(page, 'Add one').click();
+  await button(page, 'Save').click();
+  const menu = page.getByRole('dialog', { name: 'Save' });
+  const status = menu.getByRole('status');
+  await expect(menu).toContainText('1 side quest still needs to be sent.');
+  await menu.getByRole('button', { name: 'Save my progress' }).click();
+  await expect(status).toContainText('not confirmed every side quest');
+  await expect(menu).not.toContainText('Family copy updated');
+  api.legacy = false;
+  await page.context().setOffline(true);
+  await page.context().setOffline(false);
+  await expect(menu).toContainText('1 side quest backed up.', untilSynced);
+  await expect(status).toContainText("on this device and in your family's copy.");
+  await expect(menu).not.toContainText('not confirmed');
+  await button(page, 'Done').click();
+  await expect(page.locator('.mail-hold .loaded')).toHaveCount(1);
+});
+
 test('a parade from another device waits for the island without moving flags under his hands', async ({ page }) => {
   const api = await startMail(page);
   await button(page, 'Mari’s note').click();
