@@ -102,6 +102,61 @@ test('the exact replay, the unfinished ticket under it, and each trip survive go
   await expect(page.locator('.post-meter')).toContainText('2 shells');
 });
 
+test('the first key works as soon as a restored game appears',async({page})=>{
+  await onboard(page);
+  await choose(page,'Fly the mail','Skip’s note','Seals','Suns','4 out of 5',
+    'Read Zig’s letter','Shell track','Bend 4','Jump high','My island','Show mail');
+  await expect(button(page,'Continue Shell Sled')).toBeVisible();
+  // A normal locator wait can miss the gap between painting a saved move
+  // and accepting input. Send the first key in the same turn as the render.
+  await page.evaluate(()=>{
+    const observer=new MutationObserver(()=>{
+      if(!document.querySelector('.post-meter')) return;
+      observer.disconnect();
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown',{
+        key:'ArrowDown',bubbles:true,cancelable:true,
+      }));
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+  });
+  await choose(page,'Continue Shell Sled');
+  await expect(page.locator('.post-meter')).toContainText('2 shells');
+  await page.reload();
+  await choose(page,'Show mail','Continue Shell Sled');
+  await expect(page.locator('.post-meter')).toContainText('2 shells');
+  const slide=button(page,'Slide low');
+  await expect(slide).toHaveAttribute('aria-keyshortcuts','ArrowDown');
+  for(const control of ['Back to Show mail','My island']){
+    await button(page,control).focus();
+    await page.keyboard.press('ArrowDown');
+  }
+  await slide.focus();
+  await expect(page.locator('.post-meter')).toContainText('2 shells');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.post-meter')).toContainText('3 shells');
+});
+
+test('a keyboard hint leads back to the choices on small screens',async({page})=>{
+  await onboard(page);
+  await setSettings(page,{size:4,spacing:'wide',font:'lexend',motion:'off'});
+  await page.setViewportSize({width:320,height:568});
+  await page.reload();
+  await choose(page,'Fly the mail','Skip’s note','Seals','Suns','4 out of 5','Read Zig’s letter');
+  const help=page.locator('.post-feedback');
+  for(const first of ['Shell track','Bend 4','Slide low']){
+    const hint=button(page,'Hint');
+    await hint.focus();
+    await page.keyboard.press('Enter');
+    await expect(help).toBeFocused();
+    await expect(help).toBeInViewport({ratio:.98});
+    await page.keyboard.press('Tab');
+    const choices=page.locator('.post-answers button');
+    await expect(choices.first()).toBeFocused();
+    await choose(page,first);
+    if(first==='Bend 4') await page.setViewportSize({width:568,height:320});
+  }
+});
+
 test('a single show brings one invitation and hints for undiscovered islands without resetting the show',async({page})=>{
   await onboard(page);
   await choose(page,'Fly the mail','Skip’s note','Seals','Suns','4 out of 5','My island','Show mail');

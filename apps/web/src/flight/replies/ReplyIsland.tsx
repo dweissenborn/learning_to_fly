@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Btn } from '../../ui';
 import { sfx, stopSpeaking, useReading } from '../../media';
 import { useSettings } from '../../db';
@@ -23,12 +23,12 @@ export function ReplyIsland(props:Props) {
   </main>;
 }
 
-const hotkey=(b:Board,key:string)=>{
-  if (b.kind==='flick') return directions.findIndex(dir=>key==='Arrow'+dir);
-  if (b.kind==='zig') return key==='ArrowUp'?1:key==='ArrowDown'?0:-1;
-  if (b.kind==='rusty' && key==='r') return 4;
-  return /^[1-5]$/.test(key)?Number(key)-1:-1;
-};
+function shortcuts(b:Board,i:number) {
+  if (b.kind==='zig') return i?'ArrowUp':'ArrowDown';
+  if (b.kind==='flick') return 'Arrow'+directions[i];
+  if (b.kind==='rusty' && i===4) return '5 r';
+  return String(i+1);
+}
 function controlTitle(b:Board,text:string,i:number) {
   if (b.kind==='rusty' && i<4) return text+', '+connections[b.rails[i]];
   if (b.kind==='fern') return text+(b.lights[i]?', on':', off');
@@ -47,6 +47,7 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
   const noteBefore=useRef(false);
   const title=useRef<HTMLHeadingElement>(null);
   const feedback=useRef<HTMLDivElement>(null);
+  const focusHint=useRef(false);
   const reading=useReading();
   const read=step==='read', count=step==='count', won=step==='prize';
   const demo=count && !!t.model;
@@ -55,6 +56,7 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
   const stage=demo?'Watch one first':won?'Stamp earned':b?island.island:read?'Read the clue':'Work it out';
   const question=read?l.read:count?l.count:round?.ask ?? '';
   const choices=read?l.choices:count?l.numbers.map(n=>quantity(l,n)):b&&!won?controls(b):[];
+  const keys=b?choices.map((_,i)=>shortcuts(b,i)):[];
   const help=read?(t.help?l.clue:''):count?t.model?l.model:t.help?countFeedback(id,e,t.amount):''
     :round && (t.help?round.hint:blocked) || '';
   const noteLines=count?l.lines.slice(id==='fern'?1:2):l.lines;
@@ -96,7 +98,11 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
   },[note]);
   useLayoutEffect(()=>{
     if (demo && take) title.current?.closest('.post-stage')?.querySelector('.post-frame')?.scrollIntoView({block:'nearest'});
-    else if (help) feedback.current?.scrollIntoView({block:'nearest'});
+    else if (help) {
+      if(focusHint.current) feedback.current?.focus({preventScroll:true});
+      focusHint.current=false;
+      feedback.current?.scrollIntoView({block:'nearest'});
+    }
     else if (won && take) title.current?.closest('.post-stage')?.querySelector('.post-frame')?.scrollIntoView({block:'nearest'});
     else if (b?.kind==='rusty' && b.ride && !won) {
       title.current?.closest('.post-pane')?.querySelector('.post-detail')?.scrollIntoView({block:'nearest'});
@@ -137,13 +143,21 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
     else sfx.pixel(b.kind==='rusty'?[330,294]:[392,523]);
     save(change(trail,{...t,game:next,help:false}));
   }
-  useEffect(()=>{
+  // A restored board can appear between input events. Accept its first
+  // key before paint and retire the old controls in the same commit.
+  useLayoutEffect(()=>{
     if(!b || won || note) return;
+    const stage=title.current?.closest('.post-stage');
     function onKey(event:KeyboardEvent) {
       if(event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || event.defaultPrevented ||
-          document.querySelector('[role=dialog]') || (event.target as HTMLElement)?.matches?.('input, textarea, select, [contenteditable]')) return;
-      const n=hotkey(b!,event.key);
-      if(n<0 || n>=choices.length) return;
+          document.querySelector('[role=dialog]')) return;
+      // Tapping the picture can leave focus on the body. A key pressed
+      // while navigating the toolbar belongs to that control instead.
+      const target=event.target;
+      if(target instanceof Element && target!==document.body &&
+          (!stage?.contains(target) || target.closest('input, textarea, select, [contenteditable]'))) return;
+      const n=keys.findIndex(list=>list.split(' ').includes(event.key));
+      if(n<0) return;
       event.preventDefault();
       if(!event.repeat) move(n);
     }
@@ -216,7 +230,7 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
         </div>:<>
         {round && <p className="post-detail" role="status">{words(round.detail)}</p>}
         {!won && <strong className="post-question">{words(question)}</strong>}
-        {help && <div ref={feedback} role="status" className="post-feedback">
+        {help && <div ref={feedback} role="status" tabIndex={-1} className="post-feedback">
           {tips.map((text,i)=><span key={i}>{words(text)}{' '}</span>)}
         </div>}
         {won ? <>
@@ -235,6 +249,7 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
             const icon=b?.kind==='zig'?['↓','↑'][i]:b?.kind==='flick'?['↑','→','↓','←'][i]:'';
             const spokenText=b?controlTitle(b,text,i):text;
             return <Btn key={step+i} aria-label={spokenText} aria-pressed={picked} data-speaking={spoken===spokenText}
+              render={props=><button {...props} aria-keyshortcuts={keys[i]}/>}
               className={guided?'sun-btn':b?'post-pad':''} onPress={()=>b?move(i):respond(i)}>
               {icon && <span aria-hidden>{icon}</span>}{text}
               {b?.kind==='fern' && <span className="bell-state">{b.lights[i]?'On':'Off'}</span>}
@@ -243,7 +258,8 @@ function Visit({id,book,save,back,onExit,onLetters}:Props & {book:Passport;save:
         </div>}
         <div className="post-tools">
           {!won && <Btn className="small post-jump" onPress={()=>jump(true)}>{b?'See how to play':'See clue'} <span aria-hidden>↑</span></Btn>}
-          {!won && <Btn className="small" aria-pressed={!!t.help} onPress={()=>{
+          {!won && <Btn className="small" aria-pressed={!!t.help} onPress={event=>{
+            focusHint.current=!t.help && (event.pointerType==='keyboard' || event.pointerType==='virtual');
             stopSpeaking(); setBlocked('');save(change(trail,{...t,model:false,help:!t.help}));
           }}>{t.help?'Hide hint':'Hint'}</Btn>}
           {count && <Btn className="small" onPress={()=>{

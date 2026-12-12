@@ -34,14 +34,14 @@ Choose **Fly the mail** on Home Island. Deliver the first four letters to the li
 
 **Letters from the show** appear under the stage as soon as the audience sees an act. Already performed it? Choose **Show mail** on the island or in **Fly the mail**, or replay it in **My acts**. Each animal sends a clue and a quantity. He can ask for a hint, watch a different example, or try as many times as he wants.
 
-| Skip’s act | Who writes | Where he goes | What he plays |
-| --- | --- | --- | --- |
-| Sun slide | Zig the lizard | Switchback Island | Choose a rail for the Shell Sled |
-| Achoo! | Flick the fox | Kitefin Island | Blow a Fish Kite from wall to wall |
-| A sunny nest | Rusty the squirrel | Acorn Island | Turn the rails for the Acorn Express |
-| A heart with wings | Fern the owl | Wingbeat Island | Light pairs of Star Chimes |
+| Skip’s act | Who writes | Where he goes | What he plays | Optional keys |
+| --- | --- | --- | --- | --- |
+| Sun slide | Zig the lizard | Switchback Island | Choose a rail for the Shell Sled | ↑ to jump, ↓ to slide |
+| Achoo! | Flick the fox | Kitefin Island | Blow a Fish Kite from wall to wall | Arrow keys |
+| A sunny nest | Rusty the squirrel | Acorn Island | Turn the rails for the Acorn Express | 1–4 to turn a bend, 5 or R for All aboard |
+| A heart with wings | Fern the owl | Wingbeat Island | Light pairs of Star Chimes | Press the number on a bell |
 
-**Open another letter** changes the route and earns a second stamp. Try the first letter again without losing the second. **Island post** below the painting plays the stamps on Home Island and on the other islands he’s already reached. Choose **Play the scene** to see who came to visit. A stamp stays in the collection.
+**Open another letter** changes the route. Finish it to earn a second stamp. Try the first letter again without losing the second. **Home Island** shows every earned stamp under **Island post** below the painting. The other eight islands each play one animal’s stamps. Choose **Play the scene** to see who came to visit. A stamp stays in the collection.
 
 Try **Where can my stamp play?** for a clue from its writer. Finish the suggested trip and choose **My stamps** beside the island name or the show. Watch a boat sail between two paper moons or help Dot sing to a shell. Try other stamps at the two shores of Ripple Island, Whalesong, the four Paper Moon shows and the five Little Flag parades. At a finished Story workshop, look for **Bring my…** by the plan. Every visit can be played again.
 

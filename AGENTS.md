@@ -35,4 +35,6 @@ For Seal Rocks, compare the direct and delivered moon. Change the note with the 
 
 For show mail, run `e2e/replies.spec.ts` and `e2e/quest-cloud.spec.ts`. Start with an earlier act album, including one unfinished ticket. Check every author, play both letters and compare what actually moves against the requested quantity. Inspect the separate example and its return, the locked invitation, keyboard and painted targets, and the selected stamp after both Back paths. On a populated test profile, check all 29 game boards with a simulated family service. Keep the old five-island arcade rotation intact.
 
+On returning to a game, press a key as soon as the saved move appears. It should count once. Try the same key with focus in navigation, inside a letter and in Save. The game should stay put. With large type, open Hint from the keyboard, check that the hint has visible focus, then Tab back to the choices.
+
 When testing an earned stamp, follow the writer’s clue before the first visit. Try a wrong shore, then land on the right one. Run `e2e/visitors.spec.ts` and both six-workshop cases in `modules/story/e2e/adventures.spec.ts`. Check the first visible screen on a short laptop and a small phone. Include words-only Story, largest text and motion off. Verify partial cargo and a missing stamp each hide the invitation. Leave the original wave, flags and cargo intact.
