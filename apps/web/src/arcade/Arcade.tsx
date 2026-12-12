@@ -196,12 +196,13 @@ function Play({ id, game, onExit, back, book }: ArcadeProps & { book: GameBook }
   const prompt = won ? clue?.ending : clue?.note;
   const position = run && !won ? location(run,id) : '';
   const feedback = hint && clue?.hint.startsWith(message) ? '' : message;
+  const leave = <Btn className="small" onPress={onExit}><span aria-hidden>←</span> Back to {back}</Btn>;
   const lines = [prompt, !won && feedback, hint && clue?.hint, !won && clue?.progress, position, run && !won && controls[run.game]].filter(Boolean) as string[];
   return <main className="pixel" onKeyDown={keyDown}>
     <div className="pixel-head">
       <h1 ref={title} tabIndex={-1}>{info?.title ?? 'Pixel arcade'}</h1>
       <span className="pixel-island">{ISLANDS[id].name}</span>
-      {run && <Btn className="small" onPress={() => select()}>All games</Btn>}
+      {run ? <Btn className="small" onPress={() => select()}>All games</Btn> : leave}
     </div>
     {saveFailed && <p role="alert">This move did not save. Keep this page open and ask a grown-up for help.</p>}
     {!run || !clue || !info ? <Menu id={id} book={book} select={select}/> :
@@ -235,9 +236,9 @@ function Play({ id, game, onExit, back, book }: ArcadeProps & { book: GameBook }
           </div>
         </div>
       </div>}
-    <div className="row pixel-foot">
-      <Btn className="small" onPress={onExit}><span aria-hidden>←</span> Back to {back}</Btn>
-      {run && <span className="muted">{encounters[id].friend} · {book.patches.length} of 3 patches</span>}
-    </div>
+    {run && <div className="row pixel-foot">
+      {leave}
+      <span className="muted">{encounters[id].friend} · {book.patches.length} of 3 patches</span>
+    </div>}
   </main>;
 }

@@ -97,7 +97,8 @@ export function World(props: WorldProps) {
   }, [page, !!placing]);
   useLayoutEffect(() => {
     if (!builds || !list.current) return;
-    if (list.current.getBoundingClientRect().bottom > innerHeight - 10) layer.current?.scrollIntoView({ block: 'start' });
+    // Reveal the route button without pushing the island controls off a short screen.
+    list.current.scrollIntoView({ block: 'nearest' });
   }, [builds]);
   const focus = (p: Plot) => {
     const [x,y] = p.spot;

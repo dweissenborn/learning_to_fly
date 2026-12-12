@@ -8,6 +8,7 @@ Start by reading the repository documentation. The short path through the game i
 - Keep Reading, Math, Story and Today easy to reach when enabled. Returning should restore the same question, drawing or game. The first island view shows what he has already built. Use the same map for exploring and placing rewards.
 - Design each mission around a choice he can understand. Let reading or counting change what his character can do. Make the effect visible and replayable. Favour a clear next move, optional modelling, read-aloud and a way back. Respect movement, sound and reading settings.
 - Side games are optional. Keep retries free. Keep existing lesson budgets, assessment rules and privacy boundaries intact. See [game design](docs/game-design.md) for examples and sources.
+- During island development, keep a dedicated narrative subagent working in parallel. Ask it to check existing letters, animals and routes, develop the next story, then review the playable choices. Tie each reading and math action to evidence in [why it works](docs/why-it-works.md) and the game design guide. Distinguish a promising game idea from evidence that the player learned something.
 
 ## Protect progress
 
@@ -19,6 +20,8 @@ Start by reading the repository documentation. The short path through the game i
 
 Use `npm run ci` and the relevant Playwright tests. Run the full desktop and touch-phone suite with `npm run e2e` for a release. Check the built offline app, keyboard focus, narrow and large-text layouts, accessibility and motion off. Inspect animation in motion. Report any checks you could not run. Distinguish local tests, the deployment result and an authenticated family session.
 
-For lesson changes, run `npm run e2e -- e2e/lesson-layout.spec.ts e2e/reading-feedback.spec.ts e2e/lesson-recovery.spec.ts modules/math/e2e/lesson-layout.spec.ts`. Also inspect a short laptop screen and a narrow phone with large type. Read the last line of a sign, check that its position agrees with the spoken clue, ask for Help, and return after a detour. Test the actual tap area above the footer. An element can exist on the page while a toolbar covers it.
+For lesson changes, run `npm run e2e -- e2e/lesson-layout.spec.ts e2e/reading-feedback.spec.ts e2e/lesson-recovery.spec.ts modules/math/e2e/lesson-layout.spec.ts`. Also inspect a short laptop screen and a narrow phone with large type. Read the last line of a sign, check that its position agrees with the spoken clue, ask for Help, and return after a detour. Try landscape at 568 × 320, a laptop at 200% zoom, and a shuttle table at the largest type size. Keep the whole stop name with its time. Test the actual tap area above the footer. An element can exist on the page while a toolbar covers it.
 
 Follow a clue to the highlighted words and back to a choice. Check both picture settings. Reopening a question must preserve a partly filled board without supplying a second example. Check that Ask works before an answer and cannot change a result waiting for Next. Keep private writing out of temporary browser checkpoints.
+
+For side quests, check five visited islands with builds and earned patches. Check that a short laptop still shows the animal, arcade and lesson buttons together. Return from both the arcade and the animal story to the island view that launched them. Check the focused button is visible, including after browser Back.

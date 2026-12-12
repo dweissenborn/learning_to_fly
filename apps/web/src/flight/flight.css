@@ -317,16 +317,27 @@
   :root:is([data-size="3"],[data-size="4"]) .reading-shell:has(.lesson) > .bottombar .btn { padding-inline: .35rem; }
   :root:is([data-size="3"],[data-size="4"]) .reading-shell:has(.lesson) > .bottombar .ico { display: none; }
 }
-/* Keep the way back to the answers beside Help, even on short laptops.
-   Phones with a scrolling main already have a separate footer row. */
-@media (min-height: 360px) {
-  .reading-shell:has(.lesson) > .bottombar:has(#bar-next .btn) { position: sticky; }
-}
+/* Keep the focused return button in sight when a clue scrolls into view.
+   In landscape or at high zoom, let the island bar scroll away instead. */
+.reading-shell:has(.lesson) > .bottombar:has(#bar-next .btn) { position: sticky; }
 @media (min-width: 900px) and (min-height: 500px) {
   .reading-shell.shell:has(.lesson) > .bottombar { position: sticky; }
 }
 .reading-shell .lesson :is(.prompt, .hl) { scroll-margin-block-start: .55rem; }
 html:has(.reading-shell .lesson) { scroll-padding-block: 66px 5.5rem; }
+@media (max-height: 359px) {
+  .reading-shell:has(.lesson) > .activity-tools { position: static; }
+  html:has(.reading-shell .lesson) { scroll-padding-top: 0; }
+}
+/* At large print in landscape, use the column arrows for wide timetables.
+   Keep the stop name and time together above the return button. */
+@media (max-height: 440px) {
+  html:is([data-size="3"],[data-size="4"]):has(.reading-shell .lesson .v-table) {
+    scroll-padding-bottom: 3.7rem;
+    & .lesson .v-table { width: max-content; min-width: 100%; }
+    & .lesson .v-table :is(th,td) { max-width: min(65vw,14em); padding: .22rem .52rem; }
+  }
+}
 
 /* Keep text and controls still. Move the object he just changed. */
 .shell:has(> .activity-tools) :is(.tcard,.ccard,.kp-key) { box-shadow: 0 3px 0 var(--flight-edge), var(--shadow); }

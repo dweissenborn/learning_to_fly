@@ -90,6 +90,15 @@ export function App() {
   const progress = useProgress(events, settings?.fastTrack ?? true);
   const [route, setRoute] = useState<Route>(home);
   const { screen, ext } = route;
+  const previous = useRef(screen);
+  useEffect(() => {
+    // Return keyboard players to the side trip they left, including browser Back.
+    const from = previous.current;
+    previous.current = screen;
+    if (screen === 'home' && (from === 'arcade' || from === 'animal')) {
+      document.querySelector<HTMLButtonElement>(from === 'arcade' ? '.isle-tools .pixel-link' : '.picker .invitation')?.focus();
+    }
+  }, [screen]);
   const [visitId] = useState(() => crypto.randomUUID());
   useEffect(() => {
     const mark = { visitId, learner: currentDb() };
@@ -220,7 +229,7 @@ export function App() {
     const id = route.island;
     return <div className="shell"><div className="activity-tools">{tools}</div>
       <Bonus.Provider value={play}><Bookmark name={'animal-' + id}>
-        <AnimalStory id={id} onExit={() => { visitIsland(id); setBuilds(false); go('home'); }} />
+        <AnimalStory id={id} onExit={() => { visitIsland(id); go('home'); }} />
       </Bookmark></Bonus.Provider>
     </div>;
   }
@@ -270,9 +279,12 @@ export function App() {
           <h2 className={isles.length > 1 ? 'sr-only' : undefined} aria-live="polite">{view.def.name}</h2>
           {isles.length > 1 && <div className="isle-switch" role="group" aria-label="Your islands">{isles.map((id) =>
             <ToggleButton key={id} className="btn small" isSelected={id === isle} onChange={() => visitIsland(id)}>{ISLANDS[id].name}</ToggleButton>)}</div>}
-          <div className="view-mode" role="group" aria-label="Island view">
-            <Btn className="small" aria-pressed={!builds} onPress={() => setBuilds(false)}>Explore</Btn>
-            <Btn className="small" aria-pressed={builds} aria-label="My builds" onPress={() => setBuilds(true)}>My builds{placed.length > 0 && ' · ' + placed.length}</Btn>
+          <div className="isle-tools">
+            <div className="view-mode" role="group" aria-label="Island view">
+              <Btn className="small" aria-pressed={!builds} onPress={() => setBuilds(false)}>Explore</Btn>
+              <Btn className="small" aria-pressed={builds} aria-label="My builds" onPress={() => setBuilds(true)}>My builds{placed.length > 0 && ' · ' + placed.length}</Btn>
+            </div>
+            <ArcadeLink id={isle} onPlay={() => play(isle)} />
           </div>
         </div>
         <div className="dispatch">
@@ -301,7 +313,6 @@ export function App() {
             <Btn className="sun-btn" onPress={() => go('mail')}><img className="mail-plane" src={pilot} alt="" />Fly the mail <span aria-hidden>➜</span></Btn>
             <Btn className="journey" onPress={() => go('map')}><span className="ico" aria-hidden>🗺️</span>My journey</Btn>
             {view.current && jn.next && !jn.fork && <LegDots now={jn} />}
-            <ArcadeLink id={isle} onPlay={() => play(isle)} />
           </div>
         </div>
       </div>

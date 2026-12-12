@@ -1,4 +1,6 @@
 /* One landscape, shared by first arrival, visits and building rewards. */
+/* The island has no lesson toolbar. Leave only room for the focus outline. */
+html:has(.island-shell) { scroll-padding-bottom: 10px; }
 .island-bar h1 { font-size: 1.35rem; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
 .island-bar .flight-logo { width: 125px; }
 .island-shell .basecamp { gap: .6rem; }
@@ -6,6 +8,9 @@
 .isle-switch .btn { padding-inline: .8em; border-color: var(--flight-edge); font-weight: 700; }
 .isle-heading { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: space-between; align-items: center; }
 .isle-heading h2 { font-size: 1.35rem; line-height: 1.2; margin: 0; }
+.isle-tools { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; justify-content: center; }
+.isle-tools .pixel-link { min-height: 48px; padding: .3em .75em; gap: .38em; font-size: .9rem; }
+.isle-tools .pixel-count { white-space: nowrap; }
 .view-mode { display: flex; background: var(--surface); border: 2px solid var(--flight-edge); border-radius: 40px; padding: 2px; }
 .view-mode .btn { background: transparent; box-shadow: none; padding: .25em .9em; }
 .view-mode .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
@@ -36,14 +41,21 @@
 @container (width < 27rem) {
   .btn.invitation { position: relative; max-width: 100%; width: 100%; right: 0; margin-top: 13px; }
 }
+@media (max-width: 1200px) {
+  .island-shell .isle-heading .btn { padding-inline: .45em; font-size: .82rem; }
+  .island-shell .isle-switch, .isle-tools { gap: .36rem; }
+  .isle-tools .pixel-pad { width: 1.6em; }
+}
 @media (max-width: 760px) {
   .island-bar { flex-wrap: wrap; gap: .25rem; }
   .island-bar h1 { flex-basis: 100%; font-size: 1.14rem; order: 2; }
-  .island-shell .isle-switch .btn { padding: .25em .6em; font-size: .82rem; flex: 1 auto; }
-  .island-shell .isle-switch { gap: .36rem; }
-  .isle-switch + .view-mode { margin-inline: auto; }
-  .isle-heading .view-mode .btn { min-height: 44px; padding: .3em .65em; font-size: .82rem; }
+  .island-shell .isle-switch .btn { padding-block: .25em; flex: 1 auto; }
+  .isle-switch + .isle-tools { margin-inline: auto; }
   .isle-heading h2 { font-size: 1rem; }
+}
+@media (max-width: 380px) {
+  .island-bar .flight-logo { width: 76px; }
+  .island-shell .isle-heading .btn { padding-inline: .3em; }
 }
 @media (min-width: 961px) {
   .island-shell .logbook { align-self: center; }
@@ -159,11 +171,11 @@ html:has(.activity-nav):has(.reward-view) { scroll-padding-top: 0; scroll-paddin
   .reward-view .build-layer { scroll-margin-top: 82px; }
 }
 .isle-heading .view-mode { flex-shrink: 0; }
-@media (min-width: 961px) and (max-height: 660px) {
+@media (min-width: 961px) and (max-height: 740px) {
   .island-shell .island-bar { min-height: 60px; padding-block: .24rem; }
   .island-shell .flight-logo { width: 95px; }
   .island-shell .picker, .island-shell .basecamp { gap: .6rem; }
-  .island-shell .dispatch { grid-template-columns: minmax(0,1.7fr) minmax(335px,1fr); }
+  .island-shell .dispatch { grid-template-columns: minmax(0,1.6fr) minmax(335px,1fr); }
 }
 .build, .site {
   position: absolute; translate: -50% -85%; aspect-ratio: 1; padding: 0; margin: 0;

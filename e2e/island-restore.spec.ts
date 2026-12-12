@@ -46,6 +46,36 @@ function islandSave() {
   return { backup, builds, routes, islandsSeen, pieces };
 }
 
+test('a returning player sees the arcade, animal and lessons together and can get back to each island', async ({ page, hasTouch }) => {
+  const { backup } = islandSave();
+  const book = { games: {}, patches: ['maze', 'jump', 'tower'], stars: [] };
+  await onboard(page);
+  await restore(page, { ...backup, game: [
+    { key: 'bookmark:arcade-australia', value: { page: '', ts: Date.now(), fields: { book } } },
+  ] }, true);
+  await page.setViewportSize(hasTouch ? { width: 390, height: 844 } : { width: 1093, height: 544 });
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  const press = (name: string | RegExp) => hasTouch ? button(name).tap() : button(name).click();
+  const arcade = button('Pixel arcade');
+  await expect(arcade).toContainText('3 / 3');
+  await page.evaluate(() => document.fonts.ready);
+  for (const control of [arcade, button(/^Meet Gumnut/), button(/Start reading/)]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await press('Cloud Hill');
+  await press('My builds');
+  await press('Pixel arcade');
+  await expect(button('Back to Cloud Hill')).toBeInViewport({ ratio: 1 });
+  await press('Back to Cloud Hill');
+  await expect(arcade).toBeFocused();
+  await expect(arcade).toBeInViewport({ ratio: 1 });
+  await expect(button('My builds')).toHaveAttribute('aria-pressed', 'true');
+  await press(/^Meet Tuft/);
+  await press('Back to Cloud Hill');
+  await expect(button(/^(Meet|Continue with) Tuft/)).toBeFocused();
+  await expect(button('My builds')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a v2 island backup keeps the original builds and quest progress on restore and reimport', async ({ page }) => {
   const { backup, builds, routes, islandsSeen, pieces } = islandSave();
   await onboard(page);

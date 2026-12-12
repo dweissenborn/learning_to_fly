@@ -14,7 +14,7 @@ The learner starts on Home Island. Each finished session offers a new piece for 
 
 Tap the animal or its invitation. Each friend has two short adventures. Find a clue in the words, count along the number line, then choose what happens. Each ending leaves a picture in **My sketchbook**. Try the other ending whenever you like. The sketches play on demand with full motion. Reduced motion and motion off show the finished drawings. These adventures are optional and do not score a lesson.
 
-**Pixel arcade** lets him play as Milo, Skip, Speck, Tuft or Gumnut on Home Island, Gull Island, Reef Island, Cloud Hill and Australia respectively. Open it from the island, a placed Arcade building, a completed animal story or the finish screen after adding a piece. Animal story choices can lead to different games. Each game keeps a separate place on each island.
+**Pixel arcade** lets him play as Milo, Skip, Speck, Tuft or Gumnut on Home Island, Gull Island, Reef Island, Cloud Hill and Australia respectively. Choose **Pixel arcade** beside **Explore** and **My builds**. You can also start a game from a placed Arcade building, a completed animal story or the finish screen after adding a piece. Animal story choices can lead to different games. Each game keeps a separate place on each island.
 
 - **Pocket Post** asks which objects a friend needs. Steer through the maze with the arrows or tap a destination. Find enough and deliver them to the red postbox. Watch the animal use the very things he found.
 - **Treetop Lift** has two ladders on each floor. Compare numbers, then read or listen to a two-picture story clue, then work out a final number. Walk to a ladder and press **Climb**. Tapping its sign and then the ladder works too.

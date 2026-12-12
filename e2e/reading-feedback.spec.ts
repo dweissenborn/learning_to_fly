@@ -42,6 +42,27 @@ test('a long passage and a ticket have a direct route from Help to the clue and 
   }
 });
 
+test('landscape and a laptop at double zoom keep the way back from a clue in reach', async ({ page, hasTouch }) => {
+  await onboard(page);
+  await page.setViewportSize(hasTouch ? { width: 568, height: 320 } : { width: 683, height: 340 });
+  if (hasTouch) await setSettings(page, { size: 4, font: 'lexend', spacing: 'wide' });
+  await resumeWarmup(page, 'f2-i68');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await press(button('Cleaning rod and cloth'), hasTouch);
+  await press(button('Help'), hasTouch);
+  await inReach(button('See the clue'));
+  await press(button('See the clue'), hasTouch);
+  await inReach(page.locator('.passage .hl').first());
+  await inReach(button('Back to answers'));
+  if (hasTouch) await button('Back to answers').tap();
+  else await page.keyboard.press('Enter');
+  await inReach(button('Flute case'));
+  await press(button('Flute case'), hasTouch);
+  await inReach(button('Next'));
+  await press(button('Next'), hasTouch);
+  await expect(page.getByText('Warm up · 5 of 6')).toBeVisible();
+});
+
 test('Maya shows the retry clue and the explanation above the toolbar', async ({ page, hasTouch }) => {
   await onboard(page);
   await setSettings(page, { pictures: true });
@@ -101,24 +122,32 @@ test('the phone timetable reveals the last shuttle stop and returns to the first
   await expect(table.getByRole('columnheader', { name: 'Shuttle' })).toBeInViewport({ ratio: 1 });
 });
 
-test('large print on a narrow phone keeps every shuttle stop and its time reachable', async ({ page, hasTouch }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await onboard(page);
-  await setSettings(page, { size: 4, font: 'lexend', spacing: 'wide' });
-  await resumeWarmup(page, 'f3-i161');
-  await press(page.getByRole('button', { name: 'Help' }), hasTouch);
-  await press(page.getByRole('button', { name: 'See the clue' }), hasTouch);
-  const table = page.getByRole('table', { name: 'Park Shuttle: Summer Weekends' });
-  const headings = table.getByRole('columnheader');
-  const times = table.getByRole('row').nth(1).getByRole('cell');
-  await expect(headings).toHaveCount(5);
-  for (const [i, heading] of (await headings.all()).entries()) {
-    const cutOff = await heading.evaluate(el => el.getBoundingClientRect().right > el.closest('.table-wrap')!.getBoundingClientRect().right + 1);
-    if (cutOff) await press(page.getByRole('button', { name: 'Show columns to the right' }), hasTouch);
-    await expect(heading).toBeInViewport({ ratio: 0.99 });
-    await expect(times.nth(i)).toBeInViewport({ ratio: 0.99 });
-  }
-});
+for (const layout of ['portrait', 'landscape']) {
+  test(`large print in ${layout} keeps each shuttle stop with its highlighted time`, async ({ page, hasTouch }) => {
+    await onboard(page);
+    await page.setViewportSize(layout === 'portrait' ? { width: 320, height: 568 }
+      : hasTouch ? { width: 568, height: 320 } : { width: 683, height: 340 });
+    await setSettings(page, { size: 4, font: 'lexend', spacing: 'wide' });
+    await resumeWarmup(page, 'f3-i161');
+    await press(page.getByRole('button', { name: 'Help' }), hasTouch);
+    await press(page.getByRole('button', { name: 'See the clue' }), hasTouch);
+    const table = page.getByRole('table', { name: 'Park Shuttle: Summer Weekends' });
+    const headings = table.getByRole('columnheader');
+    const times = table.locator('tr.hl').first().getByRole('cell');
+    const right = page.getByRole('button', { name: 'Show columns to the right' });
+    await expect(headings).toHaveCount(5);
+    for (const [i, heading] of (await headings.all()).entries()) {
+      const cutOff = await heading.evaluate(el => el.getBoundingClientRect().right > el.closest('.table-wrap')!.getBoundingClientRect().right + 1);
+      if (cutOff) {
+        await inReach(right);
+        await press(right, hasTouch);
+      }
+      await expect(heading).toBeInViewport({ ratio: 0.99 });
+      await expect(times.nth(i)).toBeInViewport({ ratio: 0.99 });
+      await inReach(times.nth(i));
+    }
+  });
+}
 
 test('the club email address stays inside the passage at the largest reading size', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
