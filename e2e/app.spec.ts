@@ -1349,6 +1349,8 @@ test('every story setback: the notice, a calm coping line, two plans that both w
 });
 
 test('"What would you like to do?": his last choice is marked so one tap starts it, and one daily budget covers every subject (LTF-39)', async ({ page }) => {
+  // The example ends a minute ago. Shortly after midnight that would be yesterday.
+  await page.clock.setFixedTime(new Date('2026-10-14T23:59:59'));
   await onboard(page);
   const pick = page.getByRole('region', { name: 'What would you like to do?' });
   await expect(pick.getByRole('button', { name: /Start reading/ })).toBeFocused(); // the default, before he has chosen anything
@@ -1373,6 +1375,12 @@ test('"What would you like to do?": his last choice is marked so one tap starts 
   await expect(pick).toContainText("That's today's session done.");
   await expect(pick.getByRole('button', { name: /Tell about today/ })).toBeEnabled();
   await axe(page, 'picker, budget used');
+
+  // Only the day changes. Yesterday's finish must no longer lock Reading.
+  await page.clock.setFixedTime(new Date('2026-10-15T00:00:05'));
+  await page.reload();
+  await expect(pick.getByRole('button', { name: /Start reading/ })).toBeEnabled();
+  await expect(pick).not.toContainText("That's today's session done.");
 });
 
 test('a flight cut short by a reload waits for him: he carries on at the same question, or starts a new one (LTF-64)', async ({ page }) => {
